@@ -185,7 +185,7 @@ describe('Wails', () => {
     });
     expect(peaksResult.min).toEqual([]);
     expect(peaksResult.max).toEqual([]);
-    expect(peaks.toHaveBeenCalledTimes(1));
+    expect(peaks).toHaveBeenCalledTimes(1);
 
     const probeResult = await service.probeMedia('/tmp/a.mp4');
     expect(probeResult.hasVideo).toBeTrue();
