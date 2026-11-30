@@ -9,6 +9,17 @@
         <h1 class="page-title">
           {{ documentTitle() }} <em>{{ settings().title.trim() ? 'draft' : 'a new page' }}</em>
         </h1>
+        <p class="doc-file-line">
+          <span class="doc-file-name" data-testid="file-name">{{ fileName() }}</span>
+          <span
+            class="doc-dirty-dot"
+            data-testid="header-dirty"
+            role="img"
+            [class.is-dirty]="dirty()"
+            [attr.aria-label]="dirty() ? i18n.t('documentEditor.header.unsaved') : i18n.t('documentEditor.header.saved')"
+            [attr.title]="dirty() ? i18n.t('documentEditor.header.unsaved') : i18n.t('documentEditor.header.saved')"
+          ></span>
+        </p>
         <p class="page-sub">
           Lay out a real document — headings, lists, tables and page breaks —
           then export it without leaving the machine.
@@ -20,18 +31,158 @@
           <lucide-icon [img]="icons.shield" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
           Local only
         </span>
-        <button type="button" class="btn btn-ghost" data-action="new-document" (click)="newDocument()">
+        <button
+          type="button"
+          class="btn btn-ghost"
+          data-action="new-document"
+          [disabled]="busy()"
+          (click)="requestNew()"
+        >
           <lucide-icon [img]="icons.newDocument" [size]="15" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
-          New
+          {{ i18n.t('documentEditor.actions.new') }}
         </button>
-        <button type="button" class="btn btn-primary" data-action="save" (click)="requestSave()">
+        <button
+          type="button"
+          class="btn btn-ghost"
+          data-action="open-document"
+          [disabled]="busy()"
+          (click)="requestOpen()"
+        >
+          <lucide-icon [img]="icons.open" [size]="15" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+          {{ i18n.t('documentEditor.actions.open') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          data-action="save-as"
+          [disabled]="busy()"
+          (click)="requestSaveAs()"
+        >
+          <lucide-icon [img]="icons.saveAs" [size]="15" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+          {{ i18n.t('documentEditor.actions.saveAs') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-action="save"
+          [disabled]="busy()"
+          (click)="requestSave()"
+        >
           <lucide-icon [img]="icons.save" [size]="15" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
-          Save
+          {{ i18n.t('documentEditor.actions.save') }}
           <kbd class="save-kbd">Ctrl S</kbd>
         </button>
+
+        <div class="doc-export-wrap">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-action="export-menu"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="exportMenuOpen()"
+            [disabled]="busy()"
+            (click)="toggleExportMenu()"
+          >
+            <lucide-icon [img]="icons.export" [size]="15" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+            {{ i18n.t('documentEditor.actions.export') }}
+            <lucide-icon [img]="icons.chevron" [size]="13" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+          </button>
+
+          @if (exportMenuOpen()) {
+            <div
+              class="doc-export-menu"
+              role="menu"
+              [attr.aria-label]="i18n.t('documentEditor.export.menuLabel')"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                class="doc-export-item"
+                data-action="export-md"
+                (click)="exportAs('md')"
+              >
+                <lucide-icon [img]="icons.markdown" [size]="14" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+                {{ i18n.t('documentEditor.export.markdown') }}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                class="doc-export-item"
+                data-action="export-docx"
+                (click)="exportAs('docx')"
+              >
+                <lucide-icon [img]="icons.docx" [size]="14" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+                {{ i18n.t('documentEditor.export.docx') }}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                class="doc-export-item"
+                data-action="export-pdf"
+                (click)="exportAs('pdf')"
+              >
+                <lucide-icon [img]="icons.pdf" [size]="14" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+                {{ i18n.t('documentEditor.export.pdf') }}
+              </button>
+            </div>
+          }
+        </div>
       </div>
     </div>
   </header>
+
+  @if (notice() || lastExport()) {
+    <div
+      class="doc-notice"
+      data-testid="file-notice"
+      role="status"
+      aria-live="polite"
+      [class.is-error]="notice()?.tone === 'error'"
+      [class.is-success]="notice()?.tone === 'success'"
+    >
+      <lucide-icon
+        [img]="notice()?.tone === 'error' ? icons.alert : icons.notice"
+        [size]="16"
+        [strokeWidth]="1.8"
+        aria-hidden="true"
+      ></lucide-icon>
+      <div class="doc-notice-copy">
+        @if (notice(); as message) {
+          <span class="doc-notice-text" data-testid="notice-text">{{ message.text }}</span>
+        }
+        @if (lastExport(); as exported) {
+          <span class="doc-export-path" data-testid="export-path">{{ exported.path }}</span>
+          @if (exported.assetsDir) {
+            <span class="doc-export-assets" data-testid="export-assets">
+              {{ i18n.t('documentEditor.export.assets', { dir: exported.assetsDir }) }}
+            </span>
+          }
+        }
+      </div>
+      <div class="doc-notice-actions">
+        @if (lastExport(); as exported) {
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-action="reveal-export"
+            (click)="revealExport(exported.path)"
+          >
+            <lucide-icon [img]="icons.reveal" [size]="13" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+            {{ i18n.t('documentEditor.export.reveal') }}
+          </button>
+        }
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          data-action="dismiss-notice"
+          [attr.aria-label]="i18n.t('documentEditor.notice.dismiss')"
+          (click)="dismissNotice()"
+        >
+          <lucide-icon [img]="icons.close" [size]="14" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+        </button>
+      </div>
+    </div>
+  }
 
   @if (draftRestored()) {
     <div class="banner banner-info draft-banner" role="status" data-testid="draft-banner">
@@ -44,7 +195,7 @@
         <button type="button" class="btn btn-ghost btn-sm" data-action="dismiss-draft" (click)="dismissDraftBanner()">
           Dismiss
         </button>
-        <button type="button" class="btn btn-secondary btn-sm" data-action="start-new-document" (click)="newDocument()">
+        <button type="button" class="btn btn-secondary btn-sm" data-action="start-new-document" (click)="requestNew()">
           Start new document
         </button>
       </div>
@@ -55,7 +206,7 @@
     <section class="doc-canvas" aria-label="Document canvas">
       <app-document-toolbar
         [editor]="editor()"
-        (imageRequested)="requestImage()"
+        (imageRequested)="pickImage()"
       ></app-document-toolbar>
 
       <div class="doc-viewport" data-testid="doc-viewport">
@@ -132,4 +283,52 @@
       </p>
     </aside>
   </div>
+
+  @if (unsavedOpen()) {
+    <div class="doc-modal-backdrop" aria-hidden="true"></div>
+    <div
+      #unsavedDialog
+      class="doc-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="doc-unsaved-title"
+      aria-describedby="doc-unsaved-body"
+      data-testid="unsaved-dialog"
+    >
+      <h2 id="doc-unsaved-title" class="doc-modal-title">
+        {{ i18n.t('documentEditor.unsaved.title') }}
+      </h2>
+      <p id="doc-unsaved-body" class="doc-modal-body">
+        {{ i18n.t('documentEditor.unsaved.body') }}
+      </p>
+      <div class="doc-modal-actions">
+        <button
+          #unsavedCancel
+          type="button"
+          class="btn btn-ghost btn-sm"
+          data-action="unsaved-cancel"
+          (click)="cancelUnsaved()"
+        >
+          {{ i18n.t('documentEditor.unsaved.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger btn-sm"
+          data-action="unsaved-discard"
+          (click)="discardAndContinue()"
+        >
+          {{ i18n.t('documentEditor.unsaved.discard') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          data-action="unsaved-save"
+          [disabled]="busy()"
+          (click)="confirmSaveAndContinue()"
+        >
+          {{ i18n.t('documentEditor.unsaved.save') }}
+        </button>
+      </div>
+    </div>
+  }
 </div>

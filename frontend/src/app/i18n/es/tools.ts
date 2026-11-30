@@ -103,6 +103,11 @@ export const toolsEs = {
   'tools.tool.doc.docx_to_pdf.description':
     'Convierte documentos DOCX a PDF en modo individual o por lotes.',
 
+  'tools.docs.editor.name': 'Editor de documentos',
+  'tools.docs.editor.navName': 'Editor',
+  'tools.docs.editor.description':
+    'Redacta y da formato a un documento, guárdalo como archivo y expórtalo a Markdown, DOCX o PDF.',
+
   'tools.tool.video.convert.name': 'Convertir video',
   'tools.tool.video.convert.navName': 'Convertir',
   'tools.tool.video.convert.description':

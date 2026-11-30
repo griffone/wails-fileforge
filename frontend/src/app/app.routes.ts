@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { Home } from './components/home/home';
+import type { DocumentEditor } from './components/document-editor/document-editor';
 
 /**
  * Every tool page is a lazy route so the initial bundle only carries the shell.
@@ -167,6 +168,15 @@ export const routes: Routes = [
       import('./components/doc-docx-to-pdf/doc-docx-to-pdf').then(
         (m) => m.DocDocxToPdf,
       ),
+  },
+  {
+    path: 'document-editor',
+    loadComponent: () =>
+      import('./components/document-editor/document-editor').then(
+        (m) => m.DocumentEditor,
+      ),
+    // The page owns the unsaved-changes modal, so the guard delegates to it.
+    canDeactivate: [(component: DocumentEditor) => component.canLeave()],
   },
   {
     path: 'video-convert',

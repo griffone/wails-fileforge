@@ -7,6 +7,7 @@ import { contextMenuEn } from './context-menu';
 import { destinationPresetsEn } from './destination-presets';
 import { docDocxToPdfEn } from './doc-docx-to-pdf';
 import { docMdToPdfEn } from './doc-md-to-pdf';
+import { documentEditorEn } from './document-editor';
 import { duplicatesEn } from './duplicates';
 import { fileDropEn } from './file-drop';
 import { fileQueueEn } from './file-queue';
@@ -62,6 +63,7 @@ export const en = {
   ...duplicatesEn,
   ...docDocxToPdfEn,
   ...docMdToPdfEn,
+  ...documentEditorEn,
   ...shellEn,
   ...shortcutsEn,
   ...settingsEn,

@@ -8,6 +8,7 @@ import type { Editor, JSONContent } from '@tiptap/core';
 import { CellSelection } from '@tiptap/pm/tables';
 
 import { DocumentEditor } from './document-editor';
+import type { DocumentExportFormat } from './document-editor';
 import {
   DOCUMENT_DRAFT_KEY,
   DOCUMENT_MARK_TYPES,
@@ -16,6 +17,13 @@ import {
   defaultSettings,
   type DocumentSettings,
 } from './document-model';
+import { Wails } from '../../services/wails';
+import type {
+  DocumentExportResponse,
+  DocumentImageResponse,
+  DocumentOpenResponse,
+  DocumentSaveResponse,
+} from '../../services/wails';
 
 function paragraph(text: string): JSONContent {
   return {
@@ -24,14 +32,84 @@ function paragraph(text: string): JSONContent {
   };
 }
 
+function openResponse(
+  overrides: Partial<DocumentOpenResponse> = {},
+): DocumentOpenResponse {
+  return {
+    success: true,
+    canceled: false,
+    message: '',
+    path: '',
+    content: '',
+    ...overrides,
+  };
+}
+
+function saveResponse(
+  overrides: Partial<DocumentSaveResponse> = {},
+): DocumentSaveResponse {
+  return {
+    success: true,
+    canceled: false,
+    message: '',
+    path: '',
+    ...overrides,
+  };
+}
+
+function exportResponse(
+  overrides: Partial<DocumentExportResponse> = {},
+): DocumentExportResponse {
+  return {
+    success: true,
+    canceled: false,
+    message: '',
+    path: '',
+    assetsDir: '',
+    ...overrides,
+  };
+}
+
+function imageResponse(
+  overrides: Partial<DocumentImageResponse> = {},
+): DocumentImageResponse {
+  return {
+    success: true,
+    canceled: false,
+    message: '',
+    dataUrl: '',
+    name: '',
+    mimeType: '',
+    width: 0,
+    height: 0,
+    sizeBytes: 0,
+    ...overrides,
+  };
+}
+
 describe('DocumentEditor', () => {
   let fixture: ComponentFixture<DocumentEditor>;
   let component: DocumentEditor;
+  let wails: jasmine.SpyObj<Wails>;
 
   beforeEach(async () => {
     localStorage.removeItem(DOCUMENT_DRAFT_KEY);
+    wails = jasmine.createSpyObj<Wails>('Wails', [
+      'openDocument',
+      'saveDocument',
+      'exportDocument',
+      'pickDocumentImage',
+      'revealInFolder',
+    ]);
+    wails.openDocument.and.resolveTo(openResponse({ canceled: true }));
+    wails.saveDocument.and.resolveTo(saveResponse({ canceled: true }));
+    wails.exportDocument.and.resolveTo(exportResponse({ canceled: true }));
+    wails.pickDocumentImage.and.resolveTo(imageResponse({ canceled: true }));
+    wails.revealInFolder.and.resolveTo({ success: true, message: 'ok' });
+
     await TestBed.configureTestingModule({
       imports: [DocumentEditor],
+      providers: [{ provide: Wails, useValue: wails }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DocumentEditor);
@@ -398,19 +476,6 @@ describe('DocumentEditor', () => {
     expect(zoomIn.disabled).toBeTrue();
   });
 
-  it('emits saveRequested on Ctrl+S', () => {
-    let saves = 0;
-    component.saveRequested.subscribe(() => {
-      saves += 1;
-    });
-
-    document.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }),
-    );
-
-    expect(saves).toBe(1);
-  });
-
   it('marks the document dirty on edits and emits dirtyChange', () => {
     const changes: boolean[] = [];
     component.dirtyChange.subscribe((dirty) => changes.push(dirty));
@@ -548,5 +613,345 @@ describe('DocumentEditor', () => {
     expect(types).toContain('image');
     expect(marks).toContain('bold');
     expect(marks).toContain('textStyle');
+  });
+
+  describe('file flows', () => {
+    function noticeText(): string {
+      return (
+        fixture.nativeElement.querySelector('[data-testid="notice-text"]')
+          ?.textContent ?? ''
+      ).trim();
+    }
+
+    function fileName(): string {
+      return (
+        fixture.nativeElement.querySelector('[data-testid="file-name"]')
+          ?.textContent ?? ''
+      ).trim();
+    }
+
+    function docText(): string {
+      return component.currentJson().content.content?.[0]?.content?.[0]?.text ?? '';
+    }
+
+    function makeDirty(text = 'Edited body'): void {
+      editor().commands.setContent(paragraph(text));
+      fixture.detectChanges();
+      expect(component.dirty()).toBeTrue();
+    }
+
+    it('loads an opened document and shows its file name', async () => {
+      wails.openDocument.and.resolveTo(
+        openResponse({
+          path: '/home/ivan/notes.ffdoc',
+          content: JSON.stringify({
+            version: DOCUMENT_VERSION,
+            settings: { title: 'Opened notes' },
+            content: paragraph('Opened body'),
+          }),
+        }),
+      );
+
+      await component.requestOpen();
+      fixture.detectChanges();
+
+      expect(docText()).toBe('Opened body');
+      expect(component.settings().title).toBe('Opened notes');
+      expect(component.filePath()).toBe('/home/ivan/notes.ffdoc');
+      expect(fileName()).toBe('notes.ffdoc');
+      expect(component.dirty()).toBeFalse();
+      expect(localStorage.getItem(DOCUMENT_DRAFT_KEY)).toBeNull();
+      expect(noticeText()).toBe('Opened notes.ffdoc.');
+    });
+
+    it('does nothing when the open dialog is canceled', async () => {
+      makeDirty('Keep this');
+
+      await component.requestOpen();
+      fixture.detectChanges();
+
+      expect(docText()).toBe('Keep this');
+      expect(component.filePath()).toBe('');
+      expect(component.notice()).toBeNull();
+      expect(fileName()).toBe('Untitled');
+    });
+
+    it('shows the error message when opening fails', async () => {
+      wails.openDocument.and.resolveTo(
+        openResponse({ success: false, message: 'Not a document' }),
+      );
+
+      await component.requestOpen();
+      fixture.detectChanges();
+
+      expect(component.notice()?.tone).toBe('error');
+      expect(noticeText()).toBe('Not a document');
+      expect(component.dirty()).toBeFalse();
+    });
+
+    it('saves the current JSON to the current path and clears the draft', async () => {
+      component.filePath.set('/home/ivan/notes.ffdoc');
+      makeDirty('Saved body');
+      localStorage.setItem(DOCUMENT_DRAFT_KEY, '{"version":1}');
+      wails.saveDocument.and.resolveTo(
+        saveResponse({ path: '/home/ivan/notes.ffdoc' }),
+      );
+
+      const saved = await component.requestSave();
+      fixture.detectChanges();
+
+      expect(saved).toBeTrue();
+      const request = wails.saveDocument.calls.mostRecent().args[0];
+      expect(request.path).toBe('/home/ivan/notes.ffdoc');
+      expect(JSON.parse(request.content)).toEqual(component.currentJson());
+      expect(component.dirty()).toBeFalse();
+      expect(localStorage.getItem(DOCUMENT_DRAFT_KEY)).toBeNull();
+      expect(noticeText()).toBe('Saved to notes.ffdoc.');
+      expect(fileName()).toBe('notes.ffdoc');
+    });
+
+    it('save as always sends an empty path and adopts the new file', async () => {
+      component.filePath.set('/home/ivan/notes.ffdoc');
+      makeDirty();
+      wails.saveDocument.and.resolveTo(
+        saveResponse({ path: '/home/ivan/copy.ffdoc' }),
+      );
+
+      await component.requestSaveAs();
+      fixture.detectChanges();
+
+      expect(wails.saveDocument.calls.mostRecent().args[0].path).toBe('');
+      expect(component.filePath()).toBe('/home/ivan/copy.ffdoc');
+      expect(component.dirty()).toBeFalse();
+    });
+
+    it('keeps the document dirty when the save dialog is canceled', async () => {
+      component.filePath.set('/home/ivan/notes.ffdoc');
+      makeDirty();
+      wails.saveDocument.and.resolveTo(saveResponse({ canceled: true }));
+
+      const saved = await component.requestSave();
+      fixture.detectChanges();
+
+      expect(saved).toBeFalse();
+      expect(component.dirty()).toBeTrue();
+      expect(component.notice()).toBeNull();
+      expect(localStorage.getItem(DOCUMENT_DRAFT_KEY)).toBeNull();
+    });
+
+    it('wires each export menu item to its format', () => {
+      const exportSpy = spyOn(component, 'exportAs').and.resolveTo();
+      const formats: Array<[string, DocumentExportFormat]> = [
+        ['export-md', 'md'],
+        ['export-docx', 'docx'],
+        ['export-pdf', 'pdf'],
+      ];
+
+      click('[data-action="export-menu"]');
+      for (const [action, format] of formats) {
+        click(`[data-action="${action}"]`);
+        expect(exportSpy).toHaveBeenCalledWith(format);
+      }
+    });
+
+    it('shows the export path and reveals it in the folder', async () => {
+      wails.exportDocument.and.resolveTo(
+        exportResponse({
+          path: '/home/ivan/out/notes.md',
+          assetsDir: '/home/ivan/out/notes.assets',
+        }),
+      );
+
+      await component.exportAs('md');
+      fixture.detectChanges();
+
+      expect(wails.exportDocument.calls.mostRecent().args[0].format).toBe('md');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="export-path"]')
+          ?.textContent,
+      ).toContain('/home/ivan/out/notes.md');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="export-assets"]')
+          ?.textContent,
+      ).toContain('/home/ivan/out/notes.assets');
+
+      click('[data-action="reveal-export"]');
+      expect(wails.revealInFolder).toHaveBeenCalledWith('/home/ivan/out/notes.md');
+    });
+
+    it('shows the error message when an export fails', async () => {
+      wails.exportDocument.and.resolveTo(
+        exportResponse({ success: false, message: 'Disk full' }),
+      );
+
+      await component.exportAs('pdf');
+      fixture.detectChanges();
+
+      expect(component.notice()?.tone).toBe('error');
+      expect(noticeText()).toBe('Disk full');
+      expect(component.lastExport()).toBeNull();
+    });
+
+    it('inserts the picked image with its width', async () => {
+      wails.pickDocumentImage.and.resolveTo(
+        imageResponse({
+          dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+          width: 320,
+          height: 200,
+        }),
+      );
+
+      await component.pickImage();
+      fixture.detectChanges();
+
+      const image = topNodes().find((node) => node.type === 'image');
+      expect(image?.attrs?.['src']).toBe('data:image/png;base64,iVBORw0KGgo=');
+      expect(image?.attrs?.['width']).toBe(320);
+    });
+
+    it('leaves the document untouched when the image picker is canceled', async () => {
+      makeDirty('No image');
+      const before = JSON.stringify(component.currentJson().content);
+
+      await component.pickImage();
+      fixture.detectChanges();
+
+      expect(JSON.stringify(component.currentJson().content)).toBe(before);
+      expect(topNodes().some((node) => node.type === 'image')).toBeFalse();
+      expect(component.notice()).toBeNull();
+    });
+
+    it('opens the unsaved dialog on New and saves before starting over', async () => {
+      component.filePath.set('/home/ivan/notes.ffdoc');
+      makeDirty('Unsaved body');
+      wails.saveDocument.and.resolveTo(
+        saveResponse({ path: '/home/ivan/notes.ffdoc' }),
+      );
+
+      component.requestNew();
+      fixture.detectChanges();
+      expect(component.unsavedOpen()).toBeTrue();
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="unsaved-dialog"]'),
+      ).not.toBeNull();
+
+      await component.confirmSaveAndContinue();
+      fixture.detectChanges();
+
+      expect(wails.saveDocument).toHaveBeenCalled();
+      expect(component.unsavedOpen()).toBeFalse();
+      expect(component.dirty()).toBeFalse();
+      expect(component.filePath()).toBe('');
+      expect(docText()).toBe('');
+      expect(topNodes()[0]?.content).toBeUndefined();
+    });
+
+    it('discards the edits without saving when Discard is chosen', () => {
+      makeDirty('Discard me');
+
+      component.requestNew();
+      fixture.detectChanges();
+      expect(component.unsavedOpen()).toBeTrue();
+
+      component.discardAndContinue();
+      fixture.detectChanges();
+
+      expect(wails.saveDocument).not.toHaveBeenCalled();
+      expect(component.unsavedOpen()).toBeFalse();
+      expect(component.dirty()).toBeFalse();
+      expect(docText()).toBe('');
+    });
+
+    it('keeps the document and the dirty state when Cancel is chosen', async () => {
+      makeDirty('Stay here');
+
+      await component.requestOpen();
+      fixture.detectChanges();
+      expect(component.unsavedOpen()).toBeTrue();
+
+      click('[data-action="unsaved-cancel"]');
+      fixture.detectChanges();
+
+      expect(component.unsavedOpen()).toBeFalse();
+      expect(component.dirty()).toBeTrue();
+      expect(docText()).toBe('Stay here');
+      expect(wails.openDocument).not.toHaveBeenCalled();
+    });
+
+    it('resolves the route guard after saving from the dialog', async () => {
+      component.filePath.set('/home/ivan/notes.ffdoc');
+      makeDirty('Leaving');
+      wails.saveDocument.and.resolveTo(
+        saveResponse({ path: '/home/ivan/notes.ffdoc' }),
+      );
+
+      const leaving = component.canLeave();
+      fixture.detectChanges();
+      expect(component.unsavedOpen()).toBeTrue();
+
+      await component.confirmSaveAndContinue();
+
+      expect(await leaving).toBeTrue();
+      expect(wails.saveDocument).toHaveBeenCalled();
+    });
+
+    it('resolves the route guard as false when the dialog is canceled', async () => {
+      makeDirty('Not leaving');
+
+      const leaving = component.canLeave();
+      fixture.detectChanges();
+      expect(component.unsavedOpen()).toBeTrue();
+
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      fixture.detectChanges();
+
+      expect(component.unsavedOpen()).toBeFalse();
+      expect(await leaving).toBeFalse();
+      expect(component.dirty()).toBeTrue();
+    });
+
+    it('routes Ctrl+S, Ctrl+Shift+S and Ctrl+O to their flows', async () => {
+      component.filePath.set('/home/ivan/notes.ffdoc');
+      wails.saveDocument.and.resolveTo(
+        saveResponse({ path: '/home/ivan/notes.ffdoc' }),
+      );
+      wails.openDocument.and.resolveTo(openResponse({ canceled: true }));
+
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }),
+      );
+      await Promise.resolve();
+      expect(wails.saveDocument.calls.mostRecent().args[0].path).toBe(
+        '/home/ivan/notes.ffdoc',
+      );
+
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 's',
+          ctrlKey: true,
+          shiftKey: true,
+          bubbles: true,
+        }),
+      );
+      await Promise.resolve();
+      expect(wails.saveDocument.calls.mostRecent().args[0].path).toBe('');
+
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'o', ctrlKey: true, bubbles: true }),
+      );
+      await Promise.resolve();
+      expect(wails.openDocument).toHaveBeenCalled();
+
+      wails.saveDocument.calls.reset();
+      wails.openDocument.calls.reset();
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'n', ctrlKey: true, bubbles: true }),
+      );
+      await Promise.resolve();
+      expect(wails.saveDocument).not.toHaveBeenCalled();
+      expect(wails.openDocument).not.toHaveBeenCalled();
+    });
   });
 });

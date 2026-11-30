@@ -9,6 +9,7 @@ import {
   Download,
   Eraser,
   FileMinus,
+  FilePen,
   FileText,
   FileType,
   Frame,
@@ -124,6 +125,33 @@ export const INSIGHTS_TOOL: ToolDefinition = {
     'reports',
     'space saved',
     'time saved',
+  ],
+};
+
+/**
+ * Rich text document editor. It sits with the Documents tools in the rail but
+ * is not a conversion tool, so it never appears in `TOOLS`, the Home grid or
+ * the conversion counts.
+ */
+export const DOCUMENT_EDITOR_TOOL: ToolDefinition = {
+  id: 'docs.editor',
+  name: 'Document Editor',
+  navName: 'Editor',
+  description:
+    'Write and format a document, save it as a file and export it to Markdown, DOCX or PDF.',
+  route: '/document-editor',
+  category: 'docs',
+  icon: FilePen,
+  formats: ['FFDOC', 'MD', 'DOCX', 'PDF'],
+  keywords: [
+    'document',
+    'editor',
+    'write',
+    'notes',
+    'word',
+    'docx',
+    'markdown',
+    'pdf',
   ],
 };
 
@@ -662,11 +690,12 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, then System Status, Automations, Duplicates and Settings: the full 36-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 37-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,
   ...TOOLS,
+  DOCUMENT_EDITOR_TOOL,
   SYSTEM_TOOL,
   AUTOMATION_TOOL,
   DUPLICATES_TOOL,
