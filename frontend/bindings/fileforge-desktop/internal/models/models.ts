@@ -176,6 +176,78 @@ export interface CancelJobResponse {
 }
 
 /**
+ * DocumentExportRequest asks for one export. Format is "md", "docx" or "pdf".
+ * An empty OutputPath opens the native save dialog with the matching filter.
+ */
+export interface DocumentExportRequest {
+    "content": string;
+    "format": string;
+    "outputPath": string;
+    "title": string;
+}
+
+/**
+ * DocumentExportResponse reports the exported file. AssetsDir is set only when
+ * the Markdown export wrote images next to the document.
+ */
+export interface DocumentExportResponse {
+    "success": boolean;
+    "canceled": boolean;
+    "message": string;
+    "path": string;
+    "assetsDir": string;
+}
+
+/**
+ * DocumentImageResponse is one picked image ready to embed as a data URL. Width
+ * and Height are zero when the backend cannot decode the format (WebP).
+ */
+export interface DocumentImageResponse {
+    "success": boolean;
+    "canceled": boolean;
+    "message": string;
+    "dataUrl": string;
+    "name": string;
+    "mimeType": string;
+    "width": number;
+    "height": number;
+    "sizeBytes": number;
+}
+
+/**
+ * DocumentOpenResponse carries the normalized JSON of a document the user picked
+ * in the native open dialog. Canceled is true when they dismissed the dialog.
+ * Content is the JSON to hand to the editor, never the raw file bytes.
+ */
+export interface DocumentOpenResponse {
+    "success": boolean;
+    "canceled": boolean;
+    "message": string;
+    "path": string;
+    "content": string;
+}
+
+/**
+ * DocumentSaveRequest is one document body and its destination. An empty Path
+ * asks the backend to open the native save dialog.
+ */
+export interface DocumentSaveRequest {
+    "content": string;
+    "path": string;
+}
+
+/**
+ * DocumentSaveResponse reports where the document was written. Path is empty
+ * when the write did not happen.
+ */
+export interface DocumentSaveResponse {
+    "success": boolean;
+    "canceled": boolean;
+    "message": string;
+    "path": string;
+}
+
+/**
  * DownloadAudioOption is one real audio-only format the link offers. BitrateKbps
  * is the source bitrate the probe measured, not the MP3 target the user picks.
  */

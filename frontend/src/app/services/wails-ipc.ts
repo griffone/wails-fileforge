@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import {
   AutomationService,
+  DocumentService,
   DuplicatesService,
   InsightsService,
   MediaService,
@@ -434,5 +435,27 @@ export class WailsIpc {
     request: Models.ImageAnnotatePreviewRequest,
   ): Promise<Models.ImageAnnotatePreviewResponse> {
     return ToolService.GetImageAnnotatePreview(request);
+  }
+
+  // Documents. The backend owns validation, native dialogs and file writes, so
+  // every call resolves to a DTO instead of throwing.
+  openDocument(): Promise<Models.DocumentOpenResponse> {
+    return DocumentService.OpenDocument();
+  }
+
+  saveDocument(
+    request: Models.DocumentSaveRequest,
+  ): Promise<Models.DocumentSaveResponse> {
+    return DocumentService.SaveDocument(request);
+  }
+
+  exportDocument(
+    request: Models.DocumentExportRequest,
+  ): Promise<Models.DocumentExportResponse> {
+    return DocumentService.ExportDocument(request);
+  }
+
+  pickDocumentImage(): Promise<Models.DocumentImageResponse> {
+    return DocumentService.PickImage();
   }
 }

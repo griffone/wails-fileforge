@@ -263,6 +263,88 @@ describe('Wails', () => {
     expect(failedPreview.message).toContain('ipc down');
   });
 
+  it('forwards the document calls and falls back safely when IPC fails', async () => {
+    const open = spyOn(ipc, 'openDocument').and.resolveTo({
+      success: true,
+      canceled: false,
+      message: 'ok',
+      path: '/tmp/doc.ffdoc',
+      content: '{}',
+    });
+    const save = spyOn(ipc, 'saveDocument').and.resolveTo({
+      success: true,
+      canceled: false,
+      message: 'ok',
+      path: '/tmp/doc.ffdoc',
+    });
+    const exportDocument = spyOn(ipc, 'exportDocument').and.resolveTo({
+      success: true,
+      canceled: false,
+      message: 'ok',
+      path: '/tmp/doc.pdf',
+      assetsDir: '',
+    });
+    const pick = spyOn(ipc, 'pickDocumentImage').and.resolveTo({
+      success: true,
+      canceled: false,
+      message: 'ok',
+      dataUrl: 'data:image/png;base64,AAAA',
+      name: 'chart.png',
+      mimeType: 'image/png',
+      width: 2,
+      height: 2,
+      sizeBytes: 4,
+    });
+
+    expect((await service.openDocument()).path).toBe('/tmp/doc.ffdoc');
+    expect(
+      (
+        await service.saveDocument({
+          content: '{}',
+          path: '/tmp/doc.ffdoc',
+        })
+      ).path,
+    ).toBe('/tmp/doc.ffdoc');
+    expect(
+      (
+        await service.exportDocument({
+          content: '{}',
+          format: 'pdf',
+          outputPath: '/tmp/doc.pdf',
+          title: 'Doc',
+        })
+      ).path,
+    ).toBe('/tmp/doc.pdf');
+    expect((await service.pickDocumentImage()).width).toBe(2);
+
+    open.and.rejectWith(new Error('ipc down'));
+    save.and.rejectWith(new Error('ipc down'));
+    exportDocument.and.rejectWith(new Error('ipc down'));
+    pick.and.rejectWith(new Error('ipc down'));
+
+    const failedOpen = await service.openDocument();
+    expect(failedOpen.success).toBeFalse();
+    expect(failedOpen.content).toBe('');
+    expect(failedOpen.message).toContain('ipc down');
+
+    const failedSave = await service.saveDocument({ content: '{}', path: '' });
+    expect(failedSave.success).toBeFalse();
+    expect(failedSave.path).toBe('');
+
+    const failedExport = await service.exportDocument({
+      content: '{}',
+      format: 'md',
+      outputPath: '',
+      title: 'Doc',
+    });
+    expect(failedExport.success).toBeFalse();
+    expect(failedExport.assetsDir).toBe('');
+
+    const failedPick = await service.pickDocumentImage();
+    expect(failedPick.success).toBeFalse();
+    expect(failedPick.dataUrl).toBe('');
+  });
+
   it('returns a data URL thumbnail when the preview succeeds', async () => {
     spyOn(service, 'StartPreview').and.resolveTo({ success: true, jobID: 'preview-1' });
     spyOn(service, 'GetPreviewStatus').and.resolveTo({ status: 'succeeded' });

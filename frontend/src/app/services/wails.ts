@@ -514,6 +514,15 @@ export type MediaSyncSegment = Models.MediaSyncSegment;
 
 export type MediaSyncPreviewRequest = Models.MediaSyncPreviewRequest;
 
+// Document editor models. The backend fills defaults and writes files itself,
+// so these are plain aliases over the generated wire types.
+export type DocumentOpenResponse = Models.DocumentOpenResponse;
+export type DocumentSaveRequest = Models.DocumentSaveRequest;
+export type DocumentSaveResponse = Models.DocumentSaveResponse;
+export type DocumentExportRequest = Models.DocumentExportRequest;
+export type DocumentExportResponse = Models.DocumentExportResponse;
+export type DocumentImageResponse = Models.DocumentImageResponse;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -1346,6 +1355,71 @@ export class Wails {
         message: this.formatMessage('Render sync preview failed', error),
         url: '',
         fallbackUrl: '',
+      };
+    }
+  }
+
+  // Documents. Validation, native dialogs and file writes belong to the
+  // backend; these facades only normalize the transport failures.
+  async openDocument(): Promise<DocumentOpenResponse> {
+    try {
+      return await this.ipc.openDocument();
+    } catch (error) {
+      return {
+        success: false,
+        canceled: false,
+        message: this.formatMessage('Open document failed', error),
+        path: '',
+        content: '',
+      };
+    }
+  }
+
+  async saveDocument(
+    req: DocumentSaveRequest,
+  ): Promise<DocumentSaveResponse> {
+    try {
+      return await this.ipc.saveDocument(req);
+    } catch (error) {
+      return {
+        success: false,
+        canceled: false,
+        message: this.formatMessage('Save document failed', error),
+        path: '',
+      };
+    }
+  }
+
+  async exportDocument(
+    req: DocumentExportRequest,
+  ): Promise<DocumentExportResponse> {
+    try {
+      return await this.ipc.exportDocument(req);
+    } catch (error) {
+      return {
+        success: false,
+        canceled: false,
+        message: this.formatMessage('Export document failed', error),
+        path: '',
+        assetsDir: '',
+      };
+    }
+  }
+
+  async pickDocumentImage(): Promise<DocumentImageResponse> {
+    try {
+      return await this.ipc.pickDocumentImage();
+    } catch (error) {
+      return {
+        success: false,
+        canceled: false,
+        message: this.formatMessage('Pick document image failed', error),
+        dataUrl: '',
+        name: '',
+        mimeType: '',
+        width: 0,
+        height: 0,
+        sizeBytes: 0,
       };
     }
   }
