@@ -8,6 +8,32 @@ sign, verify, publish.
 The signer lives in `scripts/releasesign`. The Taskfile wraps it as
 `release:keygen`, `release:sign`, `release:verify` and `release:dist`.
 
+## One-command release
+
+```sh
+task deploy 1.5.0            # or: task deploy VERSION=1.5.0
+task deploy 1.5.0 --dry-run  # print the plan, change nothing
+task deploy 1.5.0 --yes      # non-interactive
+```
+
+`task deploy` runs the whole flow: preconditions (clean tree, `main` not
+behind, tag unused, keys present), `task verify` + `task verify:frontend`, the
+version bump in `wails.json`, `build/config.yml` and `build/windows/info.json`,
+the release commit and merge, the artifacts built with the pinned key, signing
+and verification, `dist/<version>`, the tag, the push, and the GitHub release
+with its assets. It finishes by downloading the published `SHA256SUMS` and
+comparing it with the local one.
+
+Release notes come from `--notes-file`, then `RELEASE_NOTES.md`, then a generated
+changelog from the commits since the previous tag. Publishing uses `gh` when it is
+installed and authenticated, and the GitHub API with the stored git credential
+otherwise.
+
+`-v` cannot be used for the version: it is Task's own verbose flag. Pass the
+version positionally or as `VERSION=`.
+
+The manual steps below remain the reference for what `deploy` automates.
+
 ## Trust model
 
 - **One key, pinned out of band.** `internal/update.PublicKey`, stamped into
@@ -135,7 +161,7 @@ key fails the build instead of producing a binary with an unusable trust anchor.
 
    ```sh
    task checksums
-   task release:sign KEY=~/.config/fileforge/release.key
+   task release:sign KEY="$HOME/.config/fileforge/release.key"
    task release:verify PUBKEY="$(cat ~/.config/fileforge/release.pub)"
    ```
 
@@ -171,7 +197,7 @@ key fails the build instead of producing a binary with an unusable trust anchor.
 
 ```sh
 # Sign a single artifact with the offline key.
-go run ./scripts/releasesign -sign bin/fileforge-cli -key ~/.config/fileforge/release.key
+go run ./scripts/releasesign -sign bin/fileforge-cli -key "$HOME/.config/fileforge/release.key"
 
 # Verify it against the pinned key.
 go run ./scripts/releasesign -verify bin/fileforge-cli \
