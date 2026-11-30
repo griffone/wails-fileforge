@@ -12,6 +12,7 @@ import (
 
 	"fileforge-desktop/internal/jobhistory"
 	"fileforge-desktop/internal/jobs"
+	"fileforge-desktop/internal/metrics"
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/platform/eventbus"
 	"fileforge-desktop/internal/platform/fsx"
@@ -39,6 +40,7 @@ type ToolingService struct {
 	registry *registry.Registry
 	engine   *jobs.Engine
 	history  *jobhistory.Store
+	metrics  *metrics.Store
 	bus      eventbus.Bus
 }
 
@@ -458,10 +460,25 @@ func jobOutputPaths(job models.JobResult) []string {
 	return paths
 }
 
-// recordTerminalJob records a terminal job in the undo history. The engine
-// already emitted the terminal state before running this hook. Recipe-step jobs
-// are internal: the owning recipe run records its final outputs once.
+// SetMetrics attaches the aggregated metrics store fed by every terminal job.
+// It is nil-safe so a headless service (and any test) can leave insights
+// disabled without touching the user config directory.
+func (s *ToolingService) SetMetrics(store *metrics.Store) {
+	if s == nil {
+		return
+	}
+
+	s.metrics = store
+}
+
+// recordTerminalJob feeds the metrics aggregate for every terminal job, then
+// records the undo history. Metrics come first so internal recipe steps are
+// counted too: their Kind travels in the metric and lets the dashboard decide
+// how to present them. The undo history still skips recipe steps, which the
+// owning recipe run records once.
 func (s *ToolingService) recordTerminalJob(job models.JobResult) {
+	s.recordJobMetric(job)
+
 	if s.history == nil {
 		return
 	}
@@ -473,6 +490,65 @@ func (s *ToolingService) recordTerminalJob(job models.JobResult) {
 	targetBytes := s.requestedTargetBytes(job.JobID)
 	s.history.RecordJobWithTarget(job, targetBytes)
 	log.Printf("tooling.history.completed jobId=%s toolId=%s status=%s", job.JobID, job.ToolID, job.Status)
+}
+
+// recordJobMetric builds and stores the aggregate measurement for one terminal
+// job. Non-terminal snapshots and a missing store are ignored.
+func (s *ToolingService) recordJobMetric(job models.JobResult) {
+	if s == nil || s.metrics == nil {
+		return
+	}
+	if !isTerminalJobStatus(job.Status) {
+		return
+	}
+
+	if err := s.metrics.Record(jobMetricFromResult(job)); err != nil {
+		log.Printf("tooling.metrics.failed jobId=%s err=%v", job.JobID, err)
+	}
+}
+
+func jobMetricFromResult(job models.JobResult) models.JobMetric {
+	items := make([]models.JobMetricItem, 0, len(job.Items))
+	for _, item := range job.Items {
+		detailCode := ""
+		if item.Error != nil {
+			detailCode = strings.TrimSpace(item.Error.DetailCode)
+			if detailCode == "" {
+				detailCode = strings.TrimSpace(item.Error.Code)
+			}
+		}
+
+		items = append(items, models.JobMetricItem{
+			InputPath:  item.InputPath,
+			OutputPath: item.OutputPath,
+			Outputs:    append([]string(nil), item.Outputs...),
+			Success:    item.Success,
+			DetailCode: detailCode,
+		})
+	}
+
+	return models.JobMetric{
+		JobID:     job.JobID,
+		ToolID:    job.ToolID,
+		Kind:      job.Kind,
+		Status:    job.Status,
+		StartedAt: job.StartedAt,
+		EndedAt:   job.EndedAt,
+		Items:     items,
+	}
+}
+
+func isTerminalJobStatus(status string) bool {
+	switch status {
+	case models.JobStatusSuccess,
+		models.JobStatusPartialSuccess,
+		models.JobStatusFailed,
+		models.JobStatusCancelled,
+		models.JobStatusInterrupted:
+		return true
+	default:
+		return false
+	}
 }
 
 // JobHistory exposes the shared undo store so other services (recipes) record
