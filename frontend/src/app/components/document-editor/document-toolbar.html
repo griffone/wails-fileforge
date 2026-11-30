@@ -1,0 +1,436 @@
+<div class="tb" role="toolbar" aria-label="Document formatting" aria-orientation="horizontal">
+  <div class="tb-group" role="group" aria-label="History">
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="undo"
+      aria-label="Undo"
+      title="Undo (Ctrl+Z)"
+      [disabled]="!canUndo()"
+      (click)="undo()"
+    >
+      <lucide-icon [img]="icons.undo" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="redo"
+      aria-label="Redo"
+      title="Redo (Ctrl+Shift+Z)"
+      [disabled]="!canRedo()"
+      (click)="redo()"
+    >
+      <lucide-icon [img]="icons.redo" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+  </div>
+
+  <span class="tb-divider" aria-hidden="true"></span>
+
+  <div class="tb-group">
+    <label class="tb-select-wrap">
+      <span class="sr-only">Block type</span>
+      <select
+        class="select tb-select"
+        data-testid="block-type"
+        [value]="blockType()"
+        (change)="onBlockChange($event)"
+      >
+        <option value="paragraph">Paragraph</option>
+        <option value="1">Heading 1</option>
+        <option value="2">Heading 2</option>
+        <option value="3">Heading 3</option>
+      </select>
+      <lucide-icon class="tb-chevron" [img]="icons.chevron" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+    </label>
+  </div>
+
+  <span class="tb-divider" aria-hidden="true"></span>
+
+  <div class="tb-group" role="group" aria-label="Inline marks">
+    <button
+      type="button"
+      class="tb-btn tb-strong"
+      data-action="bold"
+      aria-label="Bold"
+      title="Bold (Ctrl+B)"
+      [class.is-active]="active('bold')"
+      [attr.aria-pressed]="active('bold')"
+      (click)="toggleBold()"
+    >
+      <lucide-icon [img]="icons.bold" [size]="15" [strokeWidth]="2.2" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn tb-italic"
+      data-action="italic"
+      aria-label="Italic"
+      title="Italic (Ctrl+I)"
+      [class.is-active]="active('italic')"
+      [attr.aria-pressed]="active('italic')"
+      (click)="toggleItalic()"
+    >
+      <lucide-icon [img]="icons.italic" [size]="15" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn tb-underline"
+      data-action="underline"
+      aria-label="Underline"
+      title="Underline (Ctrl+U)"
+      [class.is-active]="active('underline')"
+      [attr.aria-pressed]="active('underline')"
+      (click)="toggleUnderline()"
+    >
+      <lucide-icon [img]="icons.underline" [size]="15" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn tb-strike"
+      data-action="strike"
+      aria-label="Strikethrough"
+      title="Strikethrough"
+      [class.is-active]="active('strike')"
+      [attr.aria-pressed]="active('strike')"
+      (click)="toggleStrike()"
+    >
+      <lucide-icon [img]="icons.strike" [size]="15" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn tb-code"
+      data-action="code"
+      aria-label="Inline code"
+      title="Inline code (Ctrl+E)"
+      [class.is-active]="active('code')"
+      [attr.aria-pressed]="active('code')"
+      (click)="toggleCode()"
+    >
+      <lucide-icon [img]="icons.code" [size]="15" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+    </button>
+  </div>
+
+  <span class="tb-divider" aria-hidden="true"></span>
+
+  <div class="tb-group" role="group" aria-label="Colour">
+    <div class="tb-menu-wrap">
+      <button
+        type="button"
+        class="tb-btn tb-color"
+        data-action="text-color"
+        aria-label="Text colour"
+        title="Text colour"
+        aria-haspopup="true"
+        [attr.aria-expanded]="colorMenuOpen()"
+        (click)="toggleMenu('color')"
+      >
+        <lucide-icon [img]="icons.color" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+        <span
+          class="tb-color-dot"
+          [style.background]="currentColor() || '#1f1b16'"
+          aria-hidden="true"
+        ></span>
+      </button>
+      @if (colorMenuOpen()) {
+        <div class="tb-popover" data-testid="color-menu" role="menu">
+          <p class="tb-popover-title">Text colour</p>
+          <div class="tb-swatches">
+            @for (swatch of textColors; track swatch.value) {
+              <button
+                type="button"
+                class="tb-swatch"
+                role="menuitem"
+                [attr.data-color]="swatch.value"
+                [attr.aria-label]="swatch.label"
+                [title]="swatch.label"
+                [style.background]="swatch.value"
+                (click)="setColor(swatch.value)"
+              ></button>
+            }
+          </div>
+          <button type="button" class="tb-popover-action" data-action="clear-color" (click)="clearColor()">
+            <lucide-icon [img]="icons.erase" [size]="13" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+            Clear colour
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="tb-menu-wrap">
+      <button
+        type="button"
+        class="tb-btn tb-color"
+        data-action="highlight"
+        aria-label="Highlight"
+        title="Highlight"
+        aria-haspopup="true"
+        [attr.aria-expanded]="highlightMenuOpen()"
+        (click)="toggleMenu('highlight')"
+      >
+        <lucide-icon [img]="icons.highlight" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+        <span
+          class="tb-color-dot"
+          [style.background]="currentHighlight() || '#fef08a'"
+          aria-hidden="true"
+        ></span>
+      </button>
+      @if (highlightMenuOpen()) {
+        <div class="tb-popover" data-testid="highlight-menu" role="menu">
+          <p class="tb-popover-title">Highlight</p>
+          <div class="tb-swatches">
+            @for (swatch of highlightColors; track swatch.value) {
+              <button
+                type="button"
+                class="tb-swatch"
+                role="menuitem"
+                [attr.data-color]="swatch.value"
+                [attr.aria-label]="swatch.label"
+                [title]="swatch.label"
+                [style.background]="swatch.value"
+                (click)="setHighlight(swatch.value)"
+              ></button>
+            }
+          </div>
+          <button type="button" class="tb-popover-action" data-action="clear-highlight" (click)="clearHighlight()">
+            <lucide-icon [img]="icons.erase" [size]="13" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+            Clear highlight
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <span class="tb-divider" aria-hidden="true"></span>
+
+  <div class="tb-group" role="group" aria-label="Alignment">
+    @for (alignment of alignments; track alignment) {
+      <button
+        type="button"
+        class="tb-btn"
+        [attr.data-action]="'align-' + alignment"
+        [attr.aria-label]="'Align ' + alignment"
+        [title]="'Align ' + alignment"
+        [class.is-active]="isAligned(alignment)"
+        [attr.aria-pressed]="isAligned(alignment)"
+        (click)="setAlignment(alignment)"
+      >
+        @switch (alignment) {
+          @case ('left') {
+            <lucide-icon [img]="icons.alignLeft" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+          }
+          @case ('center') {
+            <lucide-icon [img]="icons.alignCenter" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+          }
+          @case ('right') {
+            <lucide-icon [img]="icons.alignRight" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+          }
+          @default {
+            <lucide-icon [img]="icons.alignJustify" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+          }
+        }
+      </button>
+    }
+  </div>
+
+  <span class="tb-divider" aria-hidden="true"></span>
+
+  <div class="tb-group" role="group" aria-label="Lists and blocks">
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="bullet-list"
+      aria-label="Bullet list"
+      title="Bullet list"
+      [class.is-active]="active('bulletList')"
+      [attr.aria-pressed]="active('bulletList')"
+      (click)="toggleBulletList()"
+    >
+      <lucide-icon [img]="icons.bulletList" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="ordered-list"
+      aria-label="Numbered list"
+      title="Numbered list"
+      [class.is-active]="active('orderedList')"
+      [attr.aria-pressed]="active('orderedList')"
+      (click)="toggleOrderedList()"
+    >
+      <lucide-icon [img]="icons.orderedList" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="task-list"
+      aria-label="Task list"
+      title="Task list"
+      [class.is-active]="active('taskList')"
+      [attr.aria-pressed]="active('taskList')"
+      (click)="toggleTaskList()"
+    >
+      <lucide-icon [img]="icons.taskList" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="blockquote"
+      aria-label="Blockquote"
+      title="Blockquote"
+      [class.is-active]="active('blockquote')"
+      [attr.aria-pressed]="active('blockquote')"
+      (click)="toggleBlockquote()"
+    >
+      <lucide-icon [img]="icons.blockquote" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="code-block"
+      aria-label="Code block"
+      title="Code block"
+      [class.is-active]="active('codeBlock')"
+      [attr.aria-pressed]="active('codeBlock')"
+      (click)="toggleCodeBlock()"
+    >
+      <lucide-icon [img]="icons.codeBlock" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="horizontal-rule"
+      aria-label="Horizontal rule"
+      title="Horizontal rule"
+      (click)="insertHorizontalRule()"
+    >
+      <lucide-icon [img]="icons.horizontalRule" [size]="15" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+    </button>
+  </div>
+
+  <span class="tb-divider" aria-hidden="true"></span>
+
+  <div class="tb-group" role="group" aria-label="Insert">
+    <div class="tb-menu-wrap">
+      <button
+        type="button"
+        class="tb-btn tb-btn-wide"
+        data-action="link"
+        aria-label="Link"
+        title="Link"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="linkOpen()"
+        [class.is-active]="active('link')"
+        (click)="openLinkDialog()"
+      >
+        <lucide-icon [img]="icons.link" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+      </button>
+    </div>
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="image"
+      aria-label="Insert image"
+      title="Insert image"
+      (click)="requestImage()"
+    >
+      <lucide-icon [img]="icons.image" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+    <div class="tb-menu-wrap">
+      <button
+        type="button"
+        class="tb-btn"
+        data-action="table-menu"
+        aria-label="Table"
+        title="Table"
+        aria-haspopup="true"
+        [attr.aria-expanded]="tableMenuOpen()"
+        [class.is-active]="active('table')"
+        (click)="toggleMenu('table')"
+      >
+        <lucide-icon [img]="icons.table" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+      </button>
+      @if (tableMenuOpen()) {
+        <div class="tb-popover tb-table-menu" data-testid="table-menu" role="menu">
+          <p class="tb-popover-title">Table</p>
+          <button
+            type="button"
+            class="tb-menu-item"
+            data-action="insert-table"
+            role="menuitem"
+            [disabled]="!canInsertTable()"
+            (click)="insertTable()"
+          >
+            Insert 3 × 3 table
+          </button>
+          <div class="tb-menu-sep" aria-hidden="true"></div>
+          <button type="button" class="tb-menu-item" data-action="add-row-before" role="menuitem" [disabled]="!canTable('addRowBefore')" (click)="addRowBefore()">Add row before</button>
+          <button type="button" class="tb-menu-item" data-action="add-row-after" role="menuitem" [disabled]="!canTable('addRowAfter')" (click)="addRowAfter()">Add row after</button>
+          <button type="button" class="tb-menu-item" data-action="add-column-before" role="menuitem" [disabled]="!canTable('addColumnBefore')" (click)="addColumnBefore()">Add column before</button>
+          <button type="button" class="tb-menu-item" data-action="add-column-after" role="menuitem" [disabled]="!canTable('addColumnAfter')" (click)="addColumnAfter()">Add column after</button>
+          <div class="tb-menu-sep" aria-hidden="true"></div>
+          <button type="button" class="tb-menu-item" data-action="delete-row" role="menuitem" [disabled]="!canTable('deleteRow')" (click)="deleteRow()">Delete row</button>
+          <button type="button" class="tb-menu-item" data-action="delete-column" role="menuitem" [disabled]="!canTable('deleteColumn')" (click)="deleteColumn()">Delete column</button>
+          <button type="button" class="tb-menu-item" data-action="delete-table" role="menuitem" [disabled]="!canTable('deleteTable')" (click)="deleteTable()">Delete table</button>
+          <div class="tb-menu-sep" aria-hidden="true"></div>
+          <button type="button" class="tb-menu-item" data-action="merge-cells" role="menuitem" [disabled]="!canTable('mergeCells')" (click)="mergeCells()">Merge cells</button>
+          <button type="button" class="tb-menu-item" data-action="split-cell" role="menuitem" [disabled]="!canTable('splitCell')" (click)="splitCell()">Split cell</button>
+          <button type="button" class="tb-menu-item" data-action="toggle-header-row" role="menuitem" [disabled]="!canTable('toggleHeaderRow')" (click)="toggleHeaderRow()">Toggle header row</button>
+        </div>
+      }
+    </div>
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="page-break"
+      aria-label="Page break"
+      title="Page break (Ctrl+Enter)"
+      (click)="insertPageBreak()"
+    >
+      <lucide-icon [img]="icons.pageBreak" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+  </div>
+
+  <span class="tb-spacer" aria-hidden="true"></span>
+
+  <div class="tb-group">
+    <button
+      type="button"
+      class="tb-btn"
+      data-action="clear-formatting"
+      aria-label="Clear formatting"
+      title="Clear formatting"
+      (click)="clearFormatting()"
+    >
+      <lucide-icon [img]="icons.clearFormatting" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+  </div>
+
+  @if (linkOpen()) {
+    <div class="tb-linkbar" role="dialog" aria-label="Insert link" data-testid="link-dialog">
+      <lucide-icon [img]="icons.link" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+      <input
+        class="input tb-link-input"
+        data-testid="link-input"
+        type="url"
+        inputmode="url"
+        placeholder="https://example.com"
+        aria-label="Link URL"
+        [value]="linkValue()"
+        (input)="onLinkInput($event)"
+        (keydown.enter)="applyLink()"
+        (keydown.escape)="closeLinkDialog()"
+      />
+      <button type="button" class="btn btn-primary btn-sm" data-action="apply-link" (click)="applyLink()">
+        Apply
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="remove-link" (click)="removeLink()">
+        Remove
+      </button>
+      <button type="button" class="tb-btn" data-action="close-link" aria-label="Close link dialog" (click)="closeLinkDialog()">
+        <lucide-icon [img]="icons.close" [size]="14" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+      </button>
+      @if (linkError()) {
+        <p class="tb-link-error" role="alert">{{ linkError() }}</p>
+      }
+    </div>
+  }
+</div>

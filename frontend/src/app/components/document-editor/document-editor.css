@@ -1,0 +1,642 @@
+:host {
+  display: block;
+}
+
+.doc-page {
+  max-width: 1440px;
+  padding-top: 28px;
+}
+
+.doc-head {
+  margin-bottom: 18px;
+}
+
+.page-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.doc-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.doc-local {
+  height: 26px;
+}
+
+.doc-local lucide-icon {
+  color: var(--success);
+  opacity: 0.85;
+}
+
+.save-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0 5px;
+  border: 1px solid rgba(28, 16, 5, 0.28);
+  border-radius: 4px;
+  background: rgba(28, 16, 5, 0.12);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+
+/* -- Draft banner ---------------------------------------------------------- */
+
+.draft-banner {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.draft-banner lucide-icon {
+  flex: none;
+  color: var(--info);
+}
+
+.banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.banner-copy strong {
+  font-weight: 650;
+}
+
+.draft-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: none;
+}
+
+/* -- Workbench ------------------------------------------------------------ */
+
+.doc-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 302px;
+  gap: 16px;
+  align-items: start;
+}
+
+.doc-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.doc-aside {
+  position: sticky;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aside-footnote {
+  margin: 0;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+/* -- Drawing table and paper --------------------------------------------- */
+
+.doc-viewport {
+  position: relative;
+  overflow: auto;
+  max-height: clamp(520px, calc(100vh - 252px), 960px);
+  padding: 30px 26px 34px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: var(--bg-elevated);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(244, 241, 234, 0.055) 1px, transparent 0),
+    linear-gradient(180deg, rgba(255, 138, 61, 0.035), transparent 40%);
+  background-size:
+    18px 18px,
+    100% 100%;
+  box-shadow:
+    inset 0 1px 0 var(--edge-highlight),
+    inset 0 -30px 60px -40px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme='light'] .doc-viewport {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(23, 21, 18, 0.07) 1px, transparent 0),
+    linear-gradient(180deg, rgba(194, 65, 12, 0.035), transparent 40%);
+}
+
+.doc-viewport:focus-within {
+  border-color: var(--border-strong);
+}
+
+.doc-paper {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--paper-width);
+  min-height: var(--paper-height);
+  margin-inline: auto;
+  padding: var(--margin-top) var(--margin-right) var(--margin-bottom) var(--margin-left);
+  border-radius: 2px;
+  background-color: #fffdf8;
+  background-image: linear-gradient(180deg, rgba(182, 143, 84, 0.055), transparent 160px);
+  color: #1d1a15;
+  zoom: var(--doc-zoom);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 26px 52px -30px rgba(0, 0, 0, 0.85),
+    0 60px 90px -60px rgba(0, 0, 0, 0.7);
+  transition: width 200ms ease;
+}
+
+.paper-band {
+  position: absolute;
+  left: var(--margin-left);
+  right: var(--margin-right);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 8pt;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: #9b8f7d;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.paper-header {
+  top: calc(var(--margin-top) * 0.4);
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(155, 143, 125, 0.22);
+}
+
+.paper-footer {
+  bottom: calc(var(--margin-bottom) * 0.32);
+  padding-top: 4px;
+  border-top: 1px solid rgba(155, 143, 125, 0.22);
+  text-align: right;
+}
+
+/* -- Prose ----------------------------------------------------------------
+   The TipTap tree is created at runtime by ProseMirror, so its selectors are
+   reached through ::ng-deep while inheriting the paper's CSS variables.
+   ------------------------------------------------------------------------- */
+
+:host ::ng-deep .doc-prose {
+  min-height: calc(var(--paper-height) - var(--margin-top) - var(--margin-bottom));
+  font-family: var(--doc-font-family);
+  font-size: var(--doc-font-size);
+  line-height: var(--doc-line-height);
+  color: #1d1a15;
+  outline: none;
+  overflow-wrap: break-word;
+  font-feature-settings:
+    'kern' 1,
+    'liga' 1;
+}
+
+:host ::ng-deep .doc-prose > * {
+  margin: 0;
+}
+
+:host ::ng-deep .doc-prose > * + * {
+  margin-top: calc(var(--doc-line-height) * 0.45em);
+}
+
+:host ::ng-deep .doc-prose > :first-child {
+  margin-top: 0;
+}
+
+:host ::ng-deep .doc-prose h1,
+:host ::ng-deep .doc-prose h2,
+:host ::ng-deep .doc-prose h3 {
+  font-family: inherit;
+  color: #17140f;
+  text-wrap: balance;
+}
+
+:host ::ng-deep .doc-prose h1 {
+  margin-top: 0.85em;
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+}
+
+:host ::ng-deep .doc-prose h2 {
+  margin-top: 1em;
+  font-size: 1.42em;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+}
+
+:host ::ng-deep .doc-prose h3 {
+  margin-top: 1.05em;
+  font-size: 1.16em;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.006em;
+}
+
+:host ::ng-deep .doc-prose p {
+  margin: 0;
+}
+
+:host ::ng-deep .doc-prose strong {
+  font-weight: 700;
+}
+
+:host ::ng-deep .doc-prose a {
+  color: #a4530f;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+:host ::ng-deep .doc-prose ::selection {
+  background: rgba(255, 138, 61, 0.26);
+}
+
+/* Lists */
+:host ::ng-deep .doc-prose ul,
+:host ::ng-deep .doc-prose ol {
+  padding-left: 1.35em;
+}
+
+:host ::ng-deep .doc-prose li {
+  margin: 0.16em 0;
+}
+
+:host ::ng-deep .doc-prose li > p {
+  margin: 0;
+}
+
+:host ::ng-deep .doc-prose ul li::marker {
+  color: #b3702c;
+}
+
+:host ::ng-deep .doc-prose ol li::marker {
+  color: #8a7a63;
+  font-variant-numeric: tabular-nums;
+}
+
+:host ::ng-deep .doc-prose ul[data-type='taskList'] {
+  padding-left: 0.1em;
+  list-style: none;
+}
+
+:host ::ng-deep .doc-prose ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+}
+
+:host ::ng-deep .doc-prose ul[data-type='taskList'] li > label {
+  flex: none;
+  margin-top: 0.3em;
+  user-select: none;
+}
+
+:host ::ng-deep .doc-prose ul[data-type='taskList'] input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #b45309;
+}
+
+:host ::ng-deep .doc-prose ul[data-type='taskList'] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Quotes, code, rules */
+:host ::ng-deep .doc-prose blockquote {
+  margin: 0.9em 0;
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 3px solid #d9a05f;
+  color: #5b4b39;
+}
+
+:host ::ng-deep .doc-prose code {
+  padding: 0.08em 0.32em;
+  border: 1px solid #e3d8c6;
+  border-radius: 4px;
+  background: #f1e9dc;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+:host ::ng-deep .doc-prose pre {
+  margin: 1em 0;
+  padding: 14px 16px;
+  border-radius: 9px;
+  background: #1b2027;
+  color: #efe9de;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  line-height: 1.6;
+  overflow-x: auto;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 22px -18px rgba(0, 0, 0, 0.85);
+}
+
+:host ::ng-deep .doc-prose pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+:host ::ng-deep .doc-prose hr {
+  height: 1px;
+  margin: 1.5em 0;
+  border: 0;
+  background: linear-gradient(90deg, transparent, #d8cdba 12%, #d8cdba 88%, transparent);
+}
+
+:host ::ng-deep .doc-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.4em 0;
+  border-radius: 4px;
+}
+
+/* Tables */
+:host ::ng-deep .doc-prose table {
+  width: 100%;
+  margin: 0.9em 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.94em;
+}
+
+:host ::ng-deep .doc-prose th,
+:host ::ng-deep .doc-prose td {
+  position: relative;
+  min-width: 1em;
+  padding: 6px 9px;
+  border: 1px solid #dcd2c1;
+  vertical-align: top;
+}
+
+:host ::ng-deep .doc-prose th {
+  background: #f5efe4;
+  font-weight: 650;
+  text-align: left;
+}
+
+:host ::ng-deep .doc-prose th p,
+:host ::ng-deep .doc-prose td p {
+  margin: 0;
+}
+
+:host ::ng-deep .doc-prose .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(255, 138, 61, 0.16);
+  content: '';
+  pointer-events: none;
+}
+
+:host ::ng-deep .doc-prose .column-resize-handle {
+  display: none;
+}
+
+/* Page break marker */
+:host ::ng-deep .doc-prose .doc-page-break {
+  position: relative;
+  height: 0;
+  margin: 2.2em 0;
+  border-top: 1.5px dashed #c7a273;
+  break-after: page;
+}
+
+:host ::ng-deep .doc-prose .doc-page-break::after {
+  position: absolute;
+  top: -0.78em;
+  left: 50%;
+  padding: 0 0.7em;
+  transform: translateX(-50%);
+  background: #fffdf8;
+  color: #ad8551;
+  content: 'Page break';
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-style: normal;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Cursor affordances */
+:host ::ng-deep .ProseMirror-gapcursor::after {
+  border-top: 1.5px solid #b45309;
+}
+
+:host ::ng-deep .doc-prose .ProseMirror-selectednode {
+  outline: 2px solid #c2410c;
+  outline-offset: 2px;
+}
+
+/* Placeholder */
+:host ::ng-deep .doc-prose .is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #b4a68f;
+  font-style: italic;
+  pointer-events: none;
+}
+
+/* -- Status bar ----------------------------------------------------------- */
+
+.doc-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.status-metrics,
+.status-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.status-metric strong {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+}
+
+.status-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.status-divider {
+  width: 1px;
+  height: 14px;
+  margin: 0 3px;
+  background: var(--border);
+}
+
+.status-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-soft);
+}
+
+.status-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--success-soft);
+}
+
+.status-dirty.is-dirty .status-led {
+  background: var(--warning);
+  box-shadow: 0 0 0 3px var(--warning-soft);
+}
+
+.status-draft {
+  padding-left: 2px;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.status-hint {
+  color: var(--muted);
+  opacity: 0.78;
+}
+
+.zoom-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+}
+
+.status-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.status-btn:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.status-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.status-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.zoom-label {
+  min-width: 36px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+/* -- Responsive ----------------------------------------------------------- */
+
+@media (max-width: 1120px) {
+  .doc-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc-aside {
+    position: static;
+  }
+
+  .doc-viewport {
+    max-height: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .doc-page {
+    padding-inline: 16px;
+  }
+
+  .doc-head-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .doc-viewport {
+    padding: 16px 12px 20px;
+  }
+
+  .doc-status {
+    align-items: flex-start;
+  }
+
+  .status-hint {
+    display: none;
+  }
+
+  .draft-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+}

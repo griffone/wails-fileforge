@@ -1,0 +1,135 @@
+<div class="page doc-page">
+  <header class="page-head doc-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">
+          <lucide-icon [img]="icons.page" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+          Document studio
+        </p>
+        <h1 class="page-title">
+          {{ documentTitle() }} <em>{{ settings().title.trim() ? 'draft' : 'a new page' }}</em>
+        </h1>
+        <p class="page-sub">
+          Lay out a real document — headings, lists, tables and page breaks —
+          then export it without leaving the machine.
+        </p>
+      </div>
+
+      <div class="doc-head-actions">
+        <span class="badge badge-neutral doc-local" title="Everything stays on this device">
+          <lucide-icon [img]="icons.shield" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+          Local only
+        </span>
+        <button type="button" class="btn btn-ghost" data-action="new-document" (click)="newDocument()">
+          <lucide-icon [img]="icons.newDocument" [size]="15" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+          New
+        </button>
+        <button type="button" class="btn btn-primary" data-action="save" (click)="requestSave()">
+          <lucide-icon [img]="icons.save" [size]="15" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+          Save
+          <kbd class="save-kbd">Ctrl S</kbd>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  @if (draftRestored()) {
+    <div class="banner banner-info draft-banner" role="status" data-testid="draft-banner">
+      <lucide-icon [img]="icons.alert" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+      <div class="banner-copy">
+        <strong>Draft restored</strong>
+        <span>We recovered the last autosave from this device. Save it to a file when you are ready.</span>
+      </div>
+      <div class="draft-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="dismiss-draft" (click)="dismissDraftBanner()">
+          Dismiss
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="start-new-document" (click)="newDocument()">
+          Start new document
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="doc-workbench">
+    <section class="doc-canvas" aria-label="Document canvas">
+      <app-document-toolbar
+        [editor]="editor()"
+        (imageRequested)="requestImage()"
+      ></app-document-toolbar>
+
+      <div class="doc-viewport" data-testid="doc-viewport">
+        <div class="doc-paper" data-testid="paper" [style]="paperStyle()">
+          @if (headerPreview()) {
+            <div class="paper-band paper-header" data-testid="paper-header">{{ headerPreview() }}</div>
+          }
+          <div #editorHost class="doc-editor"></div>
+          @if (footerPreview()) {
+            <div class="paper-band paper-footer" data-testid="paper-footer">{{ footerPreview() }}</div>
+          }
+        </div>
+      </div>
+
+      <footer class="doc-status" aria-label="Document statistics">
+        <div class="status-metrics">
+          <span class="status-metric" data-testid="word-count">
+            <strong>{{ words() }}</strong> words
+          </span>
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-metric" data-testid="character-count">
+            <strong>{{ characters() }}</strong> characters
+          </span>
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-metric" data-testid="reading-time">
+            <strong>{{ readingTime() }}</strong> min read
+          </span>
+          <span class="status-divider" aria-hidden="true"></span>
+          <span class="status-dirty" [class.is-dirty]="dirty()" data-testid="dirty-state">
+            <span class="status-led" aria-hidden="true"></span>
+            {{ dirty() ? 'Unsaved changes' : 'Saved' }}
+          </span>
+          @if (draftSavedAt()) {
+            <span class="status-draft">Autosaved</span>
+          }
+        </div>
+
+        <div class="status-controls">
+          <span class="status-hint">Ctrl + Enter breaks the page</span>
+          <div class="zoom-control" role="group" aria-label="Zoom">
+            <button
+              type="button"
+              class="status-btn"
+              data-action="zoom-out"
+              aria-label="Zoom out"
+              [disabled]="zoom() <= 50"
+              (click)="zoomOut()"
+            >
+              <lucide-icon [img]="icons.zoomOut" [size]="14" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+            </button>
+            <span class="zoom-label" data-testid="zoom-label">{{ zoomLabel() }}</span>
+            <button
+              type="button"
+              class="status-btn"
+              data-action="zoom-in"
+              aria-label="Zoom in"
+              [disabled]="zoom() >= 150"
+              (click)="zoomIn()"
+            >
+              <lucide-icon [img]="icons.zoomIn" [size]="14" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <aside class="doc-aside">
+      <app-document-page-setup
+        [settings]="settings()"
+        (settingsChange)="updateSettings($event)"
+      ></app-document-page-setup>
+      <p class="aside-footnote">
+        Drafts autosave to this device only. Nothing leaves FileForge.
+      </p>
+    </aside>
+  </div>
+</div>
