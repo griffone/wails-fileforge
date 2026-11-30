@@ -215,6 +215,10 @@ export class WailsIpc {
     return InsightsService.GetRecap(period);
   }
 
+  getInsightsMethodology(): Promise<Models.TimeSavedMethodologyResponse> {
+    return InsightsService.GetTimeSavedMethodology();
+  }
+
   getInsightsSettings(): Promise<Models.InsightsSettingsResponse> {
     return InsightsService.GetSettings();
   }

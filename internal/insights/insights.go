@@ -357,10 +357,10 @@ func summarize(days []metrics.Day) ([]models.InsightsToolRow, []models.InsightsF
 			row.ThroughputMBps = float64(row.OutputBytes) / (float64(accumulator.duration) * 1000)
 		}
 
-		minutes, ok := baselineMinutes[row.ToolID]
+		entry, ok := baselines[row.ToolID]
 		row.HasBaseline = ok
 		if ok {
-			row.TimeSavedMinutes = float64(row.SuccessItems) * minutes
+			row.TimeSavedMinutes = float64(row.SuccessItems) * entry.Minutes
 			timeSaved.Minutes += row.TimeSavedMinutes
 		} else {
 			timeSaved.ItemsWithoutBaseline += row.SuccessItems

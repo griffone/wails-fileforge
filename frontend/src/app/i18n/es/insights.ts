@@ -97,10 +97,6 @@ export const insightsEs = {
     'Esta herramienta no tiene una referencia manual documentada, así que su tiempo ahorrado no se estima.',
   'insights.tools.empty': 'Ninguna herramienta se ejecutó en este rango.',
   'insights.tools.sortBy': 'Ordenar por {column}',
-  'insights.tools.totalSaved':
-    'Aproximadamente {duration} ahorrados con referencias documentadas.',
-  'insights.tools.withoutBaseline':
-    '{count} elementos sin referencia no se contabilizan.',
 
   'insights.reliability.title': 'Confiabilidad',
   'insights.reliability.subtitle': 'Elementos fallidos agrupados por causa.',
@@ -129,4 +125,76 @@ export const insightsEs = {
   'insights.space.added': 'Añadido',
   'insights.space.contributed': 'Principales contribuyentes',
   'insights.space.empty': 'Sin cambios de tamaño en este rango.',
+
+  'insights.timeSaved.title': 'Tiempo ahorrado',
+  'insights.timeSaved.subtitle':
+    'Una estimación del trabajo manual que reemplazó este rango.',
+  'insights.timeSaved.totalLabel': 'Tiempo ahorrado estimado',
+  'insights.timeSaved.none': 'Sin estimación todavía',
+  'insights.timeSaved.estimatedItems':
+    '{count} elementos estimados a partir de referencias documentadas',
+  'insights.timeSaved.withoutBaseline':
+    '{count} elementos correctos no tienen una referencia documentada y no se cuentan en esta estimación.',
+  'insights.timeSaved.empty': 'Todavía no hay elementos correctos en este rango.',
+  'insights.timeSaved.items': '{count} elementos',
+  'insights.timeSaved.contributors': 'Principales aportes',
+  'insights.timeSaved.howTitle': 'Cómo se calcula',
+  'insights.timeSaved.howBody':
+    'Es una estimación, no una medición. Cada elemento correcto de una herramienta conocida se multiplica por una equivalencia manual documentada: el tiempo que necesita una persona que ya conoce el flujo de trabajo para reproducir ese elemento a mano. Las herramientas sin referencia documentada nunca se adivinan.',
+  'insights.timeSaved.methodologyLoading':
+    'Cargando las referencias documentadas…',
+  'insights.timeSaved.methodologyError':
+    'No se pudieron cargar las referencias documentadas.',
+  'insights.timeSaved.methodologyEmpty':
+    'No hay referencias documentadas disponibles.',
+  'insights.timeSaved.methodologyCaption':
+    'Equivalencias manuales documentadas que se usan para la estimación de tiempo ahorrado.',
+  'insights.timeSaved.column.tool': 'Herramienta',
+  'insights.timeSaved.column.minutes': 'Minutos por elemento',
+  'insights.timeSaved.column.equivalent': 'Equivalencia manual',
+
+  'insights.recap.trigger': 'Tu resumen',
+  'insights.recap.eyebrow': 'Resumen',
+  'insights.recap.title': 'Tu resumen',
+  'insights.recap.subtitle':
+    'Un resumen para compartir de lo que produjo esta área de trabajo. Todo permanece en este equipo.',
+  'insights.recap.close': 'Cerrar resumen',
+  'insights.recap.done': 'Listo',
+  'insights.recap.period.label': 'Período del resumen',
+  'insights.recap.period.month': 'Este mes',
+  'insights.recap.period.year': 'Este año',
+  'insights.recap.previous.month': 'el mes anterior',
+  'insights.recap.previous.year': 'el año anterior',
+  'insights.recap.loading': 'Cargando tu resumen…',
+  'insights.recap.errorTitle': 'No se pudo cargar el resumen',
+  'insights.recap.retry': 'Intentar de nuevo',
+  'insights.recap.emptyTitle': 'Todavía no hay nada para resumir',
+  'insights.recap.emptyBody':
+    'No terminó ningún trabajo en este período. Ejecuta cualquier herramienta y tu resumen se completará.',
+  'insights.recap.emptyCta': 'Cerrar',
+  'insights.recap.cardAria': 'Resumen de {period}',
+  'insights.recap.files': 'Archivos producidos',
+  'insights.recap.jobs': 'Trabajos',
+  'insights.recap.written': 'Datos escritos',
+  'insights.recap.net': 'Espacio neto',
+  'insights.recap.topTool': 'Herramienta principal',
+  'insights.recap.topToolDetail': '{count} elementos',
+  'insights.recap.busiestDay': 'Día más activo',
+  'insights.recap.busiestDayDetail': '{count} archivos',
+  'insights.recap.busiestHour': 'Hora más activa',
+  'insights.recap.streak': 'Racha',
+  'insights.recap.streakDetail': '{count} días seguidos',
+  'insights.recap.format': 'Conversión más común',
+  'insights.recap.reclaimed': 'Espacio recuperado',
+  'insights.recap.timeSaved': 'Tiempo ahorrado',
+  'insights.recap.successRate': 'Tasa de éxito',
+  'insights.recap.comparisonFiles': 'Archivos {value} frente a {period}',
+  'insights.recap.comparisonBytes': 'Datos {value} frente a {period}',
+  'insights.recap.save': 'Guardar como PNG',
+  'insights.recap.saving': 'Generando…',
+  'insights.recap.saved': 'Imagen del resumen guardada.',
+  'insights.recap.cancelled': 'Guardado cancelado.',
+  'insights.recap.saveError': 'No se pudo guardar la imagen del resumen.',
+  'insights.recap.renderError': 'No se pudo generar la imagen del resumen.',
+  'insights.recap.canvasBrand': 'FileForge · local only',
 } as const;

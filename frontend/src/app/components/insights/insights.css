@@ -101,6 +101,10 @@
   gap: 7px;
 }
 
+.insights-recap-trigger {
+  gap: 6px;
+}
+
 .insights-refresh .is-spinning {
   animation: insights-spin 900ms linear infinite;
 }
@@ -358,18 +362,6 @@
   height: 18px;
   padding: 0 6px;
   font-size: 0.625rem;
-}
-
-.insights-tools-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.insights-tools-summary p {
-  margin: 0;
 }
 
 /* States */

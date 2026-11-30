@@ -129,6 +129,27 @@ func (s *InsightsService) GetRecap(period string) models.RecapResponse {
 	}
 }
 
+// GetTimeSavedMethodology returns every documented baseline so the dashboard
+// can disclose how the time-saved estimate is built.
+func (s *InsightsService) GetTimeSavedMethodology() models.TimeSavedMethodologyResponse {
+	entries := insights.Methodology()
+	rows := make([]models.TimeSavedMethodologyRow, len(entries))
+	for index, entry := range entries {
+		rows[index] = models.TimeSavedMethodologyRow{
+			ToolID:           entry.ToolID,
+			Name:             s.toolName(entry.ToolID),
+			MinutesPerItem:   entry.MinutesPerItem,
+			ManualEquivalent: entry.ManualEquivalent,
+		}
+	}
+
+	return models.TimeSavedMethodologyResponse{
+		Success: true,
+		Message: "Time saved methodology loaded.",
+		Rows:    rows,
+	}
+}
+
 // GetSettings reports whether recording is enabled, where the aggregate lives
 // and how much it covers.
 func (s *InsightsService) GetSettings() models.InsightsSettingsResponse {

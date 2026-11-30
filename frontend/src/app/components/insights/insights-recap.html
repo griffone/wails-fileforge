@@ -1,0 +1,180 @@
+<div
+  class="modal-backdrop insights-recap-backdrop"
+  role="presentation"
+  (click)="onBackdrop($event)"
+></div>
+
+<div
+  #recapDialog
+  class="modal insights-recap"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="insights-recap-title"
+  aria-describedby="insights-recap-subtitle"
+  tabindex="-1"
+  (keydown)="onDialogKeydown($event)"
+>
+  <header class="insights-recap-head">
+    <div class="insights-recap-heading">
+      <p class="eyebrow">{{ i18n.t('insights.recap.eyebrow') }}</p>
+      <h2 id="insights-recap-title" class="insights-recap-title">
+        {{ i18n.t('insights.recap.title') }}
+      </h2>
+      <p id="insights-recap-subtitle" class="insights-recap-sub">{{ i18n.t('insights.recap.subtitle') }}</p>
+    </div>
+    <button
+      #recapClose
+      type="button"
+      class="icon-btn insights-recap-close"
+      [attr.aria-label]="i18n.t('insights.recap.close')"
+      (click)="close()"
+    >
+      <lucide-icon
+        [img]="closeIcon"
+        [size]="15"
+        [strokeWidth]="2"
+        aria-hidden="true"
+      ></lucide-icon>
+    </button>
+  </header>
+
+  <div
+    id="insights-recap-period"
+    class="insights-recap-period"
+    role="group"
+    [attr.aria-label]="i18n.t('insights.recap.period.label')"
+  >
+    <button
+      type="button"
+      class="insights-recap-period-button"
+      data-period="month"
+      [attr.aria-pressed]="period() === 'month'"
+      (click)="selectPeriod('month')"
+    >
+      {{ i18n.t('insights.recap.period.month') }}
+    </button>
+    <button
+      type="button"
+      class="insights-recap-period-button"
+      data-period="year"
+      [attr.aria-pressed]="period() === 'year'"
+      (click)="selectPeriod('year')"
+    >
+      {{ i18n.t('insights.recap.period.year') }}
+    </button>
+  </div>
+
+  @if (loading() && !data()) {
+    <div
+      class="insights-recap-skeleton"
+      role="status"
+      aria-live="polite"
+      [attr.aria-label]="i18n.t('insights.recap.loading')"
+    >
+      <span class="sr-only">{{ i18n.t('insights.recap.loading') }}</span>
+      <div class="insights-recap-skeleton-hero"></div>
+      <div class="insights-recap-skeleton-grid">
+        @for (cell of [0, 1, 2, 3, 4, 5]; track cell) {
+          <div class="insights-recap-skeleton-cell"></div>
+        }
+      </div>
+    </div>
+  } @else if (error() && !data()) {
+    <div class="insights-recap-state insights-recap-error" role="alert">
+      <h3 class="insights-recap-state-title">{{ i18n.t('insights.recap.errorTitle') }}</h3>
+      <p class="insights-recap-state-body">{{ error() }}</p>
+      <div class="insights-recap-state-actions">
+        <button type="button" class="btn btn-secondary" (click)="retry()">
+          {{ i18n.t('insights.recap.retry') }}
+        </button>
+        <button type="button" class="btn btn-ghost" (click)="close()">
+          {{ i18n.t('insights.recap.close') }}
+        </button>
+      </div>
+    </div>
+  } @else if (data()) {
+    @if (error()) {
+      <p class="banner banner-danger insights-recap-banner" role="alert">{{ error() }}</p>
+    }
+
+    @if (isEmpty()) {
+      <div class="insights-recap-state insights-recap-empty">
+        <h3 class="insights-recap-state-title">{{ i18n.t('insights.recap.emptyTitle') }}</h3>
+        <p class="insights-recap-state-body">{{ i18n.t('insights.recap.emptyBody') }}</p>
+        <div class="insights-recap-state-actions">
+          <button type="button" class="btn btn-primary" (click)="close()">
+            {{ i18n.t('insights.recap.emptyCta') }}
+          </button>
+        </div>
+      </div>
+    } @else if (summary(); as recap) {
+      <article
+        class="insights-recap-card"
+        [attr.aria-busy]="loading()"
+        aria-labelledby="insights-recap-card-title"
+      >
+        <p class="insights-recap-card-period mono">{{ recap.periodLong }}</p>
+        <h3 id="insights-recap-card-title" class="sr-only">
+          {{ i18n.t('insights.recap.cardAria', { period: recap.periodLong }) }}
+        </h3>
+
+        <p class="insights-recap-hero-label">{{ i18n.t('insights.recap.files') }}</p>
+        <p class="insights-recap-hero mono">{{ recap.files }}</p>
+
+        <dl class="insights-recap-grid">
+          @for (figure of recap.figures; track figure.key) {
+            <div class="insights-recap-figure" [attr.data-key]="figure.key">
+              <dt class="insights-recap-figure-label">{{ figure.label }}</dt>
+              <dd class="insights-recap-figure-value mono">{{ figure.value }}</dd>
+              @if (figure.detail) {
+                <dd class="insights-recap-figure-detail">{{ figure.detail }}</dd>
+              }
+            </div>
+          }
+        </dl>
+
+        @if (hasComparison()) {
+          <p class="insights-recap-comparison">
+            @if (recap.comparisonFiles) {
+              <span>{{ recap.comparisonFiles }}</span>
+            }
+            @if (recap.comparisonBytes) {
+              <span>{{ recap.comparisonBytes }}</span>
+            }
+          </p>
+        }
+      </article>
+
+      @if (actionMessage(); as message) {
+        <p
+          class="insights-recap-message"
+          [attr.data-tone]="actionTone()"
+          [attr.role]="actionTone() === 'warning' ? 'alert' : 'status'"
+        >
+          {{ message }}
+        </p>
+      }
+
+      <div class="insights-recap-foot">
+        <button type="button" class="btn btn-ghost" (click)="close()">
+          {{ i18n.t('insights.recap.done') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary insights-recap-save"
+          [disabled]="saving()"
+          [attr.aria-busy]="saving()"
+          (click)="savePng()"
+        >
+          <lucide-icon
+            [img]="downloadIcon"
+            [size]="14"
+            [strokeWidth]="1.75"
+            aria-hidden="true"
+          ></lucide-icon>
+          {{ saving() ? i18n.t('insights.recap.saving') : i18n.t('insights.recap.save') }}
+        </button>
+      </div>
+    }
+  }
+</div>

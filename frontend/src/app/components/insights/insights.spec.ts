@@ -123,14 +123,57 @@ describe('Insights', () => {
 
     wailsSpy = jasmine.createSpyObj<Wails>('Wails', [
       'getInsights',
+      'getInsightsMethodology',
+      'getInsightsRecap',
+      'saveRecapImage',
       'setInsightsEnabled',
     ]);
     wailsSpy.getInsights.and.callFake((range: string) =>
       Promise.resolve(loader(range)),
     );
+    wailsSpy.getInsightsMethodology.and.resolveTo({
+      success: true,
+      message: 'ok',
+      rows: [
+        {
+          toolId: 'tool.image.convert',
+          name: 'Image Convert',
+          minutesPerItem: 0.5,
+          manualEquivalent: 're-save one image in another format',
+        },
+      ],
+    });
     wailsSpy.setInsightsEnabled.and.resolveTo({
       success: true,
       message: 'Insights enabled.',
+    });
+    wailsSpy.getInsightsRecap.and.resolveTo({
+      success: true,
+      message: 'ok',
+      period: 'month',
+      from: new Date(2026, 10, 1).getTime(),
+      to: new Date(2026, 10, 30).getTime(),
+      files: 12,
+      jobs: 4,
+      inputBytes: 1000,
+      outputBytes: 4000,
+      netBytes: 3000,
+      savedBytes: 0,
+      topTool: 'Image Convert',
+      topToolItems: 6,
+      busiestDay: '2026-11-15',
+      busiestDayFiles: 5,
+      busiestHour: 14,
+      streakDays: 2,
+      mostCommonFormat: 'png>webp',
+      timeSavedMinutes: 3,
+      successRate: 1,
+      previousFiles: 6,
+      previousBytes: 2000,
+    });
+    wailsSpy.saveRecapImage.and.resolveTo({
+      success: true,
+      message: 'saved',
     });
 
     await TestBed.configureTestingModule({
@@ -367,6 +410,23 @@ describe('Insights', () => {
     expect(sevenDays.getAttribute('aria-pressed')).toBe('true');
     expect(component.range()).toBe('7d');
     expect(kpiCards()[0].textContent).toContain('7');
+  });
+
+  it('opens the recap dialog from the header', async () => {
+    await render();
+
+    const trigger = fixture.nativeElement.querySelector(
+      '.insights-recap-trigger',
+    ) as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    trigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(wailsSpy.getInsightsRecap).toHaveBeenCalledWith('month');
   });
 
   it('keeps English overlays resolvable in the Spanish locale', async () => {

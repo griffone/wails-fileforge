@@ -44,6 +44,20 @@
 
         <button
           type="button"
+          class="btn btn-secondary btn-sm insights-recap-trigger"
+          (click)="openRecap()"
+        >
+          <lucide-icon
+            [img]="recapIcon"
+            [size]="14"
+            [strokeWidth]="1.75"
+            aria-hidden="true"
+          ></lucide-icon>
+          {{ i18n.t('insights.recap.trigger') }}
+        </button>
+
+        <button
+          type="button"
           class="btn btn-secondary btn-sm insights-refresh"
           [disabled]="loading()"
           [attr.aria-busy]="loading()"
@@ -232,6 +246,11 @@
         </div>
       </section>
 
+      <app-insights-time-saved
+        [timeSaved]="timeSaved()"
+        [tools]="tools()"
+      ></app-insights-time-saved>
+
       <section
         class="panel insights-panel insights-tools"
         aria-labelledby="insights-tools-title"
@@ -329,31 +348,6 @@
                 </tbody>
               </table>
             </div>
-
-            @if (
-              timeSaved().minutes > 0 || timeSaved().itemsWithoutBaseline > 0
-            ) {
-              <div class="insights-tools-summary">
-                @if (timeSaved().minutes > 0) {
-                  <p>
-                    {{
-                      i18n.t('insights.tools.totalSaved', {
-                        duration: formatDuration(timeSaved().minutes * 60000),
-                      })
-                    }}
-                  </p>
-                }
-                @if (timeSaved().itemsWithoutBaseline > 0) {
-                  <p class="muted">
-                    {{
-                      i18n.t('insights.tools.withoutBaseline', {
-                        count: timeSaved().itemsWithoutBaseline,
-                      })
-                    }}
-                  </p>
-                }
-              </div>
-            }
           }
         </div>
       </section>
@@ -366,5 +360,9 @@
         [tools]="tools()"
       ></app-insights-breakdown>
     }
+  }
+
+  @if (recapOpen()) {
+    <app-insights-recap (closed)="closeRecap()"></app-insights-recap>
   }
 </div>

@@ -1,6 +1,7 @@
 package insights
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -386,5 +387,46 @@ func TestReliabilityFormatsAndToolSorting(t *testing.T) {
 
 	if result.Tools[0].ToolID != "tool.image.compress" {
 		t.Fatalf("first tool = %+v, want the 5-item tool", result.Tools[0])
+	}
+}
+
+func TestMethodologyCoversEveryDocumentedBaseline(t *testing.T) {
+	rows := Methodology()
+	if len(rows) != len(baselines) {
+		t.Fatalf("methodology rows = %d, want one per baseline entry (%d)", len(rows), len(baselines))
+	}
+
+	seen := make(map[string]struct{}, len(rows))
+	for index, row := range rows {
+		if row.ToolID == "" {
+			t.Fatalf("row %d has an empty tool id", index)
+		}
+		if _, duplicate := seen[row.ToolID]; duplicate {
+			t.Fatalf("tool %q appears twice in the methodology", row.ToolID)
+		}
+		seen[row.ToolID] = struct{}{}
+
+		if row.MinutesPerItem <= 0 {
+			t.Fatalf("tool %q has a non-positive minute estimate: %v", row.ToolID, row.MinutesPerItem)
+		}
+		if strings.TrimSpace(row.ManualEquivalent) == "" {
+			t.Fatalf("tool %q has no manual equivalent", row.ToolID)
+		}
+	}
+
+	for index := 1; index < len(rows); index++ {
+		if rows[index-1].ToolID > rows[index].ToolID {
+			t.Fatalf("methodology not sorted by tool id at %d: %q > %q", index, rows[index-1].ToolID, rows[index].ToolID)
+		}
+	}
+}
+
+func TestMethodologyHandlesAnEmptyTable(t *testing.T) {
+	rows := methodologyRows(nil)
+	if rows == nil {
+		t.Fatal("expected an empty slice, got nil")
+	}
+	if len(rows) != 0 {
+		t.Fatalf("rows = %d, want 0", len(rows))
 	}
 }

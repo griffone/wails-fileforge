@@ -378,3 +378,43 @@ func TestInsightsServiceSaveRecapImageRejectsInvalidData(t *testing.T) {
 		})
 	}
 }
+
+func TestInsightsServiceTimeSavedMethodologyEnrichesNames(t *testing.T) {
+	svc := newInsightsService(nil, insightsTestRegistry(t), insightsTestNow, nil, "/tmp/metrics.json")
+
+	response := svc.GetTimeSavedMethodology()
+	if !response.Success || response.Message == "" {
+		t.Fatalf("methodology response = %+v", response)
+	}
+	if len(response.Rows) == 0 {
+		t.Fatal("expected the documented baseline table to yield rows")
+	}
+
+	byTool := make(map[string]models.TimeSavedMethodologyRow, len(response.Rows))
+	for _, row := range response.Rows {
+		if row.ToolID == "" || row.ManualEquivalent == "" || row.MinutesPerItem <= 0 {
+			t.Fatalf("incomplete methodology row: %+v", row)
+		}
+		byTool[row.ToolID] = row
+	}
+
+	registered, ok := byTool["tool.pdf.merge"]
+	if !ok {
+		t.Fatal("registered tool missing from the methodology")
+	}
+	if registered.Name != "Merge PDFs" {
+		t.Fatalf("registered name = %q, want Merge PDFs", registered.Name)
+	}
+	if registered.MinutesPerItem != 2 {
+		t.Fatalf("registered minutes = %v, want 2", registered.MinutesPerItem)
+	}
+
+	// A documented tool that is not registered falls back to its raw tool id.
+	unregistered, ok := byTool["tool.audio.convert"]
+	if !ok {
+		t.Fatal("unregistered documented tool missing from the methodology")
+	}
+	if unregistered.Name != "tool.audio.convert" {
+		t.Fatalf("unregistered name = %q, want the raw tool id", unregistered.Name)
+	}
+}

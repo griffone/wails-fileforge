@@ -99,6 +99,8 @@ export type {
     RunJobResponse,
     RunRecipeResponse,
     SaveUserRecipeRequest,
+    TimeSavedMethodologyResponse,
+    TimeSavedMethodologyRow,
     ToolCatalogEntry,
     ToolManifest,
     ToolRuntimeState,

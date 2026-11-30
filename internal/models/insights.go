@@ -94,6 +94,24 @@ type InsightsTimeSaved struct {
 	ItemsWithoutBaseline int     `json:"itemsWithoutBaseline"`
 }
 
+// TimeSavedMethodologyRow is one documented baseline: the tool, the minutes it
+// assumes per successful item and the manual work it translates.
+type TimeSavedMethodologyRow struct {
+	ToolID           string  `json:"toolId"`
+	Name             string  `json:"name"`
+	MinutesPerItem   float64 `json:"minutesPerItem"`
+	ManualEquivalent string  `json:"manualEquivalent"`
+}
+
+// TimeSavedMethodologyResponse documents how the time-saved estimate is built so
+// the UI can disclose it instead of showing an unexplained number.
+type TimeSavedMethodologyResponse struct {
+	Success bool   `json:"success"`
+	Message string `json:"message"`
+
+	Rows []TimeSavedMethodologyRow `json:"rows"`
+}
+
 // InsightsResponse is the full dashboard payload for one range.
 type InsightsResponse struct {
 	Success bool   `json:"success"`

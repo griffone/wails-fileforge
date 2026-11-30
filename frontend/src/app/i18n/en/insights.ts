@@ -96,10 +96,6 @@ export const insightsEn = {
     'This tool has no documented manual baseline, so its time saved is not estimated.',
   'insights.tools.empty': 'No tool ran in this range.',
   'insights.tools.sortBy': 'Sort by {column}',
-  'insights.tools.totalSaved':
-    'About {duration} saved using documented baselines.',
-  'insights.tools.withoutBaseline':
-    '{count} items without a baseline are not counted.',
 
   'insights.reliability.title': 'Reliability',
   'insights.reliability.subtitle': 'Failed items grouped by cause.',
@@ -128,4 +124,75 @@ export const insightsEn = {
   'insights.space.added': 'Added',
   'insights.space.contributed': 'Main contributors',
   'insights.space.empty': 'No size change in this range.',
+
+  'insights.timeSaved.title': 'Time saved',
+  'insights.timeSaved.subtitle':
+    'An estimate of the manual work this range replaced.',
+  'insights.timeSaved.totalLabel': 'Estimated time saved',
+  'insights.timeSaved.none': 'No estimate yet',
+  'insights.timeSaved.estimatedItems':
+    '{count} items estimated from documented baselines',
+  'insights.timeSaved.withoutBaseline':
+    '{count} successful items have no documented baseline and are not counted in this estimate.',
+  'insights.timeSaved.empty': 'No successful items in this range yet.',
+  'insights.timeSaved.items': '{count} items',
+  'insights.timeSaved.contributors': 'Top contributors',
+  'insights.timeSaved.howTitle': 'How this is calculated',
+  'insights.timeSaved.howBody':
+    'This is an estimate, not a measurement. Each successful item of a known tool is multiplied by a documented manual equivalent: the time a person who already knows the workflow needs to reproduce that item by hand. Tools without a documented baseline are never guessed.',
+  'insights.timeSaved.methodologyLoading': 'Loading the documented baselines…',
+  'insights.timeSaved.methodologyError':
+    'The documented baselines could not be loaded.',
+  'insights.timeSaved.methodologyEmpty':
+    'No documented baselines are available.',
+  'insights.timeSaved.methodologyCaption':
+    'Documented manual equivalents used for the time-saved estimate.',
+  'insights.timeSaved.column.tool': 'Tool',
+  'insights.timeSaved.column.minutes': 'Minutes per item',
+  'insights.timeSaved.column.equivalent': 'Manual equivalent',
+
+  'insights.recap.trigger': 'Your recap',
+  'insights.recap.eyebrow': 'Recap',
+  'insights.recap.title': 'Your recap',
+  'insights.recap.subtitle':
+    'A shareable summary of what this workbench produced. Everything stays on this device.',
+  'insights.recap.close': 'Close recap',
+  'insights.recap.done': 'Done',
+  'insights.recap.period.label': 'Recap period',
+  'insights.recap.period.month': 'This month',
+  'insights.recap.period.year': 'This year',
+  'insights.recap.previous.month': 'the previous month',
+  'insights.recap.previous.year': 'the previous year',
+  'insights.recap.loading': 'Loading your recap…',
+  'insights.recap.errorTitle': 'The recap could not be loaded',
+  'insights.recap.retry': 'Try again',
+  'insights.recap.emptyTitle': 'Nothing to recap yet',
+  'insights.recap.emptyBody':
+    'No jobs finished in this period. Run any tool and your recap will fill in.',
+  'insights.recap.emptyCta': 'Close',
+  'insights.recap.cardAria': 'Recap summary for {period}',
+  'insights.recap.files': 'Files produced',
+  'insights.recap.jobs': 'Jobs',
+  'insights.recap.written': 'Data written',
+  'insights.recap.net': 'Net space',
+  'insights.recap.topTool': 'Top tool',
+  'insights.recap.topToolDetail': '{count} items',
+  'insights.recap.busiestDay': 'Busiest day',
+  'insights.recap.busiestDayDetail': '{count} files',
+  'insights.recap.busiestHour': 'Busiest hour',
+  'insights.recap.streak': 'Streak',
+  'insights.recap.streakDetail': '{count} days in a row',
+  'insights.recap.format': 'Most common conversion',
+  'insights.recap.reclaimed': 'Space reclaimed',
+  'insights.recap.timeSaved': 'Time saved',
+  'insights.recap.successRate': 'Success rate',
+  'insights.recap.comparisonFiles': 'Files {value} vs {period}',
+  'insights.recap.comparisonBytes': 'Data {value} vs {period}',
+  'insights.recap.save': 'Save as PNG',
+  'insights.recap.saving': 'Rendering…',
+  'insights.recap.saved': 'Recap image saved.',
+  'insights.recap.cancelled': 'Save cancelled.',
+  'insights.recap.saveError': 'The recap image could not be saved.',
+  'insights.recap.renderError': 'The recap image could not be rendered.',
+  'insights.recap.canvasBrand': 'FileForge · local only',
 } as const;

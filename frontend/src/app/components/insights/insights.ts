@@ -8,6 +8,7 @@ import {
   Minus,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   TriangleAlert,
   type LucideIconData,
 } from 'lucide-angular';
@@ -35,7 +36,9 @@ import {
 } from './insights-format';
 import { InsightsBreakdown } from './insights-breakdown';
 import { InsightsHeatmap } from './insights-heatmap';
+import { InsightsRecap } from './insights-recap';
 import { InsightsSparkline } from './insights-sparkline';
+import { InsightsTimeSaved } from './insights-time-saved';
 
 type SortKey =
   | 'jobs'
@@ -108,7 +111,9 @@ function lastWeeks(days: readonly InsightsDay[], weeks: number): InsightsDay[] {
     LucideAngularModule,
     InsightsBreakdown,
     InsightsHeatmap,
+    InsightsRecap,
     InsightsSparkline,
+    InsightsTimeSaved,
   ],
   templateUrl: './insights.html',
   styleUrl: './insights.css',
@@ -126,6 +131,7 @@ export class Insights implements OnInit {
   readonly actionMessage = signal('');
   readonly enabling = signal(false);
   readonly sort = signal<SortState>({ key: 'jobs', direction: 'desc' });
+  readonly recapOpen = signal(false);
 
   private readonly heatmapState = signal<InsightsDay[]>([]);
   private requestId = 0;
@@ -134,6 +140,7 @@ export class Insights implements OnInit {
   readonly insightsIcon = ChartNoAxesColumn;
   readonly shieldIcon = ShieldCheck;
   readonly refreshIcon = RefreshCw;
+  readonly recapIcon = Sparkles;
   readonly alertIcon = TriangleAlert;
 
   readonly skeletonCards = [0, 1, 2, 3, 4];
@@ -375,6 +382,15 @@ export class Insights implements OnInit {
 
   retry(): void {
     void this.refresh();
+  }
+
+  /** Opens the recap modal; it owns its own period toggle and export. */
+  openRecap(): void {
+    this.recapOpen.set(true);
+  }
+
+  closeRecap(): void {
+    this.recapOpen.set(false);
   }
 
   /** Turns recording back on and reloads the dashboard with the new payload. */

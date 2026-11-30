@@ -48,6 +48,13 @@ export type InsightsTimeSaved = Models.InsightsTimeSaved;
 export type InsightsSettingsResponse = Models.InsightsSettingsResponse;
 export type InsightsActionResponse = Models.InsightsActionResponse;
 export type InsightsRecapResponse = Models.RecapResponse;
+export type TimeSavedMethodologyRow = Models.TimeSavedMethodologyRow;
+
+/** The facade normalises the generated nullable rows into a plain array. */
+export interface TimeSavedMethodologyResponse
+  extends Omit<Models.TimeSavedMethodologyResponse, 'rows'> {
+  rows: TimeSavedMethodologyRow[];
+}
 
 /**
  * Generated response models empty Go slices as `null`. The facade normalises
@@ -1161,6 +1168,23 @@ export class Wails {
         successRate: 0,
         previousFiles: 0,
         previousBytes: 0,
+      };
+    }
+  }
+
+  /** Reads the documented baselines behind the time-saved estimate. */
+  async getInsightsMethodology(): Promise<TimeSavedMethodologyResponse> {
+    try {
+      const response = await this.ipc.getInsightsMethodology();
+      return {
+        ...response,
+        rows: response.rows ?? [],
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Load time saved methodology failed', error),
+        rows: [],
       };
     }
   }

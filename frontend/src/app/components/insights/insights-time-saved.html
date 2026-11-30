@@ -1,0 +1,114 @@
+<section
+  class="panel insights-panel insights-time-saved"
+  aria-labelledby="insights-time-saved-title"
+>
+  <div class="panel-head">
+    <div class="insights-panel-heading">
+      <h2 id="insights-time-saved-title" class="panel-title">
+        {{ i18n.t('insights.timeSaved.title') }}
+      </h2>
+      <p class="panel-sub">{{ i18n.t('insights.timeSaved.subtitle') }}</p>
+    </div>
+  </div>
+
+  <div class="insights-body">
+    <div class="insights-saved-figure">
+      <p class="insights-saved-label">{{ i18n.t('insights.timeSaved.totalLabel') }}</p>
+      <p class="insights-saved-value mono" [class.is-empty]="!hasEstimate()">
+        {{ totalLabel() }}
+      </p>
+      @if (estimatedItems() > 0) {
+        <p class="insights-saved-sub mono">
+          {{ i18n.t('insights.timeSaved.estimatedItems', { count: estimatedItems() }) }}
+        </p>
+      }
+      @if (timeSaved().itemsWithoutBaseline > 0) {
+        <p class="insights-saved-unknown" role="note">
+          {{
+            i18n.t('insights.timeSaved.withoutBaseline', {
+              count: timeSaved().itemsWithoutBaseline,
+            })
+          }}
+        </p>
+      }
+    </div>
+
+    @if (contributors().length === 0) {
+      <p class="insights-empty-line">{{ i18n.t('insights.timeSaved.empty') }}</p>
+    } @else {
+      <div class="insights-saved-breakdown">
+        <h3 class="insights-saved-breakdown-title">
+          {{ i18n.t('insights.timeSaved.contributors') }}
+        </h3>
+        <ul class="insights-saved-list">
+          @for (entry of contributors(); track entry.row.toolId) {
+            <li class="insights-saved-row">
+              <span class="insights-saved-tool">{{ entry.label }}</span>
+              <span class="insights-saved-items mono">{{ itemCount(entry.row.successItems) }}</span>
+              @if (entry.row.hasBaseline) {
+                <span class="insights-saved-minutes mono">{{ savedText(entry.row) }}</span>
+              } @else {
+                <span
+                  class="badge badge-neutral insights-saved-minutes"
+                  [attr.title]="i18n.t('insights.tools.noBaselineHint')"
+                >
+                  {{ i18n.t('insights.tools.noBaseline') }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <details class="insights-methodology">
+      <summary class="insights-methodology-summary">
+        {{ i18n.t('insights.timeSaved.howTitle') }}
+      </summary>
+
+      <div class="insights-methodology-body">
+        <p class="insights-methodology-copy">
+          {{ i18n.t('insights.timeSaved.howBody') }}
+        </p>
+
+        @if (methodologyLoading()) {
+          <p class="insights-empty-line" role="status">
+            {{ i18n.t('insights.timeSaved.methodologyLoading') }}
+          </p>
+        } @else if (methodologyError(); as message) {
+          <p class="banner banner-warning" role="alert">{{ message }}</p>
+        } @else if (methodologyRows().length === 0) {
+          <p class="insights-empty-line">
+            {{ i18n.t('insights.timeSaved.methodologyEmpty') }}
+          </p>
+        } @else {
+          <div class="insights-table-wrap">
+            <table class="insights-table insights-methodology-table">
+              <caption class="sr-only">
+                {{ i18n.t('insights.timeSaved.methodologyCaption') }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ i18n.t('insights.timeSaved.column.tool') }}</th>
+                  <th scope="col">{{ i18n.t('insights.timeSaved.column.minutes') }}</th>
+                  <th scope="col">{{ i18n.t('insights.timeSaved.column.equivalent') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of methodologyRows(); track row.toolId) {
+                  <tr>
+                    <th scope="row" class="insights-methodology-tool">{{ row.name }}</th>
+                    <td class="mono insights-methodology-minutes">
+                      {{ formatDuration(row.minutesPerItem * 60000) }}
+                    </td>
+                    <td class="insights-methodology-equivalent">{{ row.manualEquivalent }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </details>
+  </div>
+</section>

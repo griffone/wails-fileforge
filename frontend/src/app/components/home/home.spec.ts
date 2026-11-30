@@ -5,7 +5,44 @@ import { Home } from './home';
 import { I18nService } from '../../services/i18n.service';
 import { RecentConversionsService } from '../../services/recent-conversions.service';
 import { RecentToolsService } from '../../services/recent-tools.service';
-import { JobResult, Wails } from '../../services/wails';
+import { JobResult, InsightsResponse, Wails } from '../../services/wails';
+
+function insightsResponse(
+  overrides: Partial<InsightsResponse> = {},
+): InsightsResponse {
+  return {
+    success: true,
+    message: 'ok',
+    range: '7d',
+    from: 0,
+    to: 0,
+    coverageDays: 7,
+    kpi: {
+      files: 0,
+      attempts: 0,
+      jobs: 0,
+      successRate: 0,
+      inputBytes: 0,
+      outputBytes: 0,
+      netBytes: 0,
+      activeDays: 0,
+      streak: 0,
+    },
+    previous: null,
+    delta: null,
+    daily: [],
+    tools: [],
+    reliability: [],
+    codes: [],
+    formats: [],
+    space: { savedBytes: 0, addedBytes: 0 },
+    timeSaved: { minutes: 0, itemsWithoutBaseline: 0 },
+    hours: [],
+    streak: 0,
+    enabled: true,
+    ...overrides,
+  };
+}
 
 describe('Home', () => {
   let component: Home;
@@ -25,6 +62,7 @@ describe('Home', () => {
       'revealInFolder',
       'getAutomationStatus',
       'listRecipes',
+      'getInsights',
     ]);
     wailsSpy.listTools.and.returnValue(
       Promise.resolve({ success: true, message: 'ok', tools: [] }),
@@ -43,6 +81,7 @@ describe('Home', () => {
       totalRules: 0,
       activeRules: 0,
     });
+    wailsSpy.getInsights.and.resolveTo(insightsResponse());
 
     await TestBed.configureTestingModule({
       imports: [Home],
@@ -450,6 +489,97 @@ describe('Home', () => {
     typeQuery('pdf');
 
     expect(query('.home-recipes')).toBeNull();
+  });
+
+  it('shows the weekly card from the 7d insights range', async () => {
+    wailsSpy.getInsights.and.resolveTo(
+      insightsResponse({
+        kpi: {
+          files: 12,
+          attempts: 16,
+          jobs: 5,
+          successRate: 0.75,
+          inputBytes: 2_000_000,
+          outputBytes: 1_000_000,
+          netBytes: -1_000_000,
+          activeDays: 3,
+          streak: 2,
+        },
+        timeSaved: { minutes: 30, itemsWithoutBaseline: 2 },
+      }),
+    );
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(wailsSpy.getInsights).toHaveBeenCalledWith('7d');
+    const card = query<HTMLElement>('.home-weekly');
+    expect(card).not.toBeNull();
+    expect(card?.textContent).toContain('Your last seven days');
+    expect(card?.textContent).toContain('12');
+    expect(card?.textContent).toContain('75%');
+    expect(card?.querySelector('a')?.getAttribute('href')).toBe('/insights');
+    expect(card?.querySelector('.home-weekly-skeleton')).toBeNull();
+  });
+
+  it('hides the weekly card when statistics are disabled', async () => {
+    wailsSpy.getInsights.and.resolveTo(
+      insightsResponse({
+        enabled: false,
+        kpi: {
+          files: 4,
+          attempts: 4,
+          jobs: 2,
+          successRate: 1,
+          inputBytes: 100,
+          outputBytes: 200,
+          netBytes: 100,
+          activeDays: 1,
+          streak: 1,
+        },
+      }),
+    );
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query('.home-weekly')).toBeNull();
+  });
+
+  it('hides the weekly card when the week has no jobs', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(query('.home-weekly')).toBeNull();
+  });
+
+  it('shows a quiet weekly error without breaking the rest of Home', async () => {
+    wailsSpy.getInsights.and.resolveTo({
+      ...insightsResponse(),
+      success: false,
+      message: 'backend offline',
+    });
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const error = query<HTMLElement>('.home-weekly-error');
+    expect(error).not.toBeNull();
+    expect(error?.textContent).toContain(
+      'The weekly summary is unavailable right now.',
+    );
+    expect(query('#home-tool-search')).not.toBeNull();
+    expect(cardNames().length).toBe(30);
+  });
+
+  it('shows a skeleton while the week loads', () => {
+    fixture.detectChanges();
+
+    expect(query('.home-weekly-skeleton')).not.toBeNull();
   });
 
   it('shows folder rules with active count, last run and the manage link', async () => {

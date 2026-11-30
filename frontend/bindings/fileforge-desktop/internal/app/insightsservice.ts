@@ -53,6 +53,14 @@ export function GetSettings(): $CancellablePromise<models$0.InsightsSettingsResp
 }
 
 /**
+ * GetTimeSavedMethodology returns every documented baseline so the dashboard
+ * can disclose how the time-saved estimate is built.
+ */
+export function GetTimeSavedMethodology(): $CancellablePromise<models$0.TimeSavedMethodologyResponse> {
+    return $Call.ByName("fileforge-desktop/internal/app.InsightsService.GetTimeSavedMethodology");
+}
+
+/**
  * SaveRecapImage writes a base64 PNG produced by the share card to disk through
  * a native save dialog.
  */

@@ -1317,6 +1317,27 @@ export interface SaveUserRecipeRequest {
     "options": { [_ in string]?: any } | null;
 }
 
+/**
+ * TimeSavedMethodologyResponse documents how the time-saved estimate is built so
+ * the UI can disclose it instead of showing an unexplained number.
+ */
+export interface TimeSavedMethodologyResponse {
+    "success": boolean;
+    "message": string;
+    "rows": TimeSavedMethodologyRow[] | null;
+}
+
+/**
+ * TimeSavedMethodologyRow is one documented baseline: the tool, the minutes it
+ * assumes per successful item and the manual work it translates.
+ */
+export interface TimeSavedMethodologyRow {
+    "toolId": string;
+    "name": string;
+    "minutesPerItem": number;
+    "manualEquivalent": string;
+}
+
 export interface ToolCatalogEntry {
     "manifest": ToolManifest;
     "state": ToolRuntimeState;
