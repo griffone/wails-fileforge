@@ -4,6 +4,8 @@ A local-first file workbench for Windows, macOS and Linux. FileForge wraps a gro
 
 Everything runs on your machine. There are no uploads, accounts, or cloud calls. Background removal and local upscaling install with the rest of the managed toolchain: the first-run setup (or Settings → Tools & Models) downloads their engines and models, and images never leave the machine. The upscale engine and both pinned models (photo and illustration) are checksum-verified downloads that share one ONNX environment with background removal; the illustration choice has an optional advanced override for your own ONNX file. See [docs/upscale.md](docs/upscale.md).
 
+Insights, the dashboard in the navigation rail, reads a bounded local aggregate of terminal job outcomes — counts, sizes, timings and format pairs — and never records paths, file names or contents. Recording can be turned off, cleared or exported from Settings → Local statistics. See [docs/insights.md](docs/insights.md).
+
 ## Tools
 
 | Domain | Tools |
@@ -44,6 +46,7 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Document thumbnails:** DOCX and Markdown inputs render a first-page thumbnail through the same in-process document engines as the conversion tools, then the shared PDF preview pipeline (`pdftoppm`). Oversized or corrupt documents degrade to the typed "no preview" state instead of failing the card.
 - **Capability panel:** Settings → Tools & Models reports every dependency it can detect — `pdftoppm`, `tesseract`, `pdftotext`, `gs`, `ffmpeg`, `ffprobe`, `libvips`, `cwebp`, `pdf2docx`, `yt-dlp`, Deno, background removal, the upscale engine and both upscale models, and Whisper — with install guidance for each missing one.
 - **One run pipeline:** every tool page uses `ToolRunController` for plan → run → observe → verify → undo, and one shared status vocabulary (`frontend/src/app/utils/job-status.ts`) renders job states consistently in the job card, activity drawer, result card and Home.
+- **Insights:** the dashboard charts files, bytes, speed, reliability and an estimated time saved from an aggregate kept on this machine. Settings → Local statistics turns recording off, clears the data after a blocking confirmation, and exports any range as JSON or CSV. The aggregate never stores paths, file names or contents.
 
 ## Stack
 
@@ -53,7 +56,7 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Styling:** Tailwind CSS v4 + a token-based design system (`frontend/src/styles.css`)
 - **Icons:** `lucide-angular`
 - **Fonts:** Archivo Variable, Instrument Serif, IBM Plex Mono (bundled via `@fontsource`, no CDN)
-- **Tests:** 1,184 Go test functions under `internal/`; Karma + Jasmine (746 specs)
+- **Tests:** 1,742 Go test functions in the repository; Karma + Jasmine (1,192 specs)
 
 ## Quick start
 
@@ -208,11 +211,11 @@ The Angular dev server is useful for UI work, but Wails IPC is unavailable there
 
 ```bash
 task verify           # go build ./..., go vet ./..., go test ./...
-task verify:frontend  # npm run build + Karma (1,139 specs)
+task verify:frontend  # npm run build + Karma (1,192 specs)
 task verify:all       # both gates
 ```
 
-The backend suite currently holds 1,701 `Test*` functions under `internal/`.
+The suite currently holds 1,742 `Test*` functions.
 
 `task verify:frontend` runs `scripts/verify-frontend.sh`, which resolves a Chromium-based browser automatically: it honors `CHROME_BIN` when set and otherwise looks for `brave`, `brave-browser`, `chromium`, `chromium-browser`, `google-chrome`, or `google-chrome-stable` on `PATH`. Karma falls back to the Chromium bundled by Puppeteer when one is installed.
 
@@ -334,6 +337,7 @@ odd/tasks/                       Organic development task tracking
 - **Undo skips outputs modified after the conversion.** The history records size and modification time and refuses to move a file that no longer matches, so a user edit is never trashed (`internal/jobhistory/history.go`).
 - **Download Media needs a JavaScript runtime for full YouTube formats.** yt-dlp returns a reduced format list without Deno, so the downloader reports a degraded state until the toolchain is installed or repaired. There is no cookie, login or DRM support, and the tool is deliberately absent from MCP because it fetches from the network and the MCP contract is folder-allowlist based (`internal/web/engine/`, `internal/toolchain/service.go`).
 - **Audio-in-video sync measures, it does not guess.** Confidence below 0.5 means "could not measure" and the export asks for explicit confirmation; drift is reported in ppm but not corrected by stretching audio — section-based placement is the supported fix. Analysis refuses inputs longer than 6 hours per side and jobs are capped at 100 sections (`internal/media/analysis/`, `internal/video/engine/audiomix.go`).
+- **Insights is an estimate over a bounded window.** Time saved multiplies successful items by documented manual baselines, so it is an order of magnitude, not a measurement. Daily history keeps at most 400 local-calendar days and previous-period deltas appear only when the previous window is fully covered (`internal/insights/`, `internal/metrics/store.go`, [docs/insights.md](docs/insights.md)).
 
 ## Generated bindings
 

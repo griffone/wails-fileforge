@@ -1,6 +1,7 @@
 package metrics
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -577,5 +578,90 @@ func TestFormatPairsAreCapped(t *testing.T) {
 	}
 	if got := len(snapshot.Days[0].Tools["tool.a"].FormatPairs); got > maxFormatPairs {
 		t.Fatalf("tool format pairs = %d, want <= %d", got, maxFormatPairs)
+	}
+}
+
+// TestPersistedFileContainsNoPathsOrFileNames is the privacy guarantee the
+// Insights docs make: the aggregate may keep counters, extensions, static tool
+// ids and canonical detail codes, but never an input/output path, a file name
+// or any file content. The metric below carries sentinels in every field a
+// caller could fill; only the path and file-name sentinels must be absent.
+func TestPersistedFileContainsNoPathsOrFileNames(t *testing.T) {
+	const (
+		dirSentinel  = "sentinel-dir-9f3a"
+		inSentinel   = "sentinel-input-9f3a"
+		outSentinel  = "sentinel-output-9f3a"
+		toolSentinel = "tool.sentinel-9f3a"
+		codeSentinel = "SENTINEL_CODE_9F3A"
+	)
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "metrics.json")
+	inputDir := filepath.Join(dir, dirSentinel)
+	if err := os.MkdirAll(inputDir, 0o755); err != nil {
+		t.Fatalf("create sentinel input directory: %v", err)
+	}
+	inputPath := filepath.Join(inputDir, inSentinel+".png")
+	outputPath := filepath.Join(inputDir, outSentinel+".webp")
+
+	// Real files make the store's best-effort size measurement run; the names
+	// themselves must still never reach the persisted aggregate.
+	if err := os.WriteFile(inputPath, []byte("private input bytes"), 0o644); err != nil {
+		t.Fatalf("write input file: %v", err)
+	}
+	if err := os.WriteFile(outputPath, []byte("private output bytes"), 0o644); err != nil {
+		t.Fatalf("write output file: %v", err)
+	}
+
+	at := time.Date(2026, 3, 4, 15, 0, 0, 0, time.Local)
+	store := newStoreWithClock(path, testClock(at))
+	metric := models.JobMetric{
+		JobID:     "job_privacy",
+		ToolID:    toolSentinel,
+		Kind:      "tool",
+		Status:    models.JobStatusFailed,
+		StartedAt: at.UnixMilli(),
+		EndedAt:   at.Add(2 * time.Second).UnixMilli(),
+		Items: []models.JobMetricItem{{
+			InputPath:  inputPath,
+			OutputPath: outputPath,
+			Outputs:    []string{outputPath},
+			Success:    false,
+			DetailCode: codeSentinel,
+		}},
+	}
+	if err := store.Record(metric); err != nil {
+		t.Fatalf("record metric: %v", err)
+	}
+
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read metrics file: %v", err)
+	}
+	for _, sentinel := range []string{dirSentinel, inSentinel, outSentinel} {
+		if bytes.Contains(content, []byte(sentinel)) {
+			t.Fatalf("persisted metrics leaked %q:\n%s", sentinel, content)
+		}
+	}
+
+	// The expected aggregate is still there: counters, the extension pair and
+	// the bounded detail code, which is a stable identifier and not a message.
+	reloaded := NewStore(path).Snapshot()
+	if reloaded.Lifetime.Jobs != 1 || reloaded.Lifetime.Items != 1 || reloaded.Lifetime.FailedItems != 1 {
+		t.Fatalf("lifetime counters = %+v, want 1 job, 1 item and 1 failed item", reloaded.Lifetime)
+	}
+	if len(reloaded.Days) != 1 {
+		t.Fatalf("days = %d, want 1", len(reloaded.Days))
+	}
+	day := reloaded.Days[0]
+	if day.FormatPairs["png>webp"] != 1 {
+		t.Fatalf("format pairs = %+v, want the png>webp extension pair only", day.FormatPairs)
+	}
+	tool := day.Tools[toolSentinel]
+	if tool == nil || tool.Jobs != 1 || tool.FailedItems != 1 {
+		t.Fatalf("tool stats = %+v, want 1 failed job", tool)
+	}
+	if tool.FailureCodes[codeSentinel] != 1 {
+		t.Fatalf("failure codes = %+v, want the canonical code recorded once", tool.FailureCodes)
 	}
 }
