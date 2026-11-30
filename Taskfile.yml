@@ -174,18 +174,19 @@ tasks:
         ls -1 "$out"
 
   deploy:
-    desc: Bump, verify, merge, build, sign, tag and publish a release (task deploy 1.5.0)
+    desc: Bump, verify, merge, build, sign, tag and publish a release (task deploy VERSION=1.5.0)
     summary: |
       One command from a clean tree to a published, signed GitHub release.
 
-        task deploy 1.5.0
         task deploy VERSION=1.5.0
-        task deploy 1.5.0 --dry-run
-        task deploy 1.5.0 --yes
-        task deploy 1.5.0 --skip-verify --no-push
+        task deploy -- 1.5.0
+        task deploy VERSION=1.5.0 -- --dry-run
+        task deploy VERSION=1.5.0 -- --yes
+        task deploy VERSION=1.5.0 -- --skip-verify --no-push
 
-      `-v` is Task's own verbose flag, so the version goes positionally or as
-      VERSION=. The script itself also accepts -v when called directly.
+      Task parses its own flags first, so script flags go after `--`, and a bare
+      positional needs `--` too (`task deploy -- 1.5.0`). `-v` is Task's verbose
+      flag, not the version.
     env:
       DEPLOY_VERSION: '{{.VERSION}}'
     cmds:

@@ -11,9 +11,10 @@ The signer lives in `scripts/releasesign`. The Taskfile wraps it as
 ## One-command release
 
 ```sh
-task deploy 1.5.0            # or: task deploy VERSION=1.5.0
-task deploy 1.5.0 --dry-run  # print the plan, change nothing
-task deploy 1.5.0 --yes      # non-interactive
+task deploy VERSION=1.5.0                     # version as a Task variable
+task deploy -- 1.5.0                          # positional version
+task deploy VERSION=1.5.0 -- --dry-run        # print the plan, change nothing
+task deploy VERSION=1.5.0 -- --yes            # non-interactive
 ```
 
 `task deploy` runs the whole flow: preconditions (clean tree, `main` not
@@ -29,8 +30,9 @@ changelog from the commits since the previous tag. Publishing uses `gh` when it 
 installed and authenticated, and the GitHub API with the stored git credential
 otherwise.
 
-`-v` cannot be used for the version: it is Task's own verbose flag. Pass the
-version positionally or as `VERSION=`.
+Task parses its own flags before handing anything to a task, so the version goes
+as `VERSION=` or after `--`, and every script flag goes after `--`. `-v` is Task's
+verbose flag, not the version.
 
 The manual steps below remain the reference for what `deploy` automates.
 

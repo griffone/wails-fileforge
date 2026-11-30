@@ -2,13 +2,13 @@
 #
 # One-command release: version bump, verification, merge, build, sign, publish.
 #
-#   task deploy 1.5.0
 #   task deploy VERSION=1.5.0
-#   task deploy 1.5.0 --yes
-#   task deploy 1.5.0 --skip-verify --no-push
-#   task deploy 1.5.0 --dry-run
+#   task deploy -- 1.5.0
+#   task deploy VERSION=1.5.0 -- --yes
+#   task deploy VERSION=1.5.0 -- --skip-verify --no-push
+#   task deploy VERSION=1.5.0 -- --dry-run
 #
-# The script is also usable directly: scripts/deploy.sh -v 1.5.0
+# The script is also usable directly: scripts/deploy.sh 1.5.0 --dry-run
 #
 # What it does, in order:
 #   1. Preconditions: clean tree, main not behind origin, tag does not exist,
