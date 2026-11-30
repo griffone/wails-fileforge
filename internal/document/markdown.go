@@ -81,6 +81,9 @@ func (d *Document) Markdown(opts MarkdownOptions) ([]byte, error) {
 		assetsDir:      strings.TrimSpace(opts.AssetsDir),
 		numberSections: d.Settings.SectionNumbering,
 	}
+	if renderer.numberSections {
+		renderer.sectionNumbers = sectionNumberList{numbers: NumberHeadings(d)}
+	}
 	body, err := renderer.blocks(d.Content.Content, "", false)
 	if err != nil {
 		return nil, err
@@ -101,7 +104,7 @@ type markdownRenderer struct {
 	assetsDir      string
 	assetCount     int
 	numberSections bool
-	numbering      [MaxHeadingLevel]int
+	sectionNumbers sectionNumberList
 	footnotes      []string
 	footnoteNumber map[string]int
 }
@@ -171,7 +174,9 @@ func (r *markdownRenderer) block(node Node, inTable bool) (string, error) {
 			return "", err
 		}
 		if r.numberSections {
-			text = r.headingNumber(level) + " " + text
+			if number, ok := r.sectionNumbers.next(); ok {
+				text = number + " " + text
+			}
 		}
 		return strings.Repeat("#", level) + " " + text, nil
 
@@ -528,41 +533,6 @@ func headingLevel(node Node) int {
 		return value
 	}
 	return 1
-}
-
-// headingNumber advances the section counters and returns the number for a
-// heading at the given level. A level-1 heading restarts all deeper levels, so
-// numbering is stable regardless of where headings appear. Missing ancestor
-// counters count as 1, so a document that opens at level 2 numbers "1.1".
-func (r *markdownRenderer) headingNumber(level int) string {
-	if level < 1 {
-		level = 1
-	}
-	if level > len(r.numbering) {
-		level = len(r.numbering)
-	}
-
-	// Ancestors that never appeared count as 1, so a document that opens at
-	// level 2 numbers "1.1"; the counter for the heading's own level advances
-	// from zero like every other level.
-	for index := 0; index < level-1; index++ {
-		if r.numbering[index] == 0 {
-			r.numbering[index] = 1
-		}
-	}
-	r.numbering[level-1]++
-	for index := level; index < len(r.numbering); index++ {
-		r.numbering[index] = 0
-	}
-
-	parts := make([]string, level)
-	for index := 0; index < level; index++ {
-		parts[index] = strconv.Itoa(r.numbering[index])
-	}
-	if level == 1 {
-		return parts[0] + "."
-	}
-	return strings.Join(parts, ".")
 }
 
 func orderedListStart(node Node) int {

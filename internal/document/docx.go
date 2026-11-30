@@ -6,6 +6,23 @@
 // w:tbl elements with merged cells, and header/footer page placeholders use
 // real PAGE/NUMPAGES fields instead of literal text.
 //
+// Phase 2 settings map as follows:
+//   - the table of contents is a real TOC field (docx.NewTOCField) written to
+//     word/document.xml. Word and LibreOffice do not populate a TOC field when
+//     they open a document: the reader must update the field (Word: right-click
+//     the field and choose "Update Field", or press F9; LibreOffice: Tools >
+//     Update > Indexes and Tables) before the entries appear;
+//   - section numbering uses the same NumberHeadings pass as the Markdown
+//     exporter, so both formats print identical numbers;
+//   - footnotes are endnotes. docxgo exposes neither a footnote API nor
+//     superscript run formatting, so a footnote mark becomes a literal "[n]"
+//     reference and the notes are appended under a "Notes" heading;
+//   - the cover page gets its own section with an empty header and footer, so
+//     the running header starts with the body. The next-page section break that
+//     ends the cover is the page break: content starts on page 2;
+//   - the TOC title uses the registered "TOCHeading" style, which is not a
+//     Heading style, so Word does not list the title inside its own TOC.
+//
 // Approximations, because docxgo exposes no API for them:
 //   - bullets and numbers are glyph runs ("•", "1.", "☐"/"☒") on a styled,
 //     hanging-indented paragraph, not Word numbering definitions; an ordered
@@ -60,6 +77,27 @@ const (
 
 	docxHeaderStyle = domain.StyleIDHeader
 	docxFooterStyle = domain.StyleIDFooter
+
+	// docxTOCHeadingStyleID is the registered style of the table of contents
+	// title. It looks like a heading but is not a Heading style, so the TOC
+	// field does not list the title inside its own table.
+	docxTOCHeadingStyleID = "TOCHeading"
+
+	// docxEndnotesHeading is the heading of the appended endnotes section.
+	docxEndnotesHeading = "Notes"
+)
+
+// Cover page spacing, in twips (1440 per inch). The title starts well below
+// the top margin and the author block sits in the lower half of the page.
+const (
+	docxCoverTitleBefore   = 3600
+	docxCoverTitleAfter    = 480
+	docxCoverSubtitleAfter = 1440
+	docxCoverAuthorBefore  = 1440
+	docxCoverAuthorAfter   = 240
+	docxCoverDateAfter     = 0
+	docxTOCTitleBefore     = 0
+	docxTOCTitleAfter      = 240
 )
 
 // Font names used for the three document font families. The bundled UI
@@ -134,25 +172,17 @@ func (d *Document) buildDOCX() (domain.Document, error) {
 	if err != nil {
 		return nil, fmt.Errorf("document: docx export: default section: %w", err)
 	}
-	if err := section.SetPageSize(docxPageSize(settings.PageSize)); err != nil {
-		return nil, fmt.Errorf("document: docx export: page size: %w", err)
-	}
-	margins := section.Margins()
-	margins.Top = mmToTwips(settings.MarginsMM.Top)
-	margins.Right = mmToTwips(settings.MarginsMM.Right)
-	margins.Bottom = mmToTwips(settings.MarginsMM.Bottom)
-	margins.Left = mmToTwips(settings.MarginsMM.Left)
-	if err := section.SetMargins(margins); err != nil {
-		return nil, fmt.Errorf("document: docx export: margins: %w", err)
-	}
-	if strings.EqualFold(settings.Orientation, "landscape") {
-		if err := section.SetOrientation(domain.OrientationLandscape); err != nil {
-			return nil, fmt.Errorf("document: docx export: orientation: %w", err)
-		}
+	if err := applySectionSettings(section, settings); err != nil {
+		return nil, err
 	}
 
 	if err := addListStyles(doc); err != nil {
 		return nil, err
+	}
+	if settings.TableOfContents.Enabled {
+		if err := addTOCHeadingStyle(doc); err != nil {
+			return nil, err
+		}
 	}
 
 	renderer := &docxRenderer{
@@ -160,9 +190,39 @@ func (d *Document) buildDOCX() (domain.Document, error) {
 		monoFont:          docxFontMono,
 		lineSpacing:       int(math.Round(settings.LineHeight * 240)),
 		contentWidthTwips: contentWidthTwips(settings),
+		numberSections:    settings.SectionNumbering,
+	}
+	if renderer.numberSections {
+		renderer.sectionNumbers = sectionNumberList{numbers: NumberHeadings(d)}
+	}
+
+	// The cover owns the first section. A next-page section break at its end is
+	// Word's page break and starts the body section on page 2; the body section
+	// is the one that carries the running header and footer.
+	if settings.Cover.Enabled {
+		if err := renderer.renderCover(doc, settings.Cover); err != nil {
+			return nil, err
+		}
+		bodySection, err := doc.AddSection()
+		if err != nil {
+			return nil, fmt.Errorf("document: docx export: body section: %w", err)
+		}
+		if err := applySectionSettings(bodySection, settings); err != nil {
+			return nil, err
+		}
+		section = bodySection
+	}
+
+	if settings.TableOfContents.Enabled {
+		if err := renderer.renderTableOfContents(doc, settings.TableOfContents); err != nil {
+			return nil, err
+		}
 	}
 
 	if err := renderer.renderBlocks(doc, d.Content.Content, blockContext{}); err != nil {
+		return nil, err
+	}
+	if err := renderer.renderEndnotes(doc); err != nil {
 		return nil, err
 	}
 
@@ -210,6 +270,61 @@ func addListStyles(doc domain.Document) error {
 			return fmt.Errorf("document: docx export: list style: %w", err)
 		}
 	}
+	return nil
+}
+
+// addTOCHeadingStyle registers the style of the table of contents title. It
+// reads as a heading but is not a Heading style and carries no outline level,
+// so the TOC field does not list the title inside its own table.
+func addTOCHeadingStyle(doc domain.Document) error {
+	manager := doc.StyleManager()
+
+	style := docx.NewParagraphStyle(docxTOCHeadingStyleID, "TOC Heading")
+	if err := style.SetBasedOn(domain.StyleIDNormal); err != nil {
+		return fmt.Errorf("document: docx export: TOC heading style: %w", err)
+	}
+	if err := style.SetBold(true); err != nil {
+		return fmt.Errorf("document: docx export: TOC heading style: %w", err)
+	}
+	if err := style.SetSize(32); err != nil { // 16 pt, half-points
+		return fmt.Errorf("document: docx export: TOC heading style: %w", err)
+	}
+	if err := style.SetSpacingBefore(docxTOCTitleBefore); err != nil {
+		return fmt.Errorf("document: docx export: TOC heading style: %w", err)
+	}
+	if err := style.SetSpacingAfter(docxTOCTitleAfter); err != nil {
+		return fmt.Errorf("document: docx export: TOC heading style: %w", err)
+	}
+	if err := manager.AddStyle(style); err != nil {
+		return fmt.Errorf("document: docx export: TOC heading style: %w", err)
+	}
+
+	return nil
+}
+
+// applySectionSettings copies the document page settings onto a section. Both
+// the cover section and the body section get the same geometry, so the cover
+// has no page-layout surprise on screen or in print.
+func applySectionSettings(section domain.Section, settings Settings) error {
+	if err := section.SetPageSize(docxPageSize(settings.PageSize)); err != nil {
+		return fmt.Errorf("document: docx export: page size: %w", err)
+	}
+
+	margins := section.Margins()
+	margins.Top = mmToTwips(settings.MarginsMM.Top)
+	margins.Right = mmToTwips(settings.MarginsMM.Right)
+	margins.Bottom = mmToTwips(settings.MarginsMM.Bottom)
+	margins.Left = mmToTwips(settings.MarginsMM.Left)
+	if err := section.SetMargins(margins); err != nil {
+		return fmt.Errorf("document: docx export: margins: %w", err)
+	}
+
+	if strings.EqualFold(settings.Orientation, "landscape") {
+		if err := section.SetOrientation(domain.OrientationLandscape); err != nil {
+			return fmt.Errorf("document: docx export: orientation: %w", err)
+		}
+	}
+
 	return nil
 }
 
@@ -296,6 +411,16 @@ type docxRenderer struct {
 	monoFont          string
 	lineSpacing       int
 	contentWidthTwips int
+
+	// numberSections turns settings.SectionNumbering into a "1.2" prefix on
+	// every heading paragraph. sectionNumbers is the shared pre-pass result.
+	numberSections bool
+	sectionNumbers sectionNumberList
+
+	// footnotes collects the endnote texts in first-appearance order and
+	// deduplicates identical texts, matching the Markdown exporter.
+	footnotes      []string
+	footnoteNumber map[string]int
 }
 
 func (r *docxRenderer) renderBlocks(container blockContainer, nodes []Node, ctx blockContext) error {
@@ -310,11 +435,17 @@ func (r *docxRenderer) renderBlocks(container blockContainer, nodes []Node, ctx 
 func (r *docxRenderer) renderBlock(container blockContainer, node Node, ctx blockContext) error {
 	switch node.Type {
 	case "paragraph":
-		return r.renderParagraph(container, node, ctx, "")
+		return r.renderParagraph(container, node, ctx, docxParagraphStyle(node), "")
 
 	case "heading":
 		level := headingLevel(node)
-		return r.renderParagraph(container, node, ctx, "Heading"+fmt.Sprint(level))
+		prefix := ""
+		if r.numberSections {
+			if number, ok := r.sectionNumbers.next(); ok {
+				prefix = number + " "
+			}
+		}
+		return r.renderParagraph(container, node, ctx, "Heading"+fmt.Sprint(level), prefix)
 
 	case "bulletList", "orderedList", "taskList":
 		return r.renderList(container, node, ctx)
@@ -344,7 +475,22 @@ func (r *docxRenderer) renderBlock(container blockContainer, node Node, ctx bloc
 	}
 }
 
-func (r *docxRenderer) renderParagraph(container blockContainer, node Node, ctx blockContext, style string) error {
+// docxParagraphStyle maps the model's named paragraph style to the closest
+// built-in Word style. "lead" reads as a subtitle and "caption" as a caption;
+// "normal" and an empty style keep the default body paragraph.
+func docxParagraphStyle(node Node) string {
+	style, _, _ := stringAttr(node.Attrs, "style")
+	switch strings.ToLower(strings.TrimSpace(style)) {
+	case "lead":
+		return domain.StyleIDSubtitle
+	case "caption":
+		return domain.StyleIDCaption
+	default:
+		return ""
+	}
+}
+
+func (r *docxRenderer) renderParagraph(container blockContainer, node Node, ctx blockContext, style, prefix string) error {
 	if style == "" {
 		style = ctx.listStyle
 	}
@@ -363,6 +509,11 @@ func (r *docxRenderer) renderParagraph(container blockContainer, node Node, ctx 
 
 	if ctx.marker != "" {
 		if err := r.writePlain(paragraph, ctx.marker, baseFormat(ctx)); err != nil {
+			return err
+		}
+	}
+	if prefix != "" {
+		if err := r.writePlain(paragraph, prefix, baseFormat(ctx)); err != nil {
 			return err
 		}
 	}
@@ -528,6 +679,123 @@ func (r *docxRenderer) renderPageBreak(container blockContainer, ctx blockContex
 		return err
 	}
 	return addBreak(paragraph, domain.BreakTypePage)
+}
+
+// renderCover writes the cover page. The cover owns the first section and the
+// caller ends it with a next-page section break, which is the page break that
+// starts the body on page 2. No header or footer is created here, so the cover
+// section renders them empty while the body section carries the running text.
+func (r *docxRenderer) renderCover(container blockContainer, cover CoverSettings) error {
+	if err := r.addCoverParagraph(container, cover.Title, domain.StyleIDTitle,
+		domain.AlignmentCenter, docxCoverTitleBefore, docxCoverTitleAfter); err != nil {
+		return err
+	}
+	if err := r.addCoverParagraph(container, cover.Subtitle, domain.StyleIDSubtitle,
+		domain.AlignmentCenter, 0, docxCoverSubtitleAfter); err != nil {
+		return err
+	}
+	if err := r.addCoverParagraph(container, cover.Author, "",
+		domain.AlignmentCenter, docxCoverAuthorBefore, docxCoverAuthorAfter); err != nil {
+		return err
+	}
+	return r.addCoverParagraph(container, cover.Date, "",
+		domain.AlignmentCenter, 0, docxCoverDateAfter)
+}
+
+// addCoverParagraph adds one centered cover line with its own spacing. Awkward
+// but deliberate: the cover ignores the body's list indentation and line
+// spacing rules, which live in docxRenderer.addParagraph.
+func (r *docxRenderer) addCoverParagraph(container blockContainer, text, style string, align domain.Alignment, before, after int) error {
+	if text == "" {
+		return nil
+	}
+
+	paragraph, err := container.AddParagraph()
+	if err != nil {
+		return fmt.Errorf("document: docx export: cover paragraph: %w", err)
+	}
+	if style != "" {
+		if err := paragraph.SetStyle(style); err != nil {
+			return fmt.Errorf("document: docx export: cover style: %w", err)
+		}
+	}
+	if err := paragraph.SetAlignment(align); err != nil {
+		return fmt.Errorf("document: docx export: cover alignment: %w", err)
+	}
+	if err := paragraph.SetSpacingBefore(before); err != nil {
+		return fmt.Errorf("document: docx export: cover spacing: %w", err)
+	}
+	if err := paragraph.SetSpacingAfter(after); err != nil {
+		return fmt.Errorf("document: docx export: cover spacing: %w", err)
+	}
+
+	return r.writePlain(paragraph, text, runFormat{})
+}
+
+// renderTableOfContents writes the TOC title and a real Word TOC field. The
+// field carries the "TOC \o "1-N" \h \z \u" instruction, so Word and
+// LibreOffice build the entries and page numbers when the reader updates it.
+func (r *docxRenderer) renderTableOfContents(container blockContainer, toc TOCSettings) error {
+	title, err := container.AddParagraph()
+	if err != nil {
+		return fmt.Errorf("document: docx export: TOC title: %w", err)
+	}
+	if err := title.SetStyle(docxTOCHeadingStyleID); err != nil {
+		return fmt.Errorf("document: docx export: TOC title style: %w", err)
+	}
+	if err := title.SetSpacingBefore(docxTOCTitleBefore); err != nil {
+		return fmt.Errorf("document: docx export: TOC title spacing: %w", err)
+	}
+	if err := title.SetSpacingAfter(docxTOCTitleAfter); err != nil {
+		return fmt.Errorf("document: docx export: TOC title spacing: %w", err)
+	}
+	if err := r.writePlain(title, toc.Title, runFormat{}); err != nil {
+		return err
+	}
+
+	paragraph, err := r.addParagraph(container, blockContext{}, "")
+	if err != nil {
+		return err
+	}
+	maxLevel := toc.MaxLevel
+	if maxLevel < MinTOCMaxLevel || maxLevel > MaxTOCMaxLevel {
+		maxLevel = DefaultTOCMaxLevel
+	}
+
+	return addField(paragraph, docx.NewTOCField(map[string]string{
+		"levels":     fmt.Sprintf("1-%d", maxLevel),
+		"hyperlinks": "true",
+	}))
+}
+
+// renderEndnotes appends the notes collected by renderText. They are endnotes,
+// not Word footnotes: the mark stays a literal "[n]" in the body and every note
+// text is listed in order under the "Notes" heading.
+func (r *docxRenderer) renderEndnotes(container blockContainer) error {
+	if len(r.footnotes) == 0 {
+		return nil
+	}
+
+	heading, err := r.addParagraph(container, blockContext{}, domain.StyleIDHeading1)
+	if err != nil {
+		return err
+	}
+	if err := r.writePlain(heading, docxEndnotesHeading, runFormat{}); err != nil {
+		return err
+	}
+
+	for index, text := range r.footnotes {
+		paragraph, err := r.addParagraph(container, blockContext{}, "")
+		if err != nil {
+			return err
+		}
+		line := fmt.Sprintf("%d. %s", index+1, text)
+		if err := r.writePlain(paragraph, line, runFormat{}); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (r *docxRenderer) renderImage(container blockContainer, node Node, ctx blockContext) error {
@@ -808,17 +1076,52 @@ func (r *docxRenderer) renderText(paragraph domain.Paragraph, node Node, ctx inl
 		if err != nil {
 			return fmt.Errorf("document: docx export: hyperlink: %w", err)
 		}
-		return applyRunFormat(run, r.runFormat(node.Marks, ctx))
+		if err := applyRunFormat(run, r.runFormat(node.Marks, ctx)); err != nil {
+			return err
+		}
+	} else {
+		run, err := paragraph.AddRun()
+		if err != nil {
+			return fmt.Errorf("document: docx export: add run: %w", err)
+		}
+		if err := run.SetText(node.Text); err != nil {
+			return fmt.Errorf("document: docx export: set run text: %w", err)
+		}
+		if err := applyRunFormat(run, r.runFormat(node.Marks, ctx)); err != nil {
+			return err
+		}
 	}
 
-	run, err := paragraph.AddRun()
-	if err != nil {
-		return fmt.Errorf("document: docx export: add run: %w", err)
+	// A footnote mark cannot become a Word footnote: docxgo exposes no
+	// footnote API and no superscript run formatting. The reference is a
+	// literal "[n]" run and the note is collected for the endnotes block.
+	if note, ok := findMark(node.Marks, "footnote"); ok {
+		if err := r.writePlain(paragraph, r.footnoteRef(note), r.runFormat(node.Marks, ctx)); err != nil {
+			return err
+		}
 	}
-	if err := run.SetText(node.Text); err != nil {
-		return fmt.Errorf("document: docx export: set run text: %w", err)
+
+	return nil
+}
+
+// footnoteRef records a footnote in first-appearance order and returns its
+// "[n]" reference. Identical note texts share one number, exactly like the
+// Markdown exporter's [^n] references.
+func (r *docxRenderer) footnoteRef(mark Mark) string {
+	text, _, _ := stringAttr(mark.Attrs, "text")
+	text = strings.TrimSpace(text)
+	if r.footnoteNumber == nil {
+		r.footnoteNumber = make(map[string]int)
 	}
-	return applyRunFormat(run, r.runFormat(node.Marks, ctx))
+
+	number, ok := r.footnoteNumber[text]
+	if !ok {
+		r.footnotes = append(r.footnotes, text)
+		number = len(r.footnotes)
+		r.footnoteNumber[text] = number
+	}
+
+	return "[" + fmt.Sprint(number) + "]"
 }
 
 func (r *docxRenderer) writePlain(paragraph domain.Paragraph, text string, format runFormat) error {
