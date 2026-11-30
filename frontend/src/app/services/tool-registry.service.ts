@@ -33,7 +33,7 @@ export class ToolRegistryService {
   /** The thirty conversion tools, without Home or System Status. */
   readonly tools: readonly ToolDefinition[] = TOOLS;
 
-  /** Home + thirty tools + System Status + Automations + Duplicates + Settings (35 entries). */
+  /** Home + thirty tools + the document editor + System Status + Automations + Duplicates + Settings (37 entries). */
   readonly navigation: readonly ToolDefinition[] = NAVIGATION;
 
   /** Navigation grouped for the sidebar rail, with Recipes after Workspace. */

@@ -40,6 +40,7 @@ func main() {
 			application.NewService(bundle.Windows),
 			application.NewService(bundle.Media),
 			application.NewService(bundle.Insights),
+			application.NewService(bundle.Document),
 		},
 		Assets: application.AssetOptions{
 			// The SPA fallback turns an extension-less navigation such as

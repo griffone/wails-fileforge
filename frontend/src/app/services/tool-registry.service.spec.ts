@@ -22,8 +22,8 @@ describe('ToolRegistryService', () => {
     expect(service.tools.length).toBe(30);
   });
 
-  it('exposes thirty-six navigation entries', () => {
-    expect(service.navigation.length).toBe(36);
+  it('exposes thirty-seven navigation entries', () => {
+    expect(service.navigation.length).toBe(37);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -218,7 +218,7 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(36);
+    expect(service.navigation.length).toBe(37);
     expect(service.tools.length).toBe(30);
   });
 

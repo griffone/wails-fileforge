@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "settings": {
+    "title": "Quarterly report",
+    "pageSize": "letter",
+    "orientation": "landscape",
+    "margins": {
+      "top": 18,
+      "right": 14,
+      "bottom": 16,
+      "left": 12
+    },
+    "fontFamily": "serif",
+    "fontSizePT": 12,
+    "lineHeight": 1.4,
+    "headerText": "Confidential",
+    "footerText": "Page {page} of {pages} - {title} - {date}"
+  },
+  "content": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "heading",
+        "attrs": { "level": 1 },
+        "content": [
+          { "type": "text", "text": "Quarterly report" }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "attrs": { "textAlign": "left" },
+        "content": [
+          { "type": "text", "text": "Bold", "marks": [{ "type": "bold" }] },
+          { "type": "text", "text": " " },
+          { "type": "text", "text": "italic", "marks": [{ "type": "italic" }] },
+          { "type": "text", "text": " " },
+          { "type": "text", "text": "underline", "marks": [{ "type": "underline" }] },
+          { "type": "text", "text": " " },
+          { "type": "text", "text": "strike", "marks": [{ "type": "strike" }] },
+          { "type": "text", "text": " " },
+          { "type": "text", "text": "code", "marks": [{ "type": "code" }] },
+          { "type": "text", "text": " " },
+          {
+            "type": "text",
+            "text": "highlighted",
+            "marks": [{ "type": "highlight", "attrs": { "color": "#fff3a3" } }]
+          },
+          { "type": "text", "text": " " },
+          {
+            "type": "text",
+            "text": "colored",
+            "marks": [{ "type": "textStyle", "attrs": { "color": "#c0392b" } }]
+          },
+          { "type": "text", "text": " " },
+          {
+            "type": "text",
+            "text": "link",
+            "marks": [{ "type": "link", "attrs": { "href": "https://example.com/docs" } }]
+          },
+          { "type": "text", "text": " and a hard break:" },
+          { "type": "hardBreak" },
+          { "type": "text", "text": "after the break" }
+        ]
+      },
+      {
+        "type": "heading",
+        "attrs": { "level": 2 },
+        "content": [
+          { "type": "text", "text": "Lists" }
+        ]
+      },
+      {
+        "type": "bulletList",
+        "content": [
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [{ "type": "text", "text": "First bullet" }]
+              }
+            ]
+          },
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [{ "type": "text", "text": "Second bullet" }]
+              },
+              {
+                "type": "orderedList",
+                "attrs": { "start": 1 },
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [{ "type": "text", "text": "Nested one" }]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [{ "type": "text", "text": "Nested two" }]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "orderedList",
+        "attrs": { "start": 3 },
+        "content": [
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [{ "type": "text", "text": "Third step" }]
+              }
+            ]
+          },
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [{ "type": "text", "text": "Fourth step" }]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "taskList",
+        "content": [
+          {
+            "type": "taskItem",
+            "attrs": { "checked": true },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [{ "type": "text", "text": "Done" }]
+              }
+            ]
+          },
+          {
+            "type": "taskItem",
+            "attrs": { "checked": false },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [{ "type": "text", "text": "Pending" }]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "attrs": { "level": 3 },
+        "content": [
+          { "type": "text", "text": "Blocks" }
+        ]
+      },
+      {
+        "type": "blockquote",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [{ "type": "text", "text": "Quoted first paragraph." }]
+          },
+          {
+            "type": "paragraph",
+            "content": [{ "type": "text", "text": "Quoted second paragraph." }]
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "attrs": { "language": "go" },
+        "content": [
+          { "type": "text", "text": "fmt.Println(\"hello\")\n" }
+        ]
+      },
+      { "type": "horizontalRule" },
+      { "type": "pageBreak" },
+      {
+        "type": "image",
+        "attrs": {
+          "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAG0lEQVR4nAAOAPH/BC+B9wAAAAIAAAAAAAADABNgAa5BR9ztAAAAAElFTkSuQmCC",
+          "alt": "Blue square",
+          "title": "Blue square",
+          "width": 120
+        }
+      },
+      {
+        "type": "table",
+        "content": [
+          {
+            "type": "tableRow",
+            "content": [
+              {
+                "type": "tableHeader",
+                "attrs": { "alignment": "left" },
+                "content": [
+                  { "type": "paragraph", "content": [{ "type": "text", "text": "Metric" }] }
+                ]
+              },
+              {
+                "type": "tableHeader",
+                "attrs": { "alignment": "right" },
+                "content": [
+                  { "type": "paragraph", "content": [{ "type": "text", "text": "Value" }] }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "tableRow",
+            "content": [
+              {
+                "type": "tableCell",
+                "attrs": { "rowspan": 2 },
+                "content": [
+                  { "type": "paragraph", "content": [{ "type": "text", "text": "Revenue" }] }
+                ]
+              },
+              {
+                "type": "tableCell",
+                "content": [
+                  { "type": "paragraph", "content": [{ "type": "text", "text": "12" }] }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "tableRow",
+            "content": [
+              {
+                "type": "tableCell",
+                "content": [
+                  { "type": "paragraph", "content": [{ "type": "text", "text": "18" }] }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "tableRow",
+            "content": [
+              {
+                "type": "tableCell",
+                "attrs": { "colspan": 2, "alignment": "center" },
+                "content": [
+                  { "type": "paragraph", "content": [{ "type": "text", "text": "Total" }] }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -11,6 +11,7 @@ require (
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/h2non/bimg v1.1.9
 	github.com/jung-kurt/gofpdf v1.16.2
+	github.com/mmonterroca/docxgo/v2 v2.16.0
 	github.com/pdfcpu/pdfcpu v0.16.4
 	github.com/wailsapp/wails/v3 v3.1.0
 	github.com/yuin/goldmark v1.8.7

@@ -1,0 +1,170 @@
+<section class="panel setup-panel" aria-label="Page setup">
+  <div class="panel-head">
+    <div class="setup-head">
+      <h2 class="panel-title">Page setup</h2>
+      <p class="panel-sub">The paper follows these settings live.</p>
+    </div>
+    <lucide-icon class="setup-icon" [img]="icon" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+  </div>
+
+  <div class="setup-body">
+    <div class="field">
+      <label class="label" for="doc-title">Document title</label>
+      <input
+        id="doc-title"
+        class="input"
+        data-testid="setting-title"
+        type="text"
+        autocomplete="off"
+        placeholder="Untitled document"
+        [value]="settings().title"
+        (input)="onText('title', $event)"
+      />
+    </div>
+
+    <div class="setup-grid">
+      <div class="field">
+        <label class="label" for="doc-page-size">Page size</label>
+        <select
+          id="doc-page-size"
+          class="select"
+          data-testid="setting-page-size"
+          [value]="settings().pageSize"
+          (change)="onPageSize($event)"
+        >
+          @for (size of pageSizes; track size) {
+            <option [value]="size">{{ pageLabel(size) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <span class="label" id="doc-orientation-label">Orientation</span>
+        <div class="segmented" role="group" aria-labelledby="doc-orientation-label">
+          @for (orientation of orientations; track orientation) {
+            <button
+              type="button"
+              class="seg-btn"
+              [attr.data-orientation]="orientation"
+              [class.is-active]="settings().orientation === orientation"
+              [attr.aria-pressed]="settings().orientation === orientation"
+              (click)="onOrientation(orientation)"
+            >
+              {{ orientation === 'portrait' ? 'Portrait' : 'Landscape' }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Margins <span class="label-unit">mm</span></span>
+      <div class="margins-grid">
+        @for (margin of marginFields; track margin.side) {
+          <label class="margin-field">
+            <span class="margin-label">{{ margin.label }}</span>
+            <input
+              class="input margin-input"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              max="100"
+              step="1"
+              [attr.data-margin]="margin.side"
+              [value]="settings().marginsMm[margin.side]"
+              (change)="onMargin(margin.side, $event)"
+            />
+          </label>
+        }
+      </div>
+    </div>
+
+    <div class="setup-grid">
+      <div class="field">
+        <label class="label" for="doc-font">Typeface</label>
+        <select
+          id="doc-font"
+          class="select"
+          data-testid="setting-font"
+          [value]="settings().fontFamily"
+          (change)="onFontFamily($event)"
+        >
+          @for (family of fontFamilies; track family) {
+            <option [value]="family">{{ fontLabel(family) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="label" for="doc-font-size">Size <span class="label-unit">pt</span></label>
+        <input
+          id="doc-font-size"
+          class="input"
+          data-testid="setting-font-size"
+          type="number"
+          inputmode="decimal"
+          min="6"
+          max="72"
+          step="0.5"
+          [value]="settings().fontSizePt"
+          (change)="onFontSize($event)"
+        />
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="doc-line-height">Line height</label>
+      <div class="range-row">
+        <input
+          id="doc-line-height"
+          class="range"
+          data-testid="setting-line-height"
+          type="range"
+          min="0.8"
+          max="3"
+          step="0.05"
+          [value]="settings().lineHeight"
+          (input)="onLineHeight($event)"
+        />
+        <output class="range-value">{{ settings().lineHeight.toFixed(2) }}</output>
+      </div>
+    </div>
+
+    <div class="setup-sep" aria-hidden="true"></div>
+
+    <div class="field">
+      <label class="label" for="doc-header">Header</label>
+      <input
+        id="doc-header"
+        class="input"
+        data-testid="setting-header"
+        type="text"
+        autocomplete="off"
+        placeholder="Annual report · &#123;title&#125;"
+        [value]="settings().headerText"
+        (input)="onText('headerText', $event)"
+      />
+    </div>
+
+    <div class="field">
+      <label class="label" for="doc-footer">Footer</label>
+      <input
+        id="doc-footer"
+        class="input"
+        data-testid="setting-footer"
+        type="text"
+        autocomplete="off"
+        placeholder="Page &#123;page&#125; of &#123;pages&#125;"
+        [value]="settings().footerText"
+        (input)="onText('footerText', $event)"
+      />
+      <p class="hint">
+        Placeholders:
+        <code>&#123;page&#125;</code>
+        <code>&#123;pages&#125;</code>
+        <code>&#123;title&#125;</code>
+        <code>&#123;date&#125;</code>
+      </p>
+    </div>
+  </div>
+</section>

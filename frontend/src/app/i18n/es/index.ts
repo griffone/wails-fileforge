@@ -10,6 +10,7 @@ import { contextMenuEs } from './context-menu';
 import { destinationPresetsEs } from './destination-presets';
 import { docDocxToPdfEs } from './doc-docx-to-pdf';
 import { docMdToPdfEs } from './doc-md-to-pdf';
+import { documentEditorEs } from './document-editor';
 import { duplicatesEs } from './duplicates';
 import { fileDropEs } from './file-drop';
 import { fileQueueEs } from './file-queue';
@@ -65,6 +66,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...duplicatesEs,
   ...docDocxToPdfEs,
   ...docMdToPdfEs,
+  ...documentEditorEs,
   ...shellEs,
   ...shortcutsEs,
   ...settingsEs,

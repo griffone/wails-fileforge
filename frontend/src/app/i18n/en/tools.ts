@@ -105,6 +105,11 @@ export const toolsEn = {
   'tools.tool.doc.docx_to_pdf.description':
     'Convert DOCX documents to PDF in single or batch mode.',
 
+  'tools.docs.editor.name': 'Document Editor',
+  'tools.docs.editor.navName': 'Editor',
+  'tools.docs.editor.description':
+    'Write and format a document, save it as a file and export it to Markdown, DOCX or PDF.',
+
   'tools.tool.video.convert.name': 'Video Convert',
   'tools.tool.video.convert.navName': 'Convert',
   'tools.tool.video.convert.description':
