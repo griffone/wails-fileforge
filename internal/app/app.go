@@ -43,6 +43,7 @@ type Services struct {
 	Update     *UpdateService
 	Windows    *WindowService
 	Media      *MediaService
+	Insights   *InsightsService
 }
 
 // App is the composition root. It owns the underlying domain services, the
@@ -123,6 +124,7 @@ func New(notifier *Notifier) *Services {
 		Update:     newUpdateService(runtime),
 		Windows:    NewWindowService(toolingService),
 		Media:      NewMediaService(),
+		Insights:   NewInsightsService(metricsStore, reg),
 	}
 }
 
