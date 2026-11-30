@@ -1371,6 +1371,37 @@ export class Wails {
         message: this.formatMessage('Open document failed', error),
         path: '',
         content: '',
+        warnings: [],
+      };
+    }
+  }
+
+  async importMarkdownDocument(): Promise<DocumentOpenResponse> {
+    try {
+      return await this.ipc.importMarkdownDocument();
+    } catch (error) {
+      return {
+        success: false,
+        canceled: false,
+        message: this.formatMessage('Import Markdown failed', error),
+        path: '',
+        content: '',
+        warnings: [],
+      };
+    }
+  }
+
+  async importDOCXDocument(): Promise<DocumentOpenResponse> {
+    try {
+      return await this.ipc.importDOCXDocument();
+    } catch (error) {
+      return {
+        success: false,
+        canceled: false,
+        message: this.formatMessage('Import DOCX failed', error),
+        path: '',
+        content: '',
+        warnings: [],
       };
     }
   }

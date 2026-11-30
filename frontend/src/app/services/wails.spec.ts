@@ -270,6 +270,23 @@ describe('Wails', () => {
       message: 'ok',
       path: '/tmp/doc.ffdoc',
       content: '{}',
+      warnings: [],
+    });
+    const importMarkdown = spyOn(ipc, 'importMarkdownDocument').and.resolveTo({
+      success: true,
+      canceled: false,
+      message: 'ok',
+      path: '/tmp/notes.md',
+      content: '{}',
+      warnings: ['Remote image dropped.'],
+    });
+    const importDOCX = spyOn(ipc, 'importDOCXDocument').and.resolveTo({
+      success: true,
+      canceled: false,
+      message: 'ok',
+      path: '/tmp/doc.docx',
+      content: '{}',
+      warnings: [],
     });
     const save = spyOn(ipc, 'saveDocument').and.resolveTo({
       success: true,
@@ -297,6 +314,10 @@ describe('Wails', () => {
     });
 
     expect((await service.openDocument()).path).toBe('/tmp/doc.ffdoc');
+    expect((await service.importMarkdownDocument()).warnings).toEqual([
+      'Remote image dropped.',
+    ]);
+    expect((await service.importDOCXDocument()).path).toBe('/tmp/doc.docx');
     expect(
       (
         await service.saveDocument({
@@ -318,6 +339,8 @@ describe('Wails', () => {
     expect((await service.pickDocumentImage()).width).toBe(2);
 
     open.and.rejectWith(new Error('ipc down'));
+    importMarkdown.and.rejectWith(new Error('ipc down'));
+    importDOCX.and.rejectWith(new Error('ipc down'));
     save.and.rejectWith(new Error('ipc down'));
     exportDocument.and.rejectWith(new Error('ipc down'));
     pick.and.rejectWith(new Error('ipc down'));
@@ -326,6 +349,16 @@ describe('Wails', () => {
     expect(failedOpen.success).toBeFalse();
     expect(failedOpen.content).toBe('');
     expect(failedOpen.message).toContain('ipc down');
+
+    const failedImportMarkdown = await service.importMarkdownDocument();
+    expect(failedImportMarkdown.success).toBeFalse();
+    expect(failedImportMarkdown.warnings).toEqual([]);
+    expect(failedImportMarkdown.message).toContain('ipc down');
+
+    const failedImportDOCX = await service.importDOCXDocument();
+    expect(failedImportDOCX.success).toBeFalse();
+    expect(failedImportDOCX.content).toBe('');
+    expect(failedImportDOCX.message).toContain('ipc down');
 
     const failedSave = await service.saveDocument({ content: '{}', path: '' });
     expect(failedSave.success).toBeFalse();

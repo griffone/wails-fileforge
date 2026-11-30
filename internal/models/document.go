@@ -2,13 +2,15 @@ package models
 
 // DocumentOpenResponse carries the normalized JSON of a document the user picked
 // in the native open dialog. Canceled is true when they dismissed the dialog.
-// Content is the JSON to hand to the editor, never the raw file bytes.
+// Content is the JSON to hand to the editor, never the raw file bytes. Warnings
+// lists what an import could not represent; it is empty for a .ffdoc open.
 type DocumentOpenResponse struct {
-	Success  bool   `json:"success"`
-	Canceled bool   `json:"canceled"`
-	Message  string `json:"message"`
-	Path     string `json:"path"`
-	Content  string `json:"content"`
+	Success  bool     `json:"success"`
+	Canceled bool     `json:"canceled"`
+	Message  string   `json:"message"`
+	Path     string   `json:"path"`
+	Content  string   `json:"content"`
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 // DocumentSaveRequest is one document body and its destination. An empty Path

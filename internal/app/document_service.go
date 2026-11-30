@@ -139,6 +139,108 @@ func (s *DocumentService) OpenDocument() models.DocumentOpenResponse {
 	}
 }
 
+// ImportMarkdown asks for a Markdown file, converts it to the canonical model
+// and returns the normalized JSON. Relative image paths resolve against the
+// file's own directory. Warnings describe everything the conversion could not
+// represent; they never fail the import.
+func (s *DocumentService) ImportMarkdown() models.DocumentOpenResponse {
+	return s.importDocument(
+		"Import a Markdown document",
+		[]application.FileFilter{
+			{DisplayName: "Markdown documents (*.md, *.markdown)", Pattern: "*.md;*.markdown"},
+		},
+		func(data []byte, baseDir string) (*document.Document, []string, error) {
+			return document.ImportMarkdown(data, document.ImportOptions{BaseDir: baseDir})
+		},
+		"This file is not a valid Markdown document.",
+	)
+}
+
+// ImportDOCX asks for a Word package, converts it to the canonical model and
+// returns the normalized JSON. Warnings describe everything the conversion
+// could not represent; they never fail the import.
+func (s *DocumentService) ImportDOCX() models.DocumentOpenResponse {
+	return s.importDocument(
+		"Import a DOCX document",
+		[]application.FileFilter{
+			{DisplayName: "Word documents (*.docx)", Pattern: "*.docx"},
+		},
+		func(data []byte, _ string) (*document.Document, []string, error) {
+			return document.ImportDOCX(data)
+		},
+		"This file is not a valid DOCX document.",
+	)
+}
+
+// importDocument is the shared body of the two import dialogs: pick a file,
+// read it with the same cap as an editor document, convert it and return the
+// normalized JSON. A cancelled dialog is a neutral response, not an error.
+func (s *DocumentService) importDocument(
+	title string,
+	filters []application.FileFilter,
+	importer func(data []byte, baseDir string) (*document.Document, []string, error),
+	invalidMessage string,
+) models.DocumentOpenResponse {
+	path, dialogErr := s.openFile(title, filters)
+	if dialogErr != nil {
+		log.Printf("app.document.import.dialog.failed err=%v", dialogErr)
+		return models.DocumentOpenResponse{Message: "The import dialog could not be shown."}
+	}
+
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return models.DocumentOpenResponse{Canceled: true, Message: "Import canceled.", Warnings: []string{}}
+	}
+
+	info, statErr := os.Stat(path)
+	if statErr != nil || info.IsDir() {
+		log.Printf("app.document.import.stat.failed path=%q err=%v", path, statErr)
+		return models.DocumentOpenResponse{Message: "The document is no longer available.", Warnings: []string{}}
+	}
+	if info.Size() > documentReadLimitBytes {
+		return models.DocumentOpenResponse{
+			Message:  fmt.Sprintf("This document is %s; the limit is %s.", megabytes(info.Size()), megabytes(documentReadLimitBytes)),
+			Warnings: []string{},
+		}
+	}
+
+	data, readErr := readDocumentFile(path, documentReadLimitBytes)
+	if readErr != nil {
+		log.Printf("app.document.import.read.failed path=%q err=%v", path, readErr)
+		return models.DocumentOpenResponse{Message: "The document could not be read.", Warnings: []string{}}
+	}
+
+	doc, warnings, importErr := importer(data, filepath.Dir(path))
+	if importErr != nil {
+		log.Printf("app.document.import.convert.failed path=%q err=%v", path, importErr)
+		return models.DocumentOpenResponse{Message: invalidMessage, Warnings: []string{}}
+	}
+	if warnings == nil {
+		warnings = []string{}
+	}
+
+	normalized, marshalErr := json.Marshal(doc)
+	if marshalErr != nil {
+		log.Printf("app.document.import.marshal.failed path=%q err=%v", path, marshalErr)
+		return models.DocumentOpenResponse{Message: "The document could not be imported.", Warnings: []string{}}
+	}
+
+	message := "Document imported."
+	if len(warnings) == 1 {
+		message = "Document imported with 1 warning."
+	} else if len(warnings) > 1 {
+		message = fmt.Sprintf("Document imported with %d warnings.", len(warnings))
+	}
+
+	return models.DocumentOpenResponse{
+		Success:  true,
+		Message:  message,
+		Path:     absoluteDocumentPath(path),
+		Content:  string(normalized),
+		Warnings: warnings,
+	}
+}
+
 // SaveDocument validates the document and writes it atomically. An empty Path
 // opens the save dialog with the document title as the default name.
 func (s *DocumentService) SaveDocument(req models.DocumentSaveRequest) models.DocumentSaveResponse {
