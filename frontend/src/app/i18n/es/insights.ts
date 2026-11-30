@@ -1,0 +1,132 @@
+export const insightsEs = {
+  'insights.eyebrow': 'Estadísticas',
+  'insights.title': 'Tu área de trabajo en cifras',
+  'insights.subtitle':
+    'Un registro privado de lo que produjo esta área de trabajo: archivos, bytes, velocidad y dónde se fue el tiempo.',
+  'insights.local': 'Solo local',
+  'insights.localDetail': 'Se registra en este equipo. Nada se sube a internet.',
+  'insights.refresh': 'Actualizar',
+  'insights.refreshAria': 'Actualizar estadísticas',
+
+  'insights.range.label': 'Rango',
+  'insights.range.7d': '7 días',
+  'insights.range.30d': '30 días',
+  'insights.range.90d': '90 días',
+  'insights.range.12m': '12 meses',
+  'insights.range.all': 'Todo el historial',
+  'insights.range.coverage': '{days} días de historial',
+  'insights.range.allCoverage': 'Todo el historial registrado',
+
+  'insights.state.loading': 'Cargando estadísticas…',
+  'insights.state.errorTitle': 'No se pudieron cargar las estadísticas',
+  'insights.state.retry': 'Intentar de nuevo',
+  'insights.state.emptyTitle': 'Todavía no hay actividad para mostrar',
+  'insights.state.emptyBody':
+    'Ejecuta cualquier herramienta y aquí aparecerán sus archivos, bytes y tiempos. Las estadísticas permanecen en este equipo.',
+  'insights.state.emptyCta': 'Explorar herramientas',
+  'insights.state.disabledTitle': 'Las estadísticas están desactivadas',
+  'insights.state.disabledBody':
+    'Estadísticas registra conteos, tamaños y tiempos de forma local para que esta página muestre tu trabajo. Nada sale del equipo.',
+  'insights.state.enable': 'Activar estadísticas',
+  'insights.state.enabling': 'Activando…',
+  'insights.state.settingsLink': 'Abrir los controles completos en Configuración',
+  'insights.state.enableError': 'No se pudieron activar las estadísticas.',
+
+  'insights.noData': 'Sin datos',
+  'insights.delta.none': 'Sin datos del período anterior',
+  'insights.delta.up': '{metric} subió {value} frente al período anterior',
+  'insights.delta.down': '{metric} bajó {value} frente al período anterior',
+  'insights.delta.flat': '{metric} no cambió frente al período anterior',
+  'insights.metric.files': 'Los archivos producidos',
+  'insights.metric.written': 'Los datos escritos',
+  'insights.metric.output': 'Los bytes de salida',
+  'insights.metric.net': 'El espacio neto',
+  'insights.metric.success': 'La tasa de éxito',
+  'insights.metric.activeDays': 'Los días activos',
+  'insights.metric.jobs': 'Los trabajos',
+
+  'insights.kpi.files': 'Archivos producidos',
+  'insights.kpi.written': 'Datos escritos',
+  'insights.kpi.read': '{size} leídos',
+  'insights.kpi.net': 'Espacio neto',
+  'insights.kpi.saved': '{size} recuperados',
+  'insights.kpi.added': '{size} añadidos',
+  'insights.kpi.success': 'Tasa de éxito',
+  'insights.kpi.attempts': '{count} intentos',
+  'insights.kpi.activeDays': 'Días activos',
+  'insights.kpi.streak': 'Racha de {count} días',
+  'insights.kpi.noStreak': 'Sin racha todavía',
+
+  'insights.activity.title': 'Actividad',
+  'insights.activity.subtitle':
+    'Producción diaria del rango seleccionado, con una vista más amplia de las últimas semanas.',
+  'insights.heatmap.title': 'Últimas 26 semanas',
+  'insights.heatmap.note':
+    'Siempre muestra las últimas 26 semanas, sin depender del rango seleccionado.',
+  'insights.heatmap.aria':
+    'Mapa de actividad de las últimas 26 semanas: {files} archivos en {active} días activos.',
+  'insights.heatmap.less': 'Menos',
+  'insights.heatmap.more': 'Más',
+  'insights.heatmap.tooltip': '{date}: {files} archivos, {size}',
+  'insights.sparkline.title': 'Archivos por día',
+  'insights.sparkline.note':
+    'Archivos correctos por día para el rango seleccionado.',
+  'insights.sparkline.aria':
+    'Archivos por día desde {from} hasta {to}: {files} archivos en {days} días.',
+
+  'insights.table.show': 'Mostrar la tabla de datos',
+  'insights.table.date': 'Fecha',
+  'insights.table.files': 'Archivos',
+  'insights.table.bytes': 'Datos',
+
+  'insights.tools.title': 'Herramientas',
+  'insights.tools.subtitle':
+    'Trabajo por herramienta en el rango seleccionado. Selecciona una fila para abrir la herramienta.',
+  'insights.tools.tool': 'Herramienta',
+  'insights.tools.jobs': 'Trabajos',
+  'insights.tools.items': 'Elementos',
+  'insights.tools.success': 'Éxito',
+  'insights.tools.p50': 'p50',
+  'insights.tools.p95': 'p95',
+  'insights.tools.throughput': 'MB/s',
+  'insights.tools.io': 'Leídos → escritos',
+  'insights.tools.net': 'Neto',
+  'insights.tools.timeSaved': 'Tiempo ahorrado',
+  'insights.tools.noBaseline': 'Sin estimación',
+  'insights.tools.noBaselineHint':
+    'Esta herramienta no tiene una referencia manual documentada, así que su tiempo ahorrado no se estima.',
+  'insights.tools.empty': 'Ninguna herramienta se ejecutó en este rango.',
+  'insights.tools.sortBy': 'Ordenar por {column}',
+  'insights.tools.totalSaved':
+    'Aproximadamente {duration} ahorrados con referencias documentadas.',
+  'insights.tools.withoutBaseline':
+    '{count} elementos sin referencia no se contabilizan.',
+
+  'insights.reliability.title': 'Confiabilidad',
+  'insights.reliability.subtitle': 'Elementos fallidos agrupados por causa.',
+  'insights.reliability.familyHelp':
+    'Una familia agrupa códigos de error en causas de validación, entorno, ejecución o cancelación.',
+  'insights.reliability.family': 'Familia',
+  'insights.reliability.count': 'Elementos fallidos',
+  'insights.reliability.codes': 'Códigos principales',
+  'insights.reliability.code': 'Código',
+  'insights.reliability.empty': 'No hubo fallos en este rango.',
+  'insights.family.validation': 'Validación',
+  'insights.family.runtime': 'Entorno',
+  'insights.family.execution': 'Ejecución',
+  'insights.family.cancelled': 'Cancelación',
+  'insights.family.unknown': 'Sin clasificar',
+
+  'insights.formats.title': 'Formatos',
+  'insights.formats.subtitle': 'Los diez pares de entrada → salida más frecuentes.',
+  'insights.formats.pair': 'Conversión',
+  'insights.formats.count': 'Archivos',
+  'insights.formats.empty': 'No hubo conversiones en este rango.',
+
+  'insights.space.title': 'Espacio',
+  'insights.space.subtitle': 'Cómo cambió el almacenamiento en el rango seleccionado.',
+  'insights.space.reclaimed': 'Recuperado',
+  'insights.space.added': 'Añadido',
+  'insights.space.contributed': 'Principales contribuyentes',
+  'insights.space.empty': 'Sin cambios de tamaño en este rango.',
+} as const;

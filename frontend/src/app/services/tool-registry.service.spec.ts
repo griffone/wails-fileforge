@@ -22,8 +22,8 @@ describe('ToolRegistryService', () => {
     expect(service.tools.length).toBe(30);
   });
 
-  it('exposes thirty-four navigation entries', () => {
-    expect(service.navigation.length).toBe(35);
+  it('exposes thirty-six navigation entries', () => {
+    expect(service.navigation.length).toBe(36);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -75,6 +75,7 @@ describe('ToolRegistryService', () => {
     const system = service.findByRoute('/tool-catalog');
     const automations = service.findByRoute('/automations');
     const duplicates = service.findByRoute('/duplicates');
+    const insights = service.findByRoute('/insights');
     const settings = service.findByRoute('/settings');
     const tool = service.findByRoute('/video-trim');
     const ocr = service.findByRoute('/pdf-ocr');
@@ -84,6 +85,7 @@ describe('ToolRegistryService', () => {
     expect(system && service.isTool(system)).toBeFalse();
     expect(automations && service.isTool(automations)).toBeFalse();
     expect(duplicates && service.isTool(duplicates)).toBeFalse();
+    expect(insights && service.isTool(insights)).toBeFalse();
     expect(settings && service.isTool(settings)).toBeFalse();
     expect(tool && service.isTool(tool)).toBeTrue();
     expect(ocr && service.isTool(ocr)).toBeTrue();
@@ -94,11 +96,12 @@ describe('ToolRegistryService', () => {
     const toolGroups = service.navGroups.filter((group) => group.id !== 'recipes');
     const grouped = toolGroups.reduce((total, group) => total + group.items.length, 0);
 
-    expect(service.navGroups.length).toBe(8);
+    expect(service.navGroups.length).toBe(9);
     expect(grouped).toBe(service.navigation.length);
     expect(service.navGroups.map((group) => group.label)).toEqual([
       'Workspace',
       'Recipes',
+      'Insights',
       'Image',
       'PDF',
       'Documents',
@@ -106,6 +109,9 @@ describe('ToolRegistryService', () => {
       'Audio',
       'System',
     ]);
+    expect(
+      service.navGroups.find((group) => group.id === 'insights')?.items.length,
+    ).toBe(1);
     expect(
       service.navGroups.find((group) => group.id === 'recipes')?.items.length,
     ).toBe(6);
@@ -212,7 +218,7 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(35);
+    expect(service.navigation.length).toBe(36);
     expect(service.tools.length).toBe(30);
   });
 

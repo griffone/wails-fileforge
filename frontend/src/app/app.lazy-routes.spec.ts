@@ -46,6 +46,7 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
     expectText: false,
   },
   { path: '/duplicates', tag: 'app-duplicates', selector: '.page-readonly' },
+  { path: '/insights', tag: 'app-insights', selector: 'h1.page-title' },
   { path: '/settings', tag: 'app-settings', selector: '#settings-output-title' },
   {
     path: '/automations',

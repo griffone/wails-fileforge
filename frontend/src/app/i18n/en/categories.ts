@@ -1,5 +1,6 @@
 export const categoriesEn = {
   'categories.workspace': 'Workspace',
+  'categories.insights': 'Insights',
   'categories.image': 'Image',
   'categories.pdf': 'PDF',
   'categories.docs': 'Documents',

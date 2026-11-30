@@ -3,6 +3,7 @@ import {
   Anvil,
   ArrowUpDown,
   Captions,
+  ChartNoAxesColumn,
   Combine,
   Crop,
   Download,
@@ -34,6 +35,7 @@ import {
 
 export type ToolCategory =
   | 'workspace'
+  | 'insights'
   | 'image'
   | 'pdf'
   | 'docs'
@@ -77,6 +79,7 @@ export interface NavGroup {
 
 export const TOOL_CATEGORIES: readonly ToolCategoryDefinition[] = [
   { id: 'workspace', label: 'Workspace' },
+  { id: 'insights', label: 'Insights' },
   { id: 'image', label: 'Image' },
   { id: 'pdf', label: 'PDF' },
   { id: 'docs', label: 'Documents' },
@@ -95,6 +98,33 @@ export const HOME_TOOL: ToolDefinition = {
   icon: House,
   formats: [],
   keywords: ['home', 'start', 'overview', 'search', 'recent', 'workbench'],
+};
+
+/**
+ * Local analytics dashboard. It aggregates the metrics the app already records
+ * on this machine; it is not a conversion tool and never appears as a Home card.
+ */
+export const INSIGHTS_TOOL: ToolDefinition = {
+  id: 'system.insights',
+  name: 'Insights',
+  navName: 'Insights',
+  description:
+    'See what you produced, the space you saved and how every tool performed, all on this device.',
+  route: '/insights',
+  category: 'insights',
+  icon: ChartNoAxesColumn,
+  formats: [],
+  keywords: [
+    'insights',
+    'statistics',
+    'stats',
+    'dashboard',
+    'activity',
+    'metrics',
+    'reports',
+    'space saved',
+    'time saved',
+  ],
 };
 
 export const SYSTEM_TOOL: ToolDefinition = {
@@ -632,9 +662,10 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, every tool, then System Status, Automations, Duplicates and Settings: the full 33-entry navigation model. */
+/** Home, Insights, every tool, then System Status, Automations, Duplicates and Settings: the full 36-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
+  INSIGHTS_TOOL,
   ...TOOLS,
   SYSTEM_TOOL,
   AUTOMATION_TOOL,

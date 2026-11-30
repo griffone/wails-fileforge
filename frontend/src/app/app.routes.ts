@@ -38,6 +38,11 @@ export const routes: Routes = [
       import('./components/duplicates/duplicates').then((m) => m.Duplicates),
   },
   {
+    path: 'insights',
+    loadComponent: () =>
+      import('./components/insights/insights').then((m) => m.Insights),
+  },
+  {
     path: 'image-crop',
     loadComponent: () =>
       import('./components/image-crop/image-crop').then((m) => m.ImageCrop),

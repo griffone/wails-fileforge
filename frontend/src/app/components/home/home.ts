@@ -213,9 +213,12 @@ export class Home implements OnInit {
     this.onboardingDismissed = this.onboardingDismissedState.asReadonly();
   }
 
-  /** The four tool-bearing categories; Home and System stay out of the bench. */
+  /** The four tool-bearing categories; Home, Insights and System stay out of the bench. */
   readonly filterCategories = this.registry.categories.filter(
-    (category) => category.id !== 'workspace' && category.id !== 'system',
+    (category) =>
+      category.id !== 'workspace' &&
+      category.id !== 'insights' &&
+      category.id !== 'system',
   );
 
   readonly filteredTools = computed(() => {
@@ -250,6 +253,7 @@ export class Home implements OnInit {
   readonly categoryCounts = computed<Record<ToolCategory, number>>(() => {
     const counts: Record<ToolCategory, number> = {
       workspace: 0,
+      insights: 0,
       image: 0,
       pdf: 0,
       docs: 0,

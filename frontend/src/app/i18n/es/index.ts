@@ -23,6 +23,7 @@ import { imageConverterEs } from './image-converter';
 import { imageCropEs } from './image-crop';
 import { imageOcrEs } from './image-ocr';
 import { imageWatermarkEs } from './image-watermark';
+import { insightsEs } from './insights';
 import { jobCardEs } from './job-card';
 import { outputPlanEs } from './output-plan-card';
 import { paletteEs } from './palette';
@@ -71,6 +72,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...toolsEs,
   ...paletteEs,
   ...homeEs,
+  ...insightsEs,
   ...imageConverterEs,
   ...imageCropEs,
   ...imageAnnotateEs,

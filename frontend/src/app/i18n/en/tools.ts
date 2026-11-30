@@ -165,6 +165,11 @@ export const toolsEn = {
   'tools.system.status.description':
     'Inspect registered tools, runtime dependencies and backend health.',
 
+  'tools.system.insights.name': 'Insights',
+  'tools.system.insights.navName': 'Insights',
+  'tools.system.insights.description':
+    'See what you produced, the space you saved and how every tool performed, all on this device.',
+
   'tools.system.automations.name': 'Automations',
   'tools.system.automations.navName': 'Automations',
   'tools.system.automations.description':

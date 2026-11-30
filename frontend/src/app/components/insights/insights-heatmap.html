@@ -1,0 +1,58 @@
+<figure class="heatmap-figure">
+  <svg
+    class="heatmap"
+    [attr.viewBox]="viewBox"
+    role="img"
+    [attr.aria-label]="summary()"
+    focusable="false"
+  >
+    @for (month of months(); track month.x) {
+      <text class="heatmap-month" [attr.x]="month.x" y="12">{{ month.label }}</text>
+    }
+
+    @for (cell of cells(); track cell.date) {
+      <rect
+        [attr.class]="'heat-cell heat-' + cell.level"
+        [attr.x]="cell.x"
+        [attr.y]="cell.y"
+        width="13"
+        height="13"
+        rx="3"
+      >
+        <title>{{ cell.tooltip }}</title>
+      </rect>
+    }
+  </svg>
+
+  <div class="heatmap-legend" aria-hidden="true">
+    <span>{{ t('insights.heatmap.less') }}</span>
+    @for (level of legendLevels; track level) {
+      <span [attr.class]="'heat-swatch heat-' + level"></span>
+    }
+    <span>{{ t('insights.heatmap.more') }}</span>
+  </div>
+
+  <details class="insights-data-details">
+    <summary>{{ t('insights.table.show') }}</summary>
+    <div class="insights-data-table-wrap">
+      <table class="insights-data-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('insights.table.date') }}</th>
+            <th scope="col">{{ t('insights.table.files') }}</th>
+            <th scope="col">{{ t('insights.table.bytes') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of tableRows(); track row.date) {
+            <tr>
+              <td class="mono">{{ formatDate(row.date) }}</td>
+              <td class="mono">{{ row.files }}</td>
+              <td class="mono">{{ formatBytes(row.bytes) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>

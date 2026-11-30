@@ -1,0 +1,141 @@
+<div class="insights-breakdown">
+  <div class="insights-split">
+    <section
+      class="panel insights-panel insights-reliability"
+      aria-labelledby="insights-reliability-title"
+    >
+      <div class="panel-head">
+        <div class="insights-panel-heading">
+          <h2 id="insights-reliability-title" class="panel-title">{{ i18n.t('insights.reliability.title') }}</h2>
+          <p class="panel-sub">{{ i18n.t('insights.reliability.subtitle') }}</p>
+        </div>
+      </div>
+
+      <div class="insights-body">
+        <p class="insights-help">{{ i18n.t('insights.reliability.familyHelp') }}</p>
+
+        @if (reliability().length === 0) {
+          <p class="insights-empty-line">{{ i18n.t('insights.reliability.empty') }}</p>
+        } @else {
+          <ul class="insights-bar-list">
+            @for (row of reliability(); track row.family) {
+              <li class="insights-bar-row" [attr.data-tone]="familyTone(row.family)">
+                <span class="insights-bar-label">{{ familyLabel(row.family) }}</span>
+                <span class="insights-bar-track">
+                  <span
+                    class="insights-bar-fill"
+                    [style.width.%]="barWidth(row.count, maxReliability())"
+                  ></span>
+                </span>
+                <span class="insights-bar-count mono">{{ row.count }}</span>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (codes().length > 0) {
+          <div class="insights-codes">
+            <h3 class="insights-subhead">{{ i18n.t('insights.reliability.codes') }}</h3>
+            <ul class="insights-code-list">
+              @for (code of codes(); track code.code) {
+                <li class="insights-code-row">
+                  <span class="mono insights-code-name">{{ code.code }}</span>
+                  <span class="badge badge-neutral">{{ familyLabel(code.family) }}</span>
+                  <span class="mono insights-code-count">{{ code.count }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section
+      class="panel insights-panel insights-formats"
+      aria-labelledby="insights-formats-title"
+    >
+      <div class="panel-head">
+        <div class="insights-panel-heading">
+          <h2 id="insights-formats-title" class="panel-title">{{ i18n.t('insights.formats.title') }}</h2>
+          <p class="panel-sub">{{ i18n.t('insights.formats.subtitle') }}</p>
+        </div>
+      </div>
+
+      <div class="insights-body">
+        @if (formats().length === 0) {
+          <p class="insights-empty-line">{{ i18n.t('insights.formats.empty') }}</p>
+        } @else {
+          <ul class="insights-bar-list insights-format-list">
+            @for (row of formats(); track row.pair) {
+              <li class="insights-bar-row insights-format-row">
+                <span class="insights-bar-label insights-pair">
+                  @if (pairParts(row.pair); as parts) {
+                    <span class="chip insights-pair-chip">{{ parts.from }}</span>
+                    <span class="insights-pair-arrow" aria-hidden="true">→</span>
+                    <span class="chip insights-pair-chip">{{ parts.to }}</span>
+                  }
+                </span>
+                <span class="insights-bar-track">
+                  <span
+                    class="insights-bar-fill"
+                    [style.width.%]="barWidth(row.count, maxFormats())"
+                  ></span>
+                </span>
+                <span class="insights-bar-count mono">{{ row.count }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+  </div>
+
+  <section class="panel insights-panel insights-space" aria-labelledby="insights-space-title">
+    <div class="panel-head">
+      <div class="insights-panel-heading">
+        <h2 id="insights-space-title" class="panel-title">{{ i18n.t('insights.space.title') }}</h2>
+        <p class="panel-sub">{{ i18n.t('insights.space.subtitle') }}</p>
+      </div>
+    </div>
+
+    <div class="insights-body">
+      <div class="insights-space-grid">
+        <article class="insights-space-figure">
+          <p class="insights-space-label">{{ i18n.t('insights.space.reclaimed') }}</p>
+          <p class="insights-space-value mono is-saved">{{ humanizeBytes(space().savedBytes) }}</p>
+          @if (spaceContributors().saved.length > 0) {
+            <p class="insights-space-contrib-label">{{ i18n.t('insights.space.contributed') }}</p>
+            <ul class="insights-space-list">
+              @for (tool of spaceContributors().saved; track tool.toolId) {
+                <li>
+                  <span>{{ toolLabel(tool) }}</span>
+                  <span class="mono">{{ humanizeBytes(-tool.netBytes) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+
+        <article class="insights-space-figure">
+          <p class="insights-space-label">{{ i18n.t('insights.space.added') }}</p>
+          <p class="insights-space-value mono is-added">{{ humanizeBytes(space().addedBytes) }}</p>
+          @if (spaceContributors().added.length > 0) {
+            <p class="insights-space-contrib-label">{{ i18n.t('insights.space.contributed') }}</p>
+            <ul class="insights-space-list">
+              @for (tool of spaceContributors().added; track tool.toolId) {
+                <li>
+                  <span>{{ toolLabel(tool) }}</span>
+                  <span class="mono">{{ humanizeBytes(tool.netBytes) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      </div>
+
+      @if (space().savedBytes === 0 && space().addedBytes === 0) {
+        <p class="insights-empty-line">{{ i18n.t('insights.space.empty') }}</p>
+      }
+    </div>
+  </section>
+</div>

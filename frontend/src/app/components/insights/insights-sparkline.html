@@ -1,0 +1,53 @@
+<figure class="sparkline-figure">
+  <svg
+    class="sparkline"
+    viewBox="0 0 640 160"
+    preserveAspectRatio="none"
+    role="img"
+    [attr.aria-label]="summary()"
+    focusable="false"
+  >
+    @if (geometry().hasData) {
+      @if (geometry().areaPath) {
+        <path class="sparkline-area" [attr.d]="geometry().areaPath"></path>
+      }
+      @if (geometry().linePath) {
+        <path class="sparkline-line" [attr.d]="geometry().linePath"></path>
+      }
+      @if (geometry().dot; as dot) {
+        <circle
+          class="sparkline-dot"
+          [attr.cx]="dot.x"
+          [attr.cy]="dot.y"
+          r="4.5"
+        ></circle>
+      }
+    }
+  </svg>
+
+  @if (points().length > 0) {
+    <details class="insights-data-details">
+      <summary>{{ t('insights.table.show') }}</summary>
+      <div class="insights-data-table-wrap">
+        <table class="insights-data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('insights.table.date') }}</th>
+              <th scope="col">{{ t('insights.table.files') }}</th>
+              <th scope="col">{{ t('insights.table.bytes') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (day of points(); track day.date) {
+              <tr>
+                <td class="mono">{{ formatDate(day.date) }}</td>
+                <td class="mono">{{ day.files }}</td>
+                <td class="mono">{{ formatBytes(day.bytes) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  }
+</figure>

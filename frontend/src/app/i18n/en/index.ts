@@ -20,6 +20,7 @@ import { imageConverterEn } from './image-converter';
 import { imageCropEn } from './image-crop';
 import { imageOcrEn } from './image-ocr';
 import { imageWatermarkEn } from './image-watermark';
+import { insightsEn } from './insights';
 import { jobCardEn } from './job-card';
 import { outputPlanEn } from './output-plan-card';
 import { paletteEn } from './palette';
@@ -68,6 +69,7 @@ export const en = {
   ...toolsEn,
   ...paletteEn,
   ...homeEn,
+  ...insightsEn,
   ...imageConverterEn,
   ...imageCropEn,
   ...imageAnnotateEn,
