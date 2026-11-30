@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import {
   AutomationService,
   DuplicatesService,
+  MediaService,
   PreviewService,
   RecipeService,
   SystemService,
@@ -315,6 +316,35 @@ export class WailsIpc {
 
   registerMediaPath(path: string): Promise<Models.MediaSourceResponse> {
     return SystemService.RegisterMediaPath(path);
+  }
+
+  // Media metadata. Read-only: it never downloads or writes anything.
+  probeDownloadLink(url: string): Promise<Models.DownloadLinkInfoResponse> {
+    return MediaService.ProbeLink(url);
+  }
+
+  // Sync editor: waveform peaks, stream metadata, offset detection and the
+  // short preview render. Every call returns a DTO, never a Go error.
+  analyzeMediaPeaks(
+    req: Models.MediaPeaksRequest,
+  ): Promise<Models.MediaPeaksResponse> {
+    return MediaService.AnalyzePeaks(req);
+  }
+
+  probeMedia(path: string): Promise<Models.MediaProbeResponse> {
+    return MediaService.ProbeMedia(path);
+  }
+
+  detectMediaSync(
+    req: Models.MediaSyncRequest,
+  ): Promise<Models.MediaSyncResponse> {
+    return MediaService.DetectSync(req);
+  }
+
+  renderSyncPreview(
+    req: Models.MediaSyncPreviewRequest,
+  ): Promise<Models.MediaSourceResponse> {
+    return MediaService.RenderSyncPreview(req);
   }
 
   startPreview(

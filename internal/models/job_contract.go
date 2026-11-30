@@ -391,6 +391,24 @@ var canonicalOutputNameCodes = canonicalCodeFamilies{
 
 var canonicalVideoCodes = canonicalCodeFamilies{
 	validation: []string{
+		"VIDEO_AUDIO_SYNC_BITRATE_INVALID",
+		"VIDEO_AUDIO_SYNC_DURATION_UNAVAILABLE",
+		"VIDEO_AUDIO_SYNC_GAIN_INVALID",
+		"VIDEO_AUDIO_SYNC_INPUT_NO_VIDEO",
+		"VIDEO_AUDIO_SYNC_MODE_INVALID",
+		"VIDEO_AUDIO_SYNC_OFFSET_INVALID",
+		"VIDEO_AUDIO_SYNC_ORIGINAL_AUDIO_INVALID",
+		"VIDEO_AUDIO_SYNC_ORIGINAL_AUDIO_MISSING",
+		"VIDEO_AUDIO_SYNC_OUTPUT_COLLIDES_INPUT",
+		"VIDEO_AUDIO_SYNC_OUTPUT_EXISTS",
+		"VIDEO_AUDIO_SYNC_SEGMENTS_REQUIRED",
+		"VIDEO_AUDIO_SYNC_SEGMENT_INVALID",
+		"VIDEO_AUDIO_SYNC_SEGMENT_LIMIT",
+		"VIDEO_AUDIO_SYNC_SEGMENT_OVERLAP",
+		"VIDEO_AUDIO_SYNC_SOURCE_NO_AUDIO",
+		"VIDEO_AUDIO_SYNC_SOURCE_NOT_FOUND",
+		"VIDEO_AUDIO_SYNC_SOURCE_START_INVALID",
+		"VIDEO_AUDIO_SYNC_VALIDATION_ERROR",
 		"VIDEO_CONVERT_OUTPUT_COLLIDES_INPUT",
 		"VIDEO_CONVERT_OUTPUT_DIR_NOT_DIRECTORY",
 		"VIDEO_CONVERT_OUTPUT_DIR_NOT_FOUND",
@@ -418,6 +436,7 @@ var canonicalVideoCodes = canonicalCodeFamilies{
 		"BURN_RUNTIME_UNAVAILABLE",
 		"TRANSCRIBE_MODEL_MISSING",
 		"TRANSCRIBE_RUNTIME_UNAVAILABLE",
+		"VIDEO_AUDIO_SYNC_CODEC_UNAVAILABLE",
 		"VIDEO_CONVERT_CODEC_UNAVAILABLE",
 		"VIDEO_MERGE_CODEC_UNAVAILABLE",
 		"VIDEO_RUNTIME_FFMPEG_NOT_FOUND",
@@ -433,6 +452,7 @@ var canonicalVideoCodes = canonicalCodeFamilies{
 	cancelled: []string{
 		"BURN_CANCELLED",
 		"TRANSCRIBE_CANCELLED",
+		"VIDEO_AUDIO_SYNC_CANCELLED",
 	},
 	execution: []string{
 		"BURN_FAILED",
@@ -440,6 +460,10 @@ var canonicalVideoCodes = canonicalCodeFamilies{
 		"TRANSCRIBE_AUDIO_FAILED",
 		"TRANSCRIBE_FAILED",
 		"TRANSCRIBE_OUTPUT_FAILED",
+		"VIDEO_AUDIO_SYNC_EXECUTION_FAILED",
+		"VIDEO_AUDIO_SYNC_INPUT_OPEN_FAILED",
+		"VIDEO_AUDIO_SYNC_LOUDNORM_FAILED",
+		"VIDEO_AUDIO_SYNC_OUTPUT_WRITE_FAILED",
 		"VIDEO_CONVERT_EXECUTION_FAILED",
 		"VIDEO_CONVERT_INPUT_OPEN_FAILED",
 		"VIDEO_CONVERT_OUTPUT_WRITE_FAILED",
@@ -469,6 +493,7 @@ var canonicalAudioCodes = canonicalCodeFamilies{
 		"AUDIO_OUTPUT_DIR_NOT_FOUND",
 		"AUDIO_OUTPUT_DIR_NOT_WRITABLE",
 		"AUDIO_OUTPUT_EXISTS",
+		"AUDIO_RANGE_INVALID",
 		"AUDIO_TARGET_LUFS_INVALID",
 		"AUDIO_TRUE_PEAK_INVALID",
 		"AUDIO_VALIDATION_ERROR",
@@ -492,6 +517,35 @@ var canonicalAudioCodes = canonicalCodeFamilies{
 		"AUDIO_INPUT_OPEN_FAILED",
 		"AUDIO_LOUDNORM_FAILED",
 		"AUDIO_OUTPUT_WRITE_FAILED",
+	},
+}
+
+// canonicalWebCodes classifies the URL downloader. The coarse WEB_DOWNLOAD_*
+// bucket the engine returns stays as the job DetailCode; its family decides
+// whether the failure is user-fixable, a missing dependency, unsupported, a
+// cancellation or a transient execution failure.
+var canonicalWebCodes = canonicalCodeFamilies{
+	validation: []string{
+		"WEB_DOWNLOAD_FORMAT_UNAVAILABLE",
+		"WEB_DOWNLOAD_INVALID_URL",
+		"WEB_DOWNLOAD_ITEMS_MISMATCH",
+		"WEB_DOWNLOAD_ITEMS_REQUIRED",
+		"WEB_DOWNLOAD_OPTIONS_INVALID",
+	},
+	runtime: []string{
+		"WEB_DOWNLOAD_JS_RUNTIME_MISSING",
+		"WEB_DOWNLOAD_RUNTIME_UNAVAILABLE",
+	},
+	unsupported: []string{
+		"WEB_DOWNLOAD_UNSUPPORTED_SITE",
+	},
+	cancelled: []string{
+		"WEB_DOWNLOAD_CANCELED",
+	},
+	execution: []string{
+		"WEB_DOWNLOAD_EXECUTION_FAILED",
+		"WEB_DOWNLOAD_METADATA_FAILED",
+		"WEB_DOWNLOAD_NO_OUTPUT",
 	},
 }
 
@@ -556,6 +610,7 @@ var canonicalCodeTable = buildCanonicalCodeTable(
 	canonicalRecipeCodes,
 	canonicalVideoCodes,
 	canonicalAudioCodes,
+	canonicalWebCodes,
 	canonicalSystemCodes,
 )
 

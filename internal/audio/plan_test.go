@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"fileforge-desktop/internal/audio/engine"
+	"fileforge-desktop/internal/models"
 )
 
 func TestExtractPlanAutoOutputAndVideoInput(t *testing.T) {
@@ -282,6 +283,191 @@ func TestNormalizePlanAcceptsNumericTargetAndValidatesOptions(t *testing.T) {
 			}
 			if err.Code != testCase.want {
 				t.Fatalf("expected %q, got %q (%s)", testCase.want, err.Code, err.Message)
+			}
+		})
+	}
+}
+
+func TestExtractPlanRange(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "talk.mp4")
+	writeAudioFixture(t, input)
+
+	probe, encoders := planDeps()
+	tool := NewExtractToolWithDeps(probe, nil, encoders)
+
+	t.Run("defaults omit the range", func(t *testing.T) {
+		plan, planErr := tool.Plan(context.Background(),
+			audioToolRequest(ToolIDAudioExtract, "single", []string{input}, nil))
+		if planErr != nil {
+			t.Fatalf("expected plan to succeed, got %v", planErr)
+		}
+		for _, key := range []string{"startTime", "endTime"} {
+			if _, found := plan.EffectiveOptions[key]; found {
+				t.Fatalf("expected %q to be absent, got %v", key, plan.EffectiveOptions)
+			}
+		}
+	})
+
+	t.Run("range lands in the effective options", func(t *testing.T) {
+		stubAudioSourceDuration(t, 30, true)
+		plan, planErr := tool.Plan(context.Background(),
+			audioToolRequest(ToolIDAudioExtract, "single", []string{input}, map[string]any{
+				"startTime": 2.0,
+				"endTime":   5.5,
+			}))
+		if planErr != nil {
+			t.Fatalf("expected plan to succeed, got %v", planErr)
+		}
+		if got := plan.EffectiveOptions["startTime"]; got != float64(2) {
+			t.Fatalf("expected startTime 2, got %v", got)
+		}
+		if got := plan.EffectiveOptions["endTime"]; got != 5.5 {
+			t.Fatalf("expected endTime 5.5, got %v", got)
+		}
+	})
+
+	t.Run("start only is kept without an end", func(t *testing.T) {
+		stubAudioSourceDuration(t, 30, true)
+		plan, planErr := tool.Plan(context.Background(),
+			audioToolRequest(ToolIDAudioExtract, "single", []string{input}, map[string]any{"startTime": 4.0}))
+		if planErr != nil {
+			t.Fatalf("expected plan to succeed, got %v", planErr)
+		}
+		if got := plan.EffectiveOptions["startTime"]; got != float64(4) {
+			t.Fatalf("expected startTime 4, got %v", got)
+		}
+		if _, found := plan.EffectiveOptions["endTime"]; found {
+			t.Fatalf("expected no endTime, got %v", plan.EffectiveOptions)
+		}
+	})
+
+	t.Run("end past the duration is clamped with a warning", func(t *testing.T) {
+		stubAudioSourceDuration(t, 10, true)
+		plan, planErr := tool.Plan(context.Background(),
+			audioToolRequest(ToolIDAudioExtract, "single", []string{input}, map[string]any{
+				"startTime": 1.0,
+				"endTime":   15.0,
+			}))
+		if planErr != nil {
+			t.Fatalf("expected plan to succeed, got %v", planErr)
+		}
+		if got := plan.EffectiveOptions["endTime"]; got != float64(10) {
+			t.Fatalf("expected the end clamped to 10, got %v", got)
+		}
+		found := false
+		for _, warning := range plan.Warnings {
+			if strings.Contains(warning, "Clamping") && strings.Contains(warning, "10.0") {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("expected a clamping warning, got %v", plan.Warnings)
+		}
+	})
+
+	t.Run("start past the duration is an error naming the duration", func(t *testing.T) {
+		stubAudioSourceDuration(t, 10, true)
+		_, planErr := tool.Plan(context.Background(),
+			audioToolRequest(ToolIDAudioExtract, "single", []string{input}, map[string]any{
+				"startTime": 12.0,
+				"endTime":   14.0,
+			}))
+		if planErr == nil {
+			t.Fatal("expected an out-of-duration range to fail")
+		}
+		if planErr.Code != engine.ErrorCodeRangeInvalid {
+			t.Fatalf("expected %q, got %q", engine.ErrorCodeRangeInvalid, planErr.Code)
+		}
+		if !strings.Contains(planErr.Message, "10.0") {
+			t.Fatalf("expected the duration in the message, got %q", planErr.Message)
+		}
+	})
+
+	t.Run("an unreadable duration tolerates the range", func(t *testing.T) {
+		stubAudioSourceDuration(t, 0, false)
+		plan, planErr := tool.Plan(context.Background(),
+			audioToolRequest(ToolIDAudioExtract, "single", []string{input}, map[string]any{
+				"startTime": 2.0,
+				"endTime":   5.0,
+			}))
+		if planErr != nil {
+			t.Fatalf("expected probe failure to be tolerated, got %v", planErr)
+		}
+		if got := plan.EffectiveOptions["endTime"]; got != float64(5) {
+			t.Fatalf("expected the requested end to survive, got %v", got)
+		}
+	})
+}
+
+func TestExtractPlanRejectsInvalidRange(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "talk.mp4")
+	writeAudioFixture(t, input)
+
+	probe, encoders := planDeps()
+	tool := NewExtractToolWithDeps(probe, nil, encoders)
+
+	cases := []struct {
+		name    string
+		options map[string]any
+	}{
+		{name: "negative start", options: map[string]any{"startTime": -1.0}},
+		{name: "end equals start", options: map[string]any{"startTime": 3.0, "endTime": 3.0}},
+		{name: "end before start", options: map[string]any{"startTime": 5.0, "endTime": 4.0}},
+		{name: "non numeric start", options: map[string]any{"startTime": "soon"}},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, planErr := tool.Plan(context.Background(),
+				audioToolRequest(ToolIDAudioExtract, "single", []string{input}, testCase.options))
+			if planErr == nil {
+				t.Fatal("expected a range validation error")
+			}
+			if planErr.Code != engine.ErrorCodeRangeInvalid {
+				t.Fatalf("expected %q, got %q (%s)", engine.ErrorCodeRangeInvalid, planErr.Code, planErr.Message)
+			}
+		})
+	}
+}
+
+func TestConvertAndNormalizeIgnoreRangeOptions(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "clip.wav")
+	writeAudioFixture(t, input)
+
+	probe, encoders := planDeps()
+	options := map[string]any{"startTime": 1.0, "endTime": 2.0}
+
+	cases := []struct {
+		name   string
+		toolID string
+		plan   func(context.Context, models.JobRequest) (models.PlanJobResponse, *models.JobError)
+	}{
+		{
+			name:   "convert",
+			toolID: ToolIDAudioConvert,
+			plan:   NewConvertToolWithDeps(probe, nil, encoders).Plan,
+		},
+		{
+			name:   "normalize",
+			toolID: ToolIDAudioNormalize,
+			plan:   NewNormalizeToolWithDeps(probe, nil, encoders).Plan,
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			plan, planErr := testCase.plan(context.Background(),
+				audioToolRequest(testCase.toolID, "single", []string{input}, options))
+			if planErr != nil {
+				t.Fatalf("expected plan to succeed, got %v", planErr)
+			}
+			for _, key := range []string{"startTime", "endTime"} {
+				if _, found := plan.EffectiveOptions[key]; found {
+					t.Fatalf("%s must never expose %q, got %v", testCase.name, key, plan.EffectiveOptions)
+				}
 			}
 		})
 	}

@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"fileforge-desktop/internal/inspect"
@@ -20,11 +21,21 @@ var SourceDurationProbe = inspect.ProbeVideoDuration
 
 // Request describes one audio conversion. Format is one of the supported
 // format names; BitrateKbps is optional and ignored by lossless formats.
+// StartSeconds and EndSeconds carry an optional source range: 0 means unset, so
+// a request without a range is encoded exactly as before.
 type Request struct {
-	InputPath   string
-	OutputPath  string
-	Format      string
-	BitrateKbps int
+	InputPath    string
+	OutputPath   string
+	Format       string
+	BitrateKbps  int
+	StartSeconds float64
+	EndSeconds   float64
+}
+
+// hasRange reports whether the request trims the source. EndSeconds alone means
+// "from the start up to that point"; StartSeconds alone means "to the end".
+func (r Request) hasRange() bool {
+	return r.StartSeconds > 0 || r.EndSeconds > 0
 }
 
 // ValidateRequest checks everything that can be checked without decoding:
@@ -48,6 +59,14 @@ func ValidateRequest(req Request) *AudioError {
 
 	if req.BitrateKbps < 0 {
 		return &AudioError{Code: ErrorCodeBitrateInvalid, Message: "bitrateKbps must be >= 0"}
+	}
+
+	if req.StartSeconds < 0 {
+		return &AudioError{Code: ErrorCodeRangeInvalid, Message: "startTime must be >= 0"}
+	}
+
+	if req.EndSeconds != 0 && req.EndSeconds <= req.StartSeconds {
+		return &AudioError{Code: ErrorCodeRangeInvalid, Message: "endTime must be greater than startTime"}
 	}
 
 	outputExtension := strings.TrimPrefix(strings.ToLower(filepath.Ext(outputPath)), ".")
@@ -98,12 +117,22 @@ func BuildArgs(req Request) ([]string, *AudioError) {
 	inputPath := strings.TrimSpace(req.InputPath)
 	outputPath := strings.TrimSpace(req.OutputPath)
 
-	args := ffmpegex.WithGlobalArgs([]string{
-		"-y",
-		"-i", inputPath,
-		"-vn",
-		"-c:a", format.Encoder,
-	})
+	args := []string{"-y"}
+
+	// Input seeking keeps the decoder away from the skipped section; -t bounds
+	// the encoded span after the input so the output length is exact.
+	if req.hasRange() {
+		args = append(args, "-ss", formatSeconds(req.StartSeconds))
+	}
+
+	args = append(args, "-i", inputPath)
+
+	if req.hasRange() && req.EndSeconds > 0 {
+		args = append(args, "-t", formatSeconds(req.EndSeconds-req.StartSeconds))
+	}
+
+	args = append(args, "-vn", "-c:a", format.Encoder)
+	args = ffmpegex.WithGlobalArgs(args)
 
 	if !format.Lossless {
 		bitrate := req.BitrateKbps
@@ -118,6 +147,12 @@ func BuildArgs(req Request) ([]string, *AudioError) {
 	}
 
 	return append(args, outputPath), nil
+}
+
+// formatSeconds renders a range boundary without trailing zeros so ffmpeg gets
+// `-ss 1.5` instead of `-ss 1.500000`.
+func formatSeconds(seconds float64) string {
+	return strconv.FormatFloat(seconds, 'f', -1, 64)
 }
 
 // Convert encodes one audio file and publishes it atomically. Progress is
@@ -157,6 +192,19 @@ func Convert(ctx context.Context, probe RuntimeProbe, runner ffmpegex.CommandRun
 	durationSeconds := 0.0
 	if onProgress != nil {
 		durationSeconds = probeSourceDuration(ctx, req.InputPath)
+		if req.EndSeconds > 0 {
+			// The encoder stops at the range end, so a shorter trimmed span is
+			// the right denominator even when the probe failed.
+			trimmed := req.EndSeconds - req.StartSeconds
+			if durationSeconds <= 0 || trimmed < durationSeconds {
+				durationSeconds = trimmed
+			}
+		} else if durationSeconds > 0 && req.StartSeconds > 0 {
+			durationSeconds -= req.StartSeconds
+			if durationSeconds < 0 {
+				durationSeconds = 0
+			}
+		}
 	}
 	if runErr := ffmpegex.RunWithProgress(ctx, runner, args, durationSeconds, onProgress); runErr != nil {
 		return mapExecutionError(runErr, "audio conversion")

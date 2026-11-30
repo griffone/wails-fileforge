@@ -13,6 +13,7 @@ const (
 	ErrorCodeFormatUnsupported      = "AUDIO_FORMAT_UNSUPPORTED"
 	ErrorCodeFormatMismatch         = "AUDIO_FORMAT_MISMATCH"
 	ErrorCodeBitrateInvalid         = "AUDIO_BITRATE_INVALID"
+	ErrorCodeRangeInvalid           = "AUDIO_RANGE_INVALID"
 	ErrorCodeTargetLufsInvalid      = "AUDIO_TARGET_LUFS_INVALID"
 	ErrorCodeTruePeakInvalid        = "AUDIO_TRUE_PEAK_INVALID"
 	ErrorCodeOutputExists           = "AUDIO_OUTPUT_EXISTS"

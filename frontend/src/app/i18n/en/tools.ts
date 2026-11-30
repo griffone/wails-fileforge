@@ -125,6 +125,16 @@ export const toolsEn = {
   'tools.tool.video.transcribe.description':
     'Transcribe video and audio locally with Whisper. No uploads.',
 
+  'tools.tool.video.audio_sync.name': 'Audio in Video',
+  'tools.tool.video.audio_sync.navName': 'Audio Sync',
+  'tools.tool.video.audio_sync.description':
+    'Replace or repair a video audio track with a separately recorded source and keep the video untouched.',
+
+  'tools.tool.web.download.name': 'Download Media',
+  'tools.tool.web.download.navName': 'Download',
+  'tools.tool.web.download.description':
+    'Download a link as an MP4 video or an MP3 audio track.',
+
   'tools.tool.audio.extract.name': 'Extract Audio',
   'tools.tool.audio.extract.navName': 'Extract',
   'tools.tool.audio.extract.description':

@@ -17,6 +17,7 @@ const (
 var extractSpec = planConversionSpec{
 	suffix:         audioExtractSuffix,
 	allowVideo:     true,
+	allowRange:     true,
 	successMessage: "Audio extraction successful",
 	stage:          "audio.extract",
 	verb:           "extract audio from",

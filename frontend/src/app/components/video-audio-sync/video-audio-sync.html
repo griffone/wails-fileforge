@@ -1,0 +1,737 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('videoAudioSync.page.eyebrow') }}</p>
+        <h1 class="page-title">{{ i18n.t('videoAudioSync.page.title') }}</h1>
+        <p class="page-sub">{{ i18n.t('videoAudioSync.page.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('videoAudioSync.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <section class="panel editor-panel" aria-labelledby="sync-editor-title">
+      <div class="panel-head editor-head">
+        <div>
+          <h2 class="panel-title" id="sync-editor-title">{{ i18n.t('videoAudioSync.editor.title') }}</h2>
+          <p class="panel-sub">{{ i18n.t('videoAudioSync.editor.sub') }}</p>
+        </div>
+
+        <div class="editor-head-actions">
+          <div class="segmented" role="group" [attr.aria-label]="i18n.t('videoAudioSync.mode.aria')">
+            <button
+              type="button"
+              class="segmented-option"
+              [attr.aria-pressed]="mode() === 'replace'"
+              (click)="setMode('replace')"
+            >
+              {{ i18n.t('videoAudioSync.mode.replace') }}
+            </button>
+            <button
+              type="button"
+              class="segmented-option"
+              [attr.aria-pressed]="mode() === 'sections'"
+              (click)="setMode('sections')"
+            >
+              {{ i18n.t('videoAudioSync.mode.sections') }}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="!canDetect()"
+            (click)="detect()"
+          >
+            <lucide-icon [img]="detectIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+            @if (detectState() === 'running') {
+              {{ i18n.t('videoAudioSync.detect.running') }}
+            } @else if (detectState() === 'done') {
+              {{ i18n.t('videoAudioSync.detect.again') }}
+            } @else {
+              {{ i18n.t('videoAudioSync.detect.action') }}
+            }
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-body editor-body">
+        <div class="timeline-block">
+          <app-sync-timeline
+            [durationSeconds]="durationSeconds()"
+            [frameRate]="frameRate()"
+            [frameSnap]="frameSnap()"
+            [view]="view()"
+            [offsetSeconds]="laneShift()"
+            [currentTime]="currentTime()"
+            [referencePeaks]="referencePeaks()"
+            [sourcePeaks]="sourcePeaks()"
+            [segments]="segments()"
+            [mode]="mode()"
+            [hasVideoAudio]="videoHasAudio()"
+            [hasSource]="laneSourcePath().length > 0"
+            (offsetChange)="onTimelineOffset($event)"
+            (seek)="onTimelineSeek($event)"
+            (viewChange)="onViewChange($event)"
+            (segmentChange)="onSegmentEdgeChange($event)"
+          ></app-sync-timeline>
+
+          <div class="timeline-meta">
+            <span class="mono">
+              {{ i18n.t('videoAudioSync.timeline.position', { time: formatClock(currentTime()) }) }}
+            </span>
+            <span class="mono">{{ i18n.t('videoAudioSync.timeline.duration', { time: formatClock(durationSeconds()) }) }}</span>
+            @if (peaksLoading()) {
+              <span class="timeline-status">{{ i18n.t('videoAudioSync.timeline.measuring') }}</span>
+            }
+            <span class="timeline-hint">{{ i18n.t('videoAudioSync.timeline.hint') }}</span>
+          </div>
+
+          @if (peaksMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="status">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (mediaError(); as message) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+        </div>
+
+        @if (detectState() === 'done' || detectState() === 'failed') {
+          <div class="verification" aria-live="polite">
+            @if (detectState() === 'done') {
+              <span class="confidence-badge" [class.is-high]="confidenceLevel() === 'high'" [class.is-medium]="confidenceLevel() === 'medium'" [class.is-low]="confidenceLevel() === 'low'">
+                {{ confidenceLabel() }}
+                <span class="mono">{{ confidencePercent() }}%</span>
+              </span>
+
+              @for (chip of residuals(); track chip.label) {
+                <span class="residual-chip" [class.is-warn]="chip.warn">
+                  <span class="residual-label">{{ chip.label }}</span>
+                  <span class="mono">{{ chip.text }}</span>
+                </span>
+              }
+            }
+
+            @if (detectMessage(); as message) {
+              <span class="detect-failure" role="alert">{{ message }}</span>
+            }
+          </div>
+        }
+
+        @if (driftLine(); as line) {
+          <div class="drift-row" role="status">
+            <span>{{ line }}</span>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="switchToSections()">
+              {{ i18n.t('videoAudioSync.drift.action') }}
+            </button>
+          </div>
+        }
+
+        @if (detectNotes().length > 0) {
+          <ul class="field-help">
+            @for (note of detectNotes(); track note) {
+              <li>{{ note }}</li>
+            }
+          </ul>
+        }
+
+        <div class="alignment-row">
+          @if (mode() === 'replace') {
+            <div class="field offset-field">
+              <label class="label" for="sync-offset-ms">{{ i18n.t('videoAudioSync.offset.ms') }}</label>
+              <input
+                id="sync-offset-ms"
+                class="input mono"
+                type="number"
+                step="1"
+                inputmode="numeric"
+                [value]="offsetDraft()"
+                (input)="onOffsetInput($event)"
+                (blur)="onOffsetBlur()"
+              />
+              <p class="field-help mono">
+                {{ i18n.t('videoAudioSync.offset.readout', { seconds: offsetSecondsLabel(), frames: frameCountLabel() }) }}
+              </p>
+            </div>
+
+            <div class="nudge-group" role="group" [attr.aria-label]="i18n.t('videoAudioSync.offset.nudgeAria')">
+              <button type="button" class="btn btn-secondary btn-sm mono" [disabled]="!videoPath()" (click)="nudgeOffset(-0.001)">
+                {{ i18n.t('videoAudioSync.offset.back1ms') }}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm mono" [disabled]="!videoPath()" (click)="nudgeOffset(0.001)">
+                {{ i18n.t('videoAudioSync.offset.forward1ms') }}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm mono" [disabled]="!videoPath()" (click)="nudgeOffset(-0.01)">
+                {{ i18n.t('videoAudioSync.offset.back10ms') }}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm mono" [disabled]="!videoPath()" (click)="nudgeOffset(0.01)">
+                {{ i18n.t('videoAudioSync.offset.forward10ms') }}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm mono" [disabled]="!videoPath()" (click)="nudgeOffset(-frameStep())">
+                {{ i18n.t('videoAudioSync.offset.backFrame') }}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm mono" [disabled]="!videoPath()" (click)="nudgeOffset(frameStep())">
+                {{ i18n.t('videoAudioSync.offset.forwardFrame') }}
+              </button>
+            </div>
+          }
+
+          <label class="check-field">
+            <input type="checkbox" [checked]="frameSnap()" (change)="onFrameSnapChange($event)" />
+            <span>{{ i18n.t('videoAudioSync.offset.frameSnap') }}</span>
+            @if (frameRate() > 0) {
+              <span class="field-help">{{ i18n.t('videoAudioSync.offset.frameSnapHelp', { fps: formatNumber(frameRate(), 2) }) }}</span>
+            } @else {
+              <span class="field-help">{{ i18n.t('videoAudioSync.offset.frameSnapUnknown') }}</span>
+            }
+          </label>
+
+          @if (mode() === 'replace') {
+            <div class="field source-start-field">
+              <label class="label" for="sync-source-start">{{ i18n.t('videoAudioSync.offset.sourceStart') }}</label>
+              <input
+                id="sync-source-start"
+                class="input mono"
+                type="number"
+                step="0.001"
+                inputmode="decimal"
+                [value]="sourceStartDraft()"
+                (input)="onSourceStartInput($event)"
+                (blur)="onSourceStartBlur()"
+              />
+              <p class="field-help">{{ i18n.t('videoAudioSync.offset.sourceStartHelp') }}</p>
+            </div>
+          }
+        </div>
+
+        @if (mode() === 'replace') {
+          <p class="sign-note">{{ i18n.t('videoAudioSync.offset.signNote') }}</p>
+        } @else {
+          <p class="sign-note">{{ i18n.t('videoAudioSync.sections.dragHint') }}</p>
+        }
+
+        @if (earCheckRequired()) {
+          <label class="ear-check">
+            <input type="checkbox" [checked]="earChecked()" (change)="onEarCheckChange($event)" />
+            <span class="ear-copy">
+              <strong>{{ i18n.t('videoAudioSync.earCheck.label') }}</strong>
+              <span>{{ i18n.t('videoAudioSync.earCheck.help') }}</span>
+            </span>
+          </label>
+        }
+
+        <div class="preview-block">
+          <div class="preview-actions">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="!canLivePreview()"
+              (click)="toggleLive()"
+            >
+              <lucide-icon
+                [img]="liveActive() ? stopIcon : playIcon"
+                [size]="14"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              {{ liveLabel() }}
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="!canRenderPreview() || renderLoading()"
+              (click)="renderPreview()"
+            >
+              @if (renderLoading()) {
+                <span class="spinner" aria-hidden="true"></span>
+              } @else {
+                <lucide-icon [img]="checkIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              }
+              {{ renderLabel() }}
+            </button>
+
+            <span class="preview-status" role="status">
+              {{ liveMessage() || renderMessage() }}
+            </span>
+          </div>
+
+          @if (liveVideoUrl()) {
+            <div class="preview-stages" [class.has-render]="!!renderPreviewUrl()">
+              <figure class="preview-stage">
+                <video
+                  #livePreview
+                  class="preview-video"
+                  [src]="liveVideoUrl() ?? ''"
+                  playsinline
+                  preload="metadata"
+                  (timeupdate)="onLiveTimeUpdate($event)"
+                  (ended)="onLiveEnded()"
+                ></video>
+                <figcaption>{{ i18n.t('videoAudioSync.preview.liveStage') }}</figcaption>
+              </figure>
+
+              @if (renderPreviewUrl()) {
+                <figure class="preview-stage">
+                  <video
+                    class="preview-video"
+                    [src]="renderPreviewUrl() ?? ''"
+                    playsinline
+                    controls
+                  ></video>
+                  <figcaption>{{ i18n.t('videoAudioSync.preview.renderStage') }}</figcaption>
+                </figure>
+              }
+            </div>
+          } @else {
+            <p class="empty-note">{{ i18n.t('videoAudioSync.preview.empty') }}</p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="flow-grid">
+      <div class="flow-column">
+        <section class="panel intake-panel" aria-labelledby="sync-intake-title">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title" id="sync-intake-title">{{ i18n.t('videoAudioSync.intake.title') }}</h2>
+              <p class="panel-sub">{{ i18n.t('videoAudioSync.intake.sub') }}</p>
+            </div>
+            <span class="badge badge-neutral">{{ audioSourceCountLabel() }}</span>
+          </div>
+
+          <div class="panel-body">
+            <div class="intake-block">
+              <h3 class="intake-title">{{ i18n.t('videoAudioSync.intake.videoTitle') }}</h3>
+              <app-file-drop
+                accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.mp4,.mov,.mkv,.webm"
+                [multiple]="false"
+                [nativePicker]="true"
+                [title]="i18n.t('videoAudioSync.intake.videoDropTitle')"
+                [hint]="i18n.t('videoAudioSync.intake.videoDropHint')"
+                [ariaLabel]="i18n.t('videoAudioSync.intake.videoDropAria')"
+                (pathsSelected)="onVideoPaths($event)"
+                (browseRequested)="chooseVideo()"
+              ></app-file-drop>
+
+              <div class="toolbar">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="chooseVideo()">
+                  <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                  {{ i18n.t('videoAudioSync.intake.chooseVideo') }}
+                </button>
+              </div>
+
+              @if (fileItems().length > 0) {
+                <app-file-queue [items]="fileItems()" (remove)="removeVideo($event)"></app-file-queue>
+              }
+            </div>
+
+            <div class="intake-block">
+              <div class="intake-head">
+                <h3 class="intake-title">{{ i18n.t('videoAudioSync.intake.sourcesTitle') }}</h3>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="chooseAudioSources()">
+                  <lucide-icon [img]="addIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                  {{ i18n.t('videoAudioSync.intake.chooseSources') }}
+                </button>
+              </div>
+              <p class="field-help">{{ i18n.t('videoAudioSync.intake.sourcesSub') }}</p>
+
+              <app-file-drop
+                accept="audio/mpeg,audio/mp4,audio/wav,audio/flac,audio/ogg,.mp3,.m4a,.wav,.aac,.flac,.ogg,.opus"
+                [nativePicker]="true"
+                [title]="i18n.t('videoAudioSync.intake.sourcesDropTitle')"
+                [hint]="i18n.t('videoAudioSync.intake.sourcesDropHint')"
+                [ariaLabel]="i18n.t('videoAudioSync.intake.sourcesDropAria')"
+                (pathsSelected)="onAudioPaths($event)"
+                (browseRequested)="chooseAudioSources()"
+              ></app-file-drop>
+
+              @if (sourceNotice(); as notice) {
+                <div class="banner banner-warning error-banner" role="status">
+                  <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                  <span>{{ notice }}</span>
+                </div>
+              }
+
+              @if (audioSources().length > 0) {
+                <ul class="source-list">
+                  @for (source of audioSources(); track source.path) {
+                    <li class="source-row" [class.is-used]="isSourceUsed(source.path)">
+                      <lucide-icon [img]="musicIcon" [size]="15" [strokeWidth]="1.6" aria-hidden="true"></lucide-icon>
+                      <span class="source-copy">
+                        <span class="source-name">{{ source.name }}</span>
+                        <span class="source-meta mono">{{ sourceMeta(source) }}</span>
+                      </span>
+                      <span class="badge" [class.badge-success]="isSourceUsed(source.path)" [class.badge-neutral]="!isSourceUsed(source.path)">
+                        {{ isSourceUsed(source.path) ? i18n.t('videoAudioSync.intake.sourceInUse') : i18n.t('videoAudioSync.intake.sourceIdle') }}
+                      </span>
+                      <button
+                        type="button"
+                        class="icon-btn"
+                        [attr.aria-label]="i18n.t('videoAudioSync.intake.removeSource', { name: source.name })"
+                        (click)="removeAudioSource(source.path)"
+                      >
+                        <lucide-icon [img]="closeIcon" [size]="15" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="empty-note">{{ i18n.t('videoAudioSync.intake.sourcesEmpty') }}</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (mode() === 'sections') {
+          <section class="panel sections-panel" aria-labelledby="sync-sections-title">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title" id="sync-sections-title">{{ i18n.t('videoAudioSync.sections.title') }}</h2>
+                <p class="panel-sub">{{ i18n.t('videoAudioSync.sections.sub') }}</p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="!videoPath() || audioSources().length === 0"
+                (click)="addSegmentAtPlayhead()"
+              >
+                <lucide-icon [img]="addIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                {{ i18n.t('videoAudioSync.sections.add') }}
+              </button>
+            </div>
+
+            <div class="panel-body">
+              @if (segments().length === 0) {
+                <p class="empty-note">{{ i18n.t('videoAudioSync.sections.empty') }}</p>
+              } @else {
+                <div class="sections-scroll">
+                  <table class="sections-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{{ i18n.t('videoAudioSync.sections.columnRange') }}</th>
+                        <th scope="col">{{ i18n.t('videoAudioSync.sections.columnSource') }}</th>
+                        <th scope="col">{{ i18n.t('videoAudioSync.sections.columnSourceStart') }}</th>
+                        <th scope="col">{{ i18n.t('videoAudioSync.sections.columnGain') }}</th>
+                        <th scope="col">{{ i18n.t('videoAudioSync.sections.columnFade') }}</th>
+                        <th scope="col">{{ i18n.t('videoAudioSync.sections.columnConfidence') }}</th>
+                        <th scope="col">{{ i18n.t('videoAudioSync.sections.columnActions') }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of segments(); track row; let index = $index) {
+                        <tr
+                          class="segment-row"
+                          [class.is-active]="index === activeSegmentIndex()"
+                          [class.is-invalid]="!!segmentIssueFor(index)"
+                          (focusin)="setActiveSegment(index)"
+                        >
+                          <td class="range-cell">
+                            <input
+                              class="input mono cell-input"
+                              type="number"
+                              step="0.001"
+                              [attr.aria-label]="i18n.t('videoAudioSync.sections.startAria', { index: index + 1 })"
+                              [value]="formatNumber(row.videoStart)"
+                              (change)="onSegmentNumberInput(index, 'videoStart', $event)"
+                            />
+                            <span class="range-sep">–</span>
+                            <input
+                              class="input mono cell-input"
+                              type="number"
+                              step="0.001"
+                              [attr.aria-label]="i18n.t('videoAudioSync.sections.endAria', { index: index + 1 })"
+                              [value]="formatNumber(row.videoEnd)"
+                              (change)="onSegmentNumberInput(index, 'videoEnd', $event)"
+                            />
+                          </td>
+                          <td>
+                            <select
+                              class="select cell-select"
+                              [attr.aria-label]="i18n.t('videoAudioSync.sections.sourceAria', { index: index + 1 })"
+                              (change)="onSegmentSourceChange(index, $event)"
+                            >
+                              @for (source of audioSources(); track source.path) {
+                                <option [value]="source.path" [selected]="source.path === row.sourcePath">{{ source.name }}</option>
+                              }
+                              @if (sourceMissing(row)) {
+                                <option [value]="row.sourcePath" selected>{{ i18n.t('videoAudioSync.sections.missingSource') }}</option>
+                              }
+                            </select>
+                          </td>
+                          <td>
+                            <input
+                              class="input mono cell-input"
+                              type="number"
+                              step="0.001"
+                              [attr.aria-label]="i18n.t('videoAudioSync.sections.sourceStartAria', { index: index + 1 })"
+                              [value]="formatNumber(row.sourceStart)"
+                              (change)="onSegmentNumberInput(index, 'sourceStart', $event)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              class="input mono cell-input"
+                              type="number"
+                              step="0.5"
+                              [attr.aria-label]="i18n.t('videoAudioSync.sections.gainAria', { index: index + 1 })"
+                              [value]="formatNumber(row.gainDb, 1)"
+                              (change)="onSegmentNumberInput(index, 'gainDb', $event)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              class="input mono cell-input"
+                              type="number"
+                              step="5"
+                              min="0"
+                              [attr.aria-label]="i18n.t('videoAudioSync.sections.fadeAria', { index: index + 1 })"
+                              [value]="formatNumber(row.fadeMs, 0)"
+                              (change)="onSegmentNumberInput(index, 'fadeMs', $event)"
+                            />
+                          </td>
+                          <td class="confidence-cell">
+                            <span
+                              class="badge"
+                              [class.badge-success]="segmentConfidenceTone(row) === 'high'"
+                              [class.badge-warning]="segmentConfidenceTone(row) === 'medium'"
+                              [class.badge-danger]="segmentConfidenceTone(row) === 'low'"
+                              [class.badge-neutral]="segmentConfidenceTone(row) === 'none'"
+                            >{{ segmentConfidenceLabel(row) }}</span>
+                            @if (row.detectMessage) {
+                              <span class="row-hint">{{ row.detectMessage }}</span>
+                            }
+                          </td>
+                          <td class="row-actions">
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-sm"
+                              [disabled]="segmentBusy() !== null"
+                              (click)="detectSegment(index)"
+                            >
+                              @if (segmentBusy() === index) {
+                                <span class="spinner" aria-hidden="true"></span>
+                                {{ i18n.t('videoAudioSync.sections.detecting') }}
+                              } @else {
+                                {{ i18n.t('videoAudioSync.detect.action') }}
+                              }
+                            </button>
+                            <button
+                              type="button"
+                              class="icon-btn"
+                              [attr.aria-label]="i18n.t('videoAudioSync.sections.removeAria', { index: index + 1 })"
+                              (click)="removeSegment(index)"
+                            >
+                              <lucide-icon [img]="trashIcon" [size]="15" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                            </button>
+                          </td>
+                        </tr>
+                        @if (segmentIssueFor(index); as issue) {
+                          <tr class="issue-row">
+                            <td colspan="7" role="alert">
+                              <lucide-icon [img]="alertIcon" [size]="13" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                              {{ issue }}
+                            </td>
+                          </tr>
+                        }
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+
+              <p class="field-help">{{ i18n.t('videoAudioSync.sections.hint') }}</p>
+            </div>
+          </section>
+        }
+      </div>
+
+      <section class="panel outcome-panel" aria-labelledby="sync-output-title">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="sync-output-title">{{ i18n.t('videoAudioSync.output.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('videoAudioSync.output.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral mono">{{ containerLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label">{{ i18n.t('videoAudioSync.output.original') }}</span>
+            <div class="segmented" role="group" [attr.aria-label]="i18n.t('videoAudioSync.output.originalAria')">
+              @for (option of originalAudioModes; track option) {
+                <button
+                  type="button"
+                  class="segmented-option"
+                  [attr.aria-pressed]="originalAudio() === option"
+                  (click)="setOriginalAudio(option)"
+                >
+                  {{ originalOptionLabel(option) }}
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('videoAudioSync.output.originalHelp') }}</p>
+          </div>
+
+          <div class="option-grid">
+            <div class="field">
+              <label class="label" for="sync-duck-gain">{{ i18n.t('videoAudioSync.output.duckGain') }}</label>
+              <input
+                id="sync-duck-gain"
+                class="input mono"
+                type="number"
+                step="1"
+                min="-60"
+                max="0"
+                [disabled]="originalAudio() !== 'duck'"
+                [value]="originalGainDb()"
+                (change)="onOriginalGainInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('videoAudioSync.output.duckGainHelp') }}</p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="sync-source-gain">{{ i18n.t('videoAudioSync.output.sourceGain') }}</label>
+              <input
+                id="sync-source-gain"
+                class="input mono"
+                type="number"
+                step="0.5"
+                min="-60"
+                max="24"
+                [value]="sourceGainDb()"
+                (change)="onSourceGainInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('videoAudioSync.output.sourceGainHelp') }}</p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="sync-bitrate">{{ i18n.t('videoAudioSync.output.bitrate') }}</label>
+              <select
+                id="sync-bitrate"
+                class="select mono"
+                (change)="onBitrateChange($event)"
+              >
+                @for (bitrate of audioBitrates; track bitrate) {
+                  <option [value]="bitrate" [selected]="bitrate === audioBitrateKbps()">{{ bitrate }} kbps</option>
+                }
+              </select>
+              <p class="field-help">{{ i18n.t('videoAudioSync.output.bitrateHelp') }}</p>
+            </div>
+          </div>
+
+          <label class="check-field">
+            <input type="checkbox" [checked]="normalize()" (change)="onNormalizeChange($event)" />
+            <span>{{ i18n.t('videoAudioSync.output.normalize') }}</span>
+            <span class="field-help">{{ i18n.t('videoAudioSync.output.normalizeHelp') }}</span>
+          </label>
+
+          <div class="container-row">
+            <span class="label">{{ i18n.t('videoAudioSync.output.container') }}</span>
+            <span class="badge badge-neutral mono">{{ containerLabel() }}</span>
+            <span class="field-help">{{ i18n.t('videoAudioSync.output.containerHelp') }}</span>
+          </div>
+
+          @if (containerWarnings().length > 0) {
+            <div class="banner banner-warning error-banner" role="status">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                @for (warning of containerWarnings(); track warning) {
+                  <span>{{ warning }}</span>
+                }
+              </div>
+            </div>
+          }
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('videoAudioSync.output.useOriginalFolders') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">{{ i18n.t('videoAudioSync.action.cancel') }}</button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('videoAudioSync.progress.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="video"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

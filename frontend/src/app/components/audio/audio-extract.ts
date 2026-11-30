@@ -39,6 +39,8 @@ const AUDIO_EXTRACT_TOOL_ID = 'tool.audio.extract';
   styleUrl: './audio-tools.css',
 })
 export class AudioExtract extends AudioConversionPage {
+  override readonly supportsRange = true;
+
   readonly shieldIcon = ShieldCheck;
   readonly folderIcon = FolderOpen;
   readonly closeIcon = X;

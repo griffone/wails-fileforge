@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"fileforge-desktop/internal/audio/engine"
+	"fileforge-desktop/internal/inspect"
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/outputplan"
 	"fileforge-desktop/internal/platform/ffmpegex"
@@ -24,12 +25,19 @@ const (
 	jobProgressTotal = 100
 )
 
+// probeAudioSourceDuration reads the source length used to validate an optional
+// extraction range. It is a package variable so tests can simulate durations
+// without ffprobe.
+var probeAudioSourceDuration = inspect.ProbeVideoDuration
+
 // planConversionSpec parameterizes the two conversion-shaped tools: extract and
 // convert differ only in the accepted inputs, the output suffix and the tool
-// identity.
+// identity. allowRange is set by extract alone: convert and normalize never
+// expose startTime/endTime.
 type planConversionSpec struct {
 	suffix         string
 	allowVideo     bool
+	allowRange     bool
 	successMessage string
 	stage          string
 	verb           string
@@ -227,6 +235,60 @@ func reserveInputPaths(inputPaths []string) map[string]struct{} {
 	return used
 }
 
+// resolveAudioRange reads the optional extraction range. It stays probe-free:
+// the plan checks both bounds against each source duration afterwards. Convert
+// and normalize never call this, so their requests cannot carry a range.
+func resolveAudioRange(options map[string]any) (float64, float64, *models.JobError) {
+	startTime, _, startErr := audioOptionFloat(options, "startTime", engine.ErrorCodeRangeInvalid)
+	if startErr != nil {
+		return 0, 0, startErr
+	}
+
+	endTime, endSet, endErr := audioOptionFloat(options, "endTime", engine.ErrorCodeRangeInvalid)
+	if endErr != nil {
+		return 0, 0, endErr
+	}
+
+	if startTime < 0 {
+		return 0, 0, &models.JobError{Code: engine.ErrorCodeRangeInvalid, Message: "startTime must be >= 0"}
+	}
+	if endSet && endTime <= startTime {
+		return 0, 0, &models.JobError{Code: engine.ErrorCodeRangeInvalid, Message: "endTime must be greater than startTime"}
+	}
+
+	return startTime, endTime, nil
+}
+
+// validateAudioRangeAgainstDuration rejects a range that starts at or after the
+// source duration. An end past the duration is clamped by the caller with a
+// warning, and an unreadable duration is tolerated like the rest of the domain.
+func validateAudioRangeAgainstDuration(ctx context.Context, inputPath string, startTime, endTime float64) (float64, []string, *models.JobError) {
+	duration, ok := probeAudioSourceDuration(ctx, inputPath)
+	if !ok || duration <= 0 {
+		return 0, nil, nil
+	}
+
+	if startTime >= duration {
+		return 0, nil, &models.JobError{
+			Code:       engine.ErrorCodeRangeInvalid,
+			DetailCode: engine.ErrorCodeRangeInvalid,
+			Message:    fmt.Sprintf("startTime must be before the source duration (%.1f s)", duration),
+		}
+	}
+
+	if endTime > duration {
+		warning := fmt.Sprintf(
+			"endTime is past the end of %s (%.1f s). Clamping it to %.1f s.",
+			filepath.Base(inputPath),
+			duration,
+			duration,
+		)
+		return duration, []string{warning}, nil
+	}
+
+	return 0, nil, nil
+}
+
 // planConversion is the shared plan for extract and convert: one target format
 // for the whole request, one output per input.
 func planConversion(ctx context.Context, req models.JobRequest, probe engine.RuntimeProbe, encoders *engine.EncoderProbe, spec planConversionSpec) (models.PlanJobResponse, *models.JobError) {
@@ -259,6 +321,15 @@ func planConversion(ctx context.Context, req models.JobRequest, probe engine.Run
 		return planFailure(plan, bitrateErr)
 	}
 
+	startTime, endTime := 0.0, 0.0
+	if spec.allowRange {
+		rangeErr := (*models.JobError)(nil)
+		startTime, endTime, rangeErr = resolveAudioRange(req.Options)
+		if rangeErr != nil {
+			return planFailure(plan, rangeErr)
+		}
+	}
+
 	explicitOutput := ""
 	if mode == "single" {
 		explicitOutput = optionString(req.Options, "outputPath")
@@ -267,6 +338,7 @@ func planConversion(ctx context.Context, req models.JobRequest, probe engine.Run
 	used := reserveInputPaths(req.InputPaths)
 	outputs := make([]models.PlannedOutput, 0, len(req.InputPaths))
 	warnings := append([]string(nil), bitrateWarnings...)
+	clampedEnd := 0.0
 
 	for _, rawInputPath := range req.InputPaths {
 		inputPath := strings.TrimSpace(rawInputPath)
@@ -293,10 +365,12 @@ func planConversion(ctx context.Context, req models.JobRequest, probe engine.Run
 		}
 
 		planErr = mapAudioError(engine.ValidateRequest(engine.Request{
-			InputPath:   planned.InputPath,
-			OutputPath:  planned.OutputPath,
-			Format:      format.Name,
-			BitrateKbps: bitrate,
+			InputPath:    planned.InputPath,
+			OutputPath:   planned.OutputPath,
+			Format:       format.Name,
+			BitrateKbps:  bitrate,
+			StartSeconds: startTime,
+			EndSeconds:   endTime,
 		}))
 
 		outputs = append(outputs, planned)
@@ -305,16 +379,41 @@ func planConversion(ctx context.Context, req models.JobRequest, probe engine.Run
 			plan.Outputs = outputs
 			return planFailure(plan, planErr)
 		}
+
+		if spec.allowRange && (startTime > 0 || endTime > 0) {
+			limit, rangeWarnings, rangeErr := validateAudioRangeAgainstDuration(ctx, planned.InputPath, startTime, endTime)
+			if rangeErr != nil {
+				plan.Outputs = outputs
+				return planFailure(plan, rangeErr)
+			}
+			warnings = append(warnings, rangeWarnings...)
+			if limit > 0 && (clampedEnd == 0 || limit < clampedEnd) {
+				clampedEnd = limit
+			}
+		}
 	}
 
 	plan.Success = true
 	plan.Message = fmt.Sprintf("Ready to %s %d %s.", spec.verb, len(outputs), pluralize("file", len(outputs)))
 	plan.Outputs = outputs
 	plan.Warnings = warnings
-	plan.EffectiveOptions = map[string]any{
+	effectiveOptions := map[string]any{
 		"format":      format.Name,
 		"bitrateKbps": bitrate,
 	}
+	if spec.allowRange {
+		if startTime > 0 {
+			effectiveOptions["startTime"] = startTime
+		}
+		if endTime > 0 {
+			effectiveEnd := endTime
+			if clampedEnd > 0 && clampedEnd < effectiveEnd {
+				effectiveEnd = clampedEnd
+			}
+			effectiveOptions["endTime"] = effectiveEnd
+		}
+	}
+	plan.EffectiveOptions = effectiveOptions
 
 	return plan, nil
 }
@@ -325,13 +424,17 @@ func planConversion(ctx context.Context, req models.JobRequest, probe engine.Run
 func executeConversionPlan(ctx context.Context, plan models.PlanJobResponse, onProgress func(models.JobProgress), spec planConversionSpec, probe engine.RuntimeProbe, runner ffmpegex.CommandRunner) ([]models.JobResultItem, *models.JobError) {
 	formatName := optionString(plan.EffectiveOptions, "format")
 	bitrate, _ := plan.EffectiveOptions["bitrateKbps"].(int)
+	startSeconds, _ := plan.EffectiveOptions["startTime"].(float64)
+	endSeconds, _ := plan.EffectiveOptions["endTime"].(float64)
 
 	return executeAudioPlan(ctx, plan, onProgress, spec.stage, func(ctx context.Context, planned models.PlannedOutput, itemProgress func(float64, string)) (models.JobResultItem, *models.JobError) {
 		convertErr := engine.Convert(ctx, probe, runner, engine.Request{
-			InputPath:   planned.InputPath,
-			OutputPath:  planned.OutputPath,
-			Format:      formatName,
-			BitrateKbps: bitrate,
+			InputPath:    planned.InputPath,
+			OutputPath:   planned.OutputPath,
+			Format:       formatName,
+			BitrateKbps:  bitrate,
+			StartSeconds: startSeconds,
+			EndSeconds:   endSeconds,
 		}, itemProgress)
 		if convertErr != nil {
 			return models.JobResultItem{}, mapAudioError(convertErr)

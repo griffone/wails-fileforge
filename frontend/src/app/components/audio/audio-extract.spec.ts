@@ -223,11 +223,54 @@ describe('AudioExtract', () => {
     expect(request.inputPaths).toEqual(['/tmp/clip.mp4']);
     expect(request.options['format']).toBe('mp3');
     expect('bitrateKbps' in request.options).toBeFalse();
+    expect('startTime' in request.options).toBeFalse();
+    expect('endTime' in request.options).toBeFalse();
     expect(component.plan()?.outputs[0].outputPath).toBe(
       '/tmp/clip_audio.mp3',
     );
     expect(component.primaryLabel()).toBe('Extract audio from 1 file');
     expect(component.canRun()).toBeTrue();
+  }));
+
+  it('sends the range only when the fields are filled', fakeAsync(() => {
+    component.onPathsSelected(['/tmp/clip.mp4']);
+    flushMicrotasks();
+
+    component.onRangeStartInput(changeEvent('0:30'));
+    component.onRangeEndInput(changeEvent('1:00'));
+    tick(200);
+    flushMicrotasks();
+
+    const request = wailsSpy.planJob.calls.mostRecent().args[0] as JobRequest;
+    expect(request.options['startTime']).toBe(30);
+    expect(request.options['endTime']).toBe(60);
+    expect(component.rangeError()).toBe('');
+    expect(component.canRun()).toBeTrue();
+
+    component.onRangeStartInput(changeEvent(''));
+    component.onRangeEndInput(changeEvent(''));
+    tick(200);
+    flushMicrotasks();
+
+    const cleared = wailsSpy.planJob.calls.mostRecent().args[0] as JobRequest;
+    expect('startTime' in cleared.options).toBeFalse();
+    expect('endTime' in cleared.options).toBeFalse();
+  }));
+
+  it('blocks the run when the end is not after the start', fakeAsync(() => {
+    component.onPathsSelected(['/tmp/clip.mp4']);
+    flushMicrotasks();
+    expect(component.plan()).not.toBeNull();
+
+    component.onRangeStartInput(changeEvent('10'));
+    component.onRangeEndInput(changeEvent('5'));
+    tick(200);
+    flushMicrotasks();
+
+    expect(component.rangeError()).toContain('after the start');
+    expect(component.rangeValid()).toBeFalse();
+    expect(component.canRun()).toBeFalse();
+    expect(component.plan()).toBeNull();
   }));
 
   it('sends a chosen lossy format and bitrate', fakeAsync(() => {

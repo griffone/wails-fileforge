@@ -158,6 +158,36 @@ func TestCancellationStopsTheEncodeAndLeavesNoOrphan(t *testing.T) {
 	}
 }
 
+func TestExtractRangeProducesTrimmedAudio(t *testing.T) {
+	requireFFmpeg(t)
+	dir := t.TempDir()
+
+	input := filepath.Join(dir, "talk.wav")
+	generateSineWAV(t, input, 4)
+
+	probe, encoders := planDeps()
+	tool := NewExtractToolWithDeps(probe, nil, encoders)
+
+	item, itemErr := tool.ExecuteSingle(context.Background(),
+		audioToolRequest(ToolIDAudioExtract, "single", []string{input}, map[string]any{
+			"format":    "mp3",
+			"startTime": 1.0,
+			"endTime":   2.0,
+		}))
+	if itemErr != nil {
+		t.Fatalf("extract failed: %v", itemErr)
+	}
+	if !item.Success {
+		t.Fatalf("expected success, got %+v", item)
+	}
+
+	probed := probeAudioOutput(t, item.OutputPath)
+	if probed.Codec != "mp3" {
+		t.Fatalf("expected mp3 codec, got %q", probed.Codec)
+	}
+	assertDurationNear(t, probed.DurationSeconds, 1)
+}
+
 func assertDurationNear(t *testing.T, got, want float64) {
 	t.Helper()
 

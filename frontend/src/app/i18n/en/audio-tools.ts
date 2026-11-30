@@ -27,6 +27,12 @@ export const audioToolsEn = {
   'audioTool.bitrate.losslessWarning':
     'Bitrate is ignored for {format} output because the format is lossless.',
   'audioTool.losslessShort': 'Lossless',
+  'audioTool.range.start': 'Start',
+  'audioTool.range.end': 'End',
+  'audioTool.range.help':
+    'Optional. Leave both empty to extract the whole file; the range applies to the source video or audio.',
+  'audioTool.range.errorInvalid': 'Enter a time as seconds or h:mm:ss.',
+  'audioTool.range.errorEndAfterStart': 'The end must be after the start.',
   'audioTool.action.cancel': 'Cancel',
   'audioTool.progress.aria': 'Audio job progress',
   'audioTool.status.waiting': 'Waiting to start',

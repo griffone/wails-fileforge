@@ -1,6 +1,6 @@
 # FileForge Desktop
 
-A local-first file workbench for Windows, macOS and Linux. FileForge wraps a growing set of conversion and editing tools in a single desktop app: image convert/crop/annotate/compress/watermark/OCR/background removal, PDF merge/split/crop/optimize/OCR/from-images/to-DOCX, Markdown and DOCX to PDF, and video convert/trim/merge/transcribe, plus curated recipes.
+A local-first file workbench for Windows, macOS and Linux. FileForge wraps a growing set of conversion and editing tools in a single desktop app: image convert/crop/annotate/compress/watermark/OCR/background removal, PDF merge/split/crop/optimize/OCR/from-images/to-DOCX, Markdown and DOCX to PDF, video convert/trim/merge/transcribe, audio extract/convert/normalize, URL downloads, and audio-in-video sync, plus curated recipes.
 
 Everything runs on your machine. There are no uploads, accounts, or cloud calls. Background removal and local upscaling install with the rest of the managed toolchain: the first-run setup (or Settings → Tools & Models) downloads their engines and models, and images never leave the machine. The upscale engine and both pinned models (photo and illustration) are checksum-verified downloads that share one ONNX environment with background removal; the illustration choice has an optional advanced override for your own ONNX file. See [docs/upscale.md](docs/upscale.md).
 
@@ -11,9 +11,13 @@ Everything runs on your machine. There are no uploads, accounts, or cloud calls.
 | Image | Convert (PNG/JPG/WebP/GIF), Crop, Annotate (text, arrow, box, blur, redact), Compress to target size, Watermark (text/logo), OCR, Remove background, Upscale 2x/4x — single and batch |
 | PDF | Merge (explicit order), Split (pages, ranges, page count or bookmarks), Crop (presets or margins), Optimize (compression + metadata), OCR (searchable PDF + text sidecar), Images → PDF, PDF → DOCX |
 | Documents | Markdown → PDF (optional header/footer, single and batch), DOCX → PDF (bundled pure-Go renderer, single and batch) |
-| Video | Convert, Trim, Merge, Transcribe (Whisper) |
+| Video | Convert, Trim, Merge, Transcribe (Whisper), Audio in Video (replace or section-based sync) |
+| Audio | Extract (with optional time range), Convert, Normalize (EBU R128) |
+| Web | Download (links → MP4 at a real available resolution, or MP3 at a chosen bitrate) |
 
-Every batch-capable tool plans one output per input and reports partial success per item; PDF Merge, Video Merge, Images → PDF and PDF → DOCX are single-job operations.
+Every batch-capable tool plans one output per input and reports partial success per item; PDF Merge, Video Merge, Images → PDF and PDF → DOCX are single-job operations. Download Media runs a link queue as one job: each link keeps its own kind and quality.
+
+Audio in Video measures the offset between a video and a separately recorded track instead of trusting a number: it reports confidence, the residual at head/middle/tail, and clock drift in ppm, and it offers section-based placement when a single offset cannot hold. Video is always stream-copied. See [docs/media-pack.md](docs/media-pack.md) for the sign convention, the measurement method and the limits.
 
 Curated recipes compose the tools into outcomes: Email PDF, Web image set, Social clip, Clean scan and Burned-in subtitles. Folder automations run a recipe when a matching file arrives; a rule can watch subfolders and filter by extension and file-name patterns.
 
@@ -38,8 +42,8 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Run again:** Image Compress, PDF Optimize, DOCX → PDF and Video Transcribe store the last submitted request and offer "Run again with the same settings", which re-plans the same inputs and produces a collision-safe new output.
 - **Drag reorder:** PDF Merge, Video Merge and multi-input recipes accept drag reordering. The move-up/move-down buttons remain as the keyboard-accessible fallback.
 - **Document thumbnails:** DOCX and Markdown inputs render a first-page thumbnail through the same in-process document engines as the conversion tools, then the shared PDF preview pipeline (`pdftoppm`). Oversized or corrupt documents degrade to the typed "no preview" state instead of failing the card.
-- **Capability panel:** Settings → Tools & Models reports every dependency it can detect — `pdftoppm`, `tesseract`, `pdftotext`, `gs`, `ffmpeg`, `ffprobe`, `libvips`, `cwebp`, `pdf2docx`, background removal, the upscale engine and both upscale models, and Whisper — with install guidance for each missing one.
-- **One run pipeline:** all 20 tool pages use `ToolRunController` for plan → run → observe → verify → undo, and one shared status vocabulary (`frontend/src/app/utils/job-status.ts`) renders job states consistently in the job card, activity drawer, result card and Home.
+- **Capability panel:** Settings → Tools & Models reports every dependency it can detect — `pdftoppm`, `tesseract`, `pdftotext`, `gs`, `ffmpeg`, `ffprobe`, `libvips`, `cwebp`, `pdf2docx`, `yt-dlp`, Deno, background removal, the upscale engine and both upscale models, and Whisper — with install guidance for each missing one.
+- **One run pipeline:** every tool page uses `ToolRunController` for plan → run → observe → verify → undo, and one shared status vocabulary (`frontend/src/app/utils/job-status.ts`) renders job states consistently in the job card, activity drawer, result card and Home.
 
 ## Stack
 
@@ -204,11 +208,11 @@ The Angular dev server is useful for UI work, but Wails IPC is unavailable there
 
 ```bash
 task verify           # go build ./..., go vet ./..., go test ./...
-task verify:frontend  # npm run build + Karma (746 specs)
+task verify:frontend  # npm run build + Karma (1,139 specs)
 task verify:all       # both gates
 ```
 
-The backend suite currently holds 1,184 `Test*` functions under `internal/`.
+The backend suite currently holds 1,701 `Test*` functions under `internal/`.
 
 `task verify:frontend` runs `scripts/verify-frontend.sh`, which resolves a Chromium-based browser automatically: it honors `CHROME_BIN` when set and otherwise looks for `brave`, `brave-browser`, `chromium`, `chromium-browser`, `google-chrome`, or `google-chrome-stable` on `PATH`. Karma falls back to the Chromium bundled by Puppeteer when one is installed.
 
@@ -328,6 +332,8 @@ odd/tasks/                       Organic development task tracking
 - **Auto-update needs a public release feed and a pinned key.** Development builds and builds without an injected public key report updates as unavailable, an AppImage replaces itself, and a deb/rpm/arch install is told to use its package manager and is never offered a download (`internal/update/gate.go`).
 - **Windows auto-update is unverified.** The path downloads the signed installer and runs it after consent, but it has not been exercised on a Windows host.
 - **Undo skips outputs modified after the conversion.** The history records size and modification time and refuses to move a file that no longer matches, so a user edit is never trashed (`internal/jobhistory/history.go`).
+- **Download Media needs a JavaScript runtime for full YouTube formats.** yt-dlp returns a reduced format list without Deno, so the downloader reports a degraded state until the toolchain is installed or repaired. There is no cookie, login or DRM support, and the tool is deliberately absent from MCP because it fetches from the network and the MCP contract is folder-allowlist based (`internal/web/engine/`, `internal/toolchain/service.go`).
+- **Audio-in-video sync measures, it does not guess.** Confidence below 0.5 means "could not measure" and the export asks for explicit confirmation; drift is reported in ppm but not corrected by stretching audio — section-based placement is the supported fix. Analysis refuses inputs longer than 6 hours per side and jobs are capped at 100 sections (`internal/media/analysis/`, `internal/video/engine/audiomix.go`).
 
 ## Generated bindings
 

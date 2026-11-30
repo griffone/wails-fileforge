@@ -281,6 +281,30 @@ func TestCanonicalErrorCodeClassifiesPDFCodes(t *testing.T) {
 
 func TestCanonicalErrorCodeClassifiesVideoCodes(t *testing.T) {
 	assertCanonicalCodes(t, map[string]string{
+		"VIDEO_AUDIO_SYNC_BITRATE_INVALID":          ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_DURATION_UNAVAILABLE":     ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_GAIN_INVALID":             ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_INPUT_NO_VIDEO":           ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_MODE_INVALID":             ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_OFFSET_INVALID":           ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_ORIGINAL_AUDIO_INVALID":   ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_ORIGINAL_AUDIO_MISSING":   ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_OUTPUT_COLLIDES_INPUT":    ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_OUTPUT_EXISTS":            ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_SEGMENTS_REQUIRED":        ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_SEGMENT_INVALID":          ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_SEGMENT_LIMIT":            ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_SEGMENT_OVERLAP":          ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_SOURCE_NO_AUDIO":          ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_SOURCE_NOT_FOUND":         ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_SOURCE_START_INVALID":     ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_VALIDATION_ERROR":         ErrorCodeValidationInvalidInput,
+		"VIDEO_AUDIO_SYNC_CODEC_UNAVAILABLE":        ErrorCodeRuntimeDepMissing,
+		"VIDEO_AUDIO_SYNC_CANCELLED":                ErrorCodeCancelledByUser,
+		"VIDEO_AUDIO_SYNC_EXECUTION_FAILED":         ErrorCodeExecIOTransient,
+		"VIDEO_AUDIO_SYNC_INPUT_OPEN_FAILED":        ErrorCodeExecIOTransient,
+		"VIDEO_AUDIO_SYNC_LOUDNORM_FAILED":          ErrorCodeExecIOTransient,
+		"VIDEO_AUDIO_SYNC_OUTPUT_WRITE_FAILED":      ErrorCodeExecIOTransient,
 		"VIDEO_CONVERT_OUTPUT_COLLIDES_INPUT":       ErrorCodeValidationInvalidInput,
 		"VIDEO_CONVERT_OUTPUT_DIR_NOT_DIRECTORY":    ErrorCodeValidationInvalidInput,
 		"VIDEO_CONVERT_OUTPUT_DIR_NOT_FOUND":        ErrorCodeValidationInvalidInput,
@@ -363,6 +387,23 @@ func TestCanonicalErrorCodeClassifiesAudioCodes(t *testing.T) {
 		"AUDIO_INPUT_OPEN_FAILED":         ErrorCodeExecIOTransient,
 		"AUDIO_LOUDNORM_FAILED":           ErrorCodeExecIOTransient,
 		"AUDIO_OUTPUT_WRITE_FAILED":       ErrorCodeExecIOTransient,
+	})
+}
+
+func TestCanonicalErrorCodeClassifiesWebCodes(t *testing.T) {
+	assertCanonicalCodes(t, map[string]string{
+		"WEB_DOWNLOAD_FORMAT_UNAVAILABLE":  ErrorCodeValidationInvalidInput,
+		"WEB_DOWNLOAD_INVALID_URL":         ErrorCodeValidationInvalidInput,
+		"WEB_DOWNLOAD_ITEMS_MISMATCH":      ErrorCodeValidationInvalidInput,
+		"WEB_DOWNLOAD_ITEMS_REQUIRED":      ErrorCodeValidationInvalidInput,
+		"WEB_DOWNLOAD_OPTIONS_INVALID":     ErrorCodeValidationInvalidInput,
+		"WEB_DOWNLOAD_JS_RUNTIME_MISSING":  ErrorCodeRuntimeDepMissing,
+		"WEB_DOWNLOAD_RUNTIME_UNAVAILABLE": ErrorCodeRuntimeDepMissing,
+		"WEB_DOWNLOAD_UNSUPPORTED_SITE":    ErrorCodeUnsupportedFormat,
+		"WEB_DOWNLOAD_CANCELED":            ErrorCodeCancelledByUser,
+		"WEB_DOWNLOAD_EXECUTION_FAILED":    ErrorCodeExecIOTransient,
+		"WEB_DOWNLOAD_METADATA_FAILED":     ErrorCodeExecIOTransient,
+		"WEB_DOWNLOAD_NO_OUTPUT":           ErrorCodeExecIOTransient,
 	})
 }
 

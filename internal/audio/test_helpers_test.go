@@ -51,6 +51,21 @@ func planDeps() (engine.RuntimeProbe, *engine.EncoderProbe) {
 	return stubRuntimeProbe{}, encoderProbe()
 }
 
+// stubAudioSourceDuration simulates the probe used to validate an extraction
+// range so plan tests never depend on ffprobe or real media.
+func stubAudioSourceDuration(t *testing.T, duration float64, ok bool) {
+	t.Helper()
+
+	original := probeAudioSourceDuration
+	t.Cleanup(func() {
+		probeAudioSourceDuration = original
+	})
+
+	probeAudioSourceDuration = func(context.Context, string) (float64, bool) {
+		return duration, ok
+	}
+}
+
 func audioToolRequest(toolID, mode string, inputPaths []string, options map[string]any) models.JobRequest {
 	return models.JobRequest{
 		ToolID:     toolID,

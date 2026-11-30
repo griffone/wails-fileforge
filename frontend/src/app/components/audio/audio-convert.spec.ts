@@ -225,10 +225,25 @@ describe('AudioConvert', () => {
     expect(request.mode).toBe('single');
     expect(request.options['format']).toBe('mp3');
     expect('bitrateKbps' in request.options).toBeFalse();
+    expect('startTime' in request.options).toBeFalse();
+    expect('endTime' in request.options).toBeFalse();
     expect(component.plan()?.outputs[0].outputPath).toBe(
       '/tmp/song_converted.mp3',
     );
     expect(component.primaryLabel()).toBe('Convert 1 audio file');
+  }));
+
+  it('renders no range fields and never sends a range', fakeAsync(() => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('#audio-tool-range-start')).toBeNull();
+    expect(element.querySelector('#audio-tool-range-end')).toBeNull();
+
+    component.onPathsSelected(['/tmp/song.flac']);
+    flushMicrotasks();
+
+    const request = wailsSpy.planJob.calls.mostRecent().args[0] as JobRequest;
+    expect('startTime' in request.options).toBeFalse();
+    expect('endTime' in request.options).toBeFalse();
   }));
 
   it('sends a chosen lossy format and bitrate', fakeAsync(() => {

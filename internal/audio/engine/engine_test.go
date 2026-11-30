@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -105,6 +107,226 @@ func TestBuildArgsLosslessIgnoresBitrate(t *testing.T) {
 	if !containsSequence(args, "-c:a", "flac") {
 		t.Fatalf("expected the flac encoder, got %v", args)
 	}
+}
+
+func TestBuildArgsRange(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "clip.mp4")
+	if err := os.WriteFile(input, []byte("fixture"), 0o644); err != nil {
+		t.Fatalf("write input: %v", err)
+	}
+
+	tests := []struct {
+		name        string
+		start       float64
+		end         float64
+		wantSeek    string
+		wantTrimmed string
+	}{
+		{name: "no range", start: 0, end: 0},
+		{name: "start only", start: 2, end: 0, wantSeek: "2"},
+		{name: "start and end", start: 2.5, end: 6, wantSeek: "2.5", wantTrimmed: "3.5"},
+		{name: "both unset", start: 0, end: 0},
+	}
+
+	for index, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			output := filepath.Join(dir, fmt.Sprintf("clip-%d.mp3", index))
+			args, err := BuildArgs(Request{
+				InputPath:    input,
+				OutputPath:   output,
+				Format:       FormatMP3,
+				StartSeconds: testCase.start,
+				EndSeconds:   testCase.end,
+			})
+			if err != nil {
+				t.Fatalf("build args: %v", err)
+			}
+
+			inputIndex := indexOf(args, "-i")
+			if inputIndex < 0 {
+				t.Fatalf("expected -i in %v", args)
+			}
+
+			seekIndex := indexOf(args, "-ss")
+			if testCase.wantSeek == "" {
+				if seekIndex >= 0 {
+					t.Fatalf("expected no -ss, got %v", args)
+				}
+			} else {
+				if seekIndex < 0 || seekIndex >= inputIndex {
+					t.Fatalf("expected -ss before -i, got %v", args)
+				}
+				if seekIndex+1 >= len(args) || args[seekIndex+1] != testCase.wantSeek {
+					t.Fatalf("expected -ss %s, got %v", testCase.wantSeek, args)
+				}
+			}
+
+			trimIndex := indexOf(args, "-t")
+			if testCase.wantTrimmed == "" {
+				if trimIndex >= 0 {
+					t.Fatalf("expected no -t, got %v", args)
+				}
+			} else {
+				if trimIndex < 0 || trimIndex <= inputIndex {
+					t.Fatalf("expected -t after -i, got %v", args)
+				}
+				if trimIndex+1 >= len(args) || args[trimIndex+1] != testCase.wantTrimmed {
+					t.Fatalf("expected -t %s, got %v", testCase.wantTrimmed, args)
+				}
+			}
+
+			for _, want := range [][]string{
+				{"-vn"},
+				{"-c:a", "libmp3lame"},
+				{"-b:a", "192k"},
+			} {
+				if !containsSequence(args, want...) {
+					t.Fatalf("expected %v in %v", want, args)
+				}
+			}
+			if args[len(args)-1] != output {
+				t.Fatalf("expected output last, got %q", args[len(args)-1])
+			}
+		})
+	}
+}
+
+func TestValidateRequestRange(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "clip.wav")
+	if err := os.WriteFile(input, []byte("fixture"), 0o644); err != nil {
+		t.Fatalf("write input: %v", err)
+	}
+
+	tests := []struct {
+		name  string
+		start float64
+		end   float64
+		want  string
+	}{
+		{name: "negative start", start: -1, end: 0, want: ErrorCodeRangeInvalid},
+		{name: "end equals start", start: 5, end: 5, want: ErrorCodeRangeInvalid},
+		{name: "end before start", start: 5, end: 4, want: ErrorCodeRangeInvalid},
+		{name: "negative end", start: 0, end: -1, want: ErrorCodeRangeInvalid},
+		{name: "start only", start: 2, end: 0},
+		{name: "end only", start: 0, end: 3},
+		{name: "fractional range", start: 1.5, end: 2.25},
+	}
+
+	for index, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			output := filepath.Join(dir, fmt.Sprintf("clip-%d.mp3", index))
+			err := ValidateRequest(Request{
+				InputPath:    input,
+				OutputPath:   output,
+				Format:       FormatMP3,
+				StartSeconds: testCase.start,
+				EndSeconds:   testCase.end,
+			})
+			if testCase.want == "" {
+				if err != nil {
+					t.Fatalf("expected a valid range, got %v", err)
+				}
+				return
+			}
+			if err == nil || err.Code != testCase.want {
+				t.Fatalf("expected %q, got %v", testCase.want, err)
+			}
+		})
+	}
+}
+
+func TestConvertProgressUsesTrimmedDuration(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "clip.wav")
+	if err := os.WriteFile(input, []byte("fixture"), 0o644); err != nil {
+		t.Fatalf("write input: %v", err)
+	}
+
+	original := SourceDurationProbe
+	t.Cleanup(func() {
+		SourceDurationProbe = original
+	})
+	SourceDurationProbe = func(context.Context, string) (float64, bool) {
+		return 10, true
+	}
+
+	runner := &captureProgressRunner{}
+	err := Convert(context.Background(), stubRuntimeProbe{}, runner, Request{
+		InputPath:    input,
+		OutputPath:   filepath.Join(dir, "clip.mp3"),
+		Format:       FormatMP3,
+		StartSeconds: 2,
+		EndSeconds:   5,
+	}, func(float64, string) {})
+	if err != nil {
+		t.Fatalf("convert: %v", err)
+	}
+
+	if runner.durationSeconds != 3 {
+		t.Fatalf("progress duration = %v, want 3", runner.durationSeconds)
+	}
+}
+
+func TestConvertProgressUsesRemainingDurationForStartOnly(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "clip.wav")
+	if err := os.WriteFile(input, []byte("fixture"), 0o644); err != nil {
+		t.Fatalf("write input: %v", err)
+	}
+
+	original := SourceDurationProbe
+	t.Cleanup(func() {
+		SourceDurationProbe = original
+	})
+	SourceDurationProbe = func(context.Context, string) (float64, bool) {
+		return 10, true
+	}
+
+	runner := &captureProgressRunner{}
+	err := Convert(context.Background(), stubRuntimeProbe{}, runner, Request{
+		InputPath:    input,
+		OutputPath:   filepath.Join(dir, "clip.mp3"),
+		Format:       FormatMP3,
+		StartSeconds: 4,
+	}, func(float64, string) {})
+	if err != nil {
+		t.Fatalf("convert: %v", err)
+	}
+
+	if runner.durationSeconds != 6 {
+		t.Fatalf("progress duration = %v, want 6", runner.durationSeconds)
+	}
+}
+
+type stubRuntimeProbe struct{}
+
+func (stubRuntimeProbe) Check(context.Context) error { return nil }
+
+// captureProgressRunner records the duration the encoder was told to expect and
+// writes a placeholder output so the atomic publish path completes.
+type captureProgressRunner struct {
+	durationSeconds float64
+}
+
+func (r *captureProgressRunner) Run(_ context.Context, _ string, args []string) error {
+	return os.WriteFile(args[len(args)-1], []byte("output"), 0o644)
+}
+
+func (r *captureProgressRunner) RunWithProgress(_ context.Context, _ string, args []string, durationSeconds float64, _ func(percent float64, message string)) error {
+	r.durationSeconds = durationSeconds
+	return r.Run(context.Background(), "ffmpeg", args)
+}
+
+func indexOf(args []string, want string) int {
+	for index, value := range args {
+		if value == want {
+			return index
+		}
+	}
+
+	return -1
 }
 
 func TestValidateRequestRejectsFormatMismatch(t *testing.T) {

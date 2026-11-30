@@ -1,0 +1,12 @@
+<div class="timeline-shell">
+  <canvas
+    #canvas
+    class="timeline-canvas"
+    tabindex="0"
+    role="application"
+    [attr.aria-label]="ariaLabel()"
+    (pointerdown)="onPointerDown($event)"
+    (wheel)="onWheel($event)"
+    (keydown)="onKeydown($event)"
+  ></canvas>
+</div>
