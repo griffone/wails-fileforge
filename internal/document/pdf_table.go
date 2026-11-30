@@ -266,10 +266,7 @@ func (b *cellBuilder) block(node Node, indent float64, level int) error {
 		return b.paragraph(node, indent, b.style, b.e.baseSize, b.align)
 
 	case "heading":
-		style := b.style
-		style.bold = true
-		size := b.e.baseSize * pdfHeadingScale[headingLevel(node)]
-		return b.paragraph(node, indent, style, size, b.align)
+		return b.heading(node, indent)
 
 	case "bulletList", "orderedList", "taskList":
 		return b.list(node, indent, level)
@@ -311,6 +308,39 @@ func (b *cellBuilder) block(node Node, indent float64, level int) error {
 	default:
 		return nil
 	}
+}
+
+// heading renders a heading inside a table cell. It consumes a section number
+// like the block renderer, so numbering matches DOCX even though a cell
+// heading is not a table of contents entry.
+func (b *cellBuilder) heading(node Node, indent float64) error {
+	_, number, ok := b.e.nextHeading()
+	prefix := ""
+	if b.e.numberSections && ok {
+		prefix = number + " "
+	}
+
+	style := b.style
+	style.bold = true
+	size := b.e.baseSize * pdfHeadingScale[headingLevel(node)]
+
+	children := node.Content
+	if prefix != "" {
+		children = append([]Node{{Type: "text", Text: prefix}}, children...)
+	}
+
+	align := b.align
+	if value, ok := pdfParagraphAlignment(node.Attrs); ok {
+		align = value
+	}
+
+	atoms, err := b.e.inlineAtoms(children, style)
+	if err != nil {
+		return err
+	}
+	b.appendLines(b.e.wrapAtoms(atoms, b.avail-indent, size), indent, size, align)
+	b.cursor += 1.2
+	return nil
 }
 
 func (b *cellBuilder) paragraph(node Node, indent float64, style runStyle, size float64, align string) error {
