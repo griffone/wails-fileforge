@@ -18,6 +18,7 @@
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 
 @import "tailwindcss";
+@import "./styles/document-prose.css";
 
 /* --------------------------------------------------------------------------
    1. Utility remap
