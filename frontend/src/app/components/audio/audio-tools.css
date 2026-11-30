@@ -71,6 +71,12 @@
   gap: 12px;
 }
 
+.audio-range {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
 .lossless-warning {
   align-items: flex-start;
 }

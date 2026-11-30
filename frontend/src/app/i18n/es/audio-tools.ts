@@ -24,6 +24,12 @@ export const audioToolsEs = {
   'audioTool.bitrate.losslessWarning':
     'La tasa de bits se ignora para la salida {format} porque el formato no tiene pérdida.',
   'audioTool.losslessShort': 'Sin pérdida',
+  'audioTool.range.start': 'Inicio',
+  'audioTool.range.end': 'Fin',
+  'audioTool.range.help':
+    'Opcional. Deja ambos campos vacíos para extraer el archivo completo; el intervalo se aplica al vídeo o audio de origen.',
+  'audioTool.range.errorInvalid': 'Introduce un tiempo en segundos o h:mm:ss.',
+  'audioTool.range.errorEndAfterStart': 'El fin debe ser posterior al inicio.',
   'audioTool.action.cancel': 'Cancelar',
   'audioTool.progress.aria': 'Progreso del trabajo de audio',
   'audioTool.status.waiting': 'Esperando para empezar',

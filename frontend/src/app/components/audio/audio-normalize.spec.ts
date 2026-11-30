@@ -233,7 +233,22 @@ describe('AudioNormalize', () => {
     expect(request.options['truePeak']).toBe(-1.5);
     expect('format' in request.options).toBeFalse();
     expect('bitrateKbps' in request.options).toBeFalse();
+    expect('startTime' in request.options).toBeFalse();
+    expect('endTime' in request.options).toBeFalse();
     expect(component.primaryLabel()).toBe('Normalize 1 audio file');
+  }));
+
+  it('renders no range fields and never sends a range', fakeAsync(() => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('#audio-tool-range-start')).toBeNull();
+    expect(element.querySelector('#audio-tool-range-end')).toBeNull();
+
+    component.onPathsSelected(['/tmp/voice.wav']);
+    flushMicrotasks();
+
+    const request = wailsSpy.planJob.calls.mostRecent().args[0] as JobRequest;
+    expect('startTime' in request.options).toBeFalse();
+    expect('endTime' in request.options).toBeFalse();
   }));
 
   it('sends the chosen target and true peak', fakeAsync(() => {

@@ -111,14 +111,32 @@ export interface AudioConversionOptions {
   format: AudioFormat;
   /** null means "Auto": the key is omitted and the encoder default applies. */
   bitrateKbps: number | null;
+  /**
+   * Extract only: optional source range in seconds. null means "no limit", and
+   * the key is omitted from the request. Convert never stores or sends them.
+   */
+  startTime?: number | null;
+  endTime?: number | null;
 }
 
-export function defaultAudioConversionOptions(): AudioConversionOptions {
-  return { format: DEFAULT_AUDIO_FORMAT, bitrateKbps: null };
+export function defaultAudioConversionOptions(
+  allowRange = false,
+): AudioConversionOptions {
+  const defaults: AudioConversionOptions = {
+    format: DEFAULT_AUDIO_FORMAT,
+    bitrateKbps: null,
+  };
+  if (allowRange) {
+    defaults.startTime = null;
+    defaults.endTime = null;
+  }
+
+  return defaults;
 }
 
 export function normalizeAudioConversionOptions(
   stored: Record<string, unknown>,
+  allowRange = false,
 ): Partial<AudioConversionOptions> {
   const result: Partial<AudioConversionOptions> = {};
 
@@ -141,7 +159,19 @@ export function normalizeAudioConversionOptions(
     result.bitrateKbps = null;
   }
 
+  if (allowRange) {
+    result.startTime = storedNumberOrNull(stored['startTime']);
+    result.endTime = storedNumberOrNull(stored['endTime']);
+  }
+
   return result;
+}
+
+/** A stored range bound is a non-negative finite number; anything else is unset. */
+function storedNumberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
 }
 
 /** The option shape normalize uses. */

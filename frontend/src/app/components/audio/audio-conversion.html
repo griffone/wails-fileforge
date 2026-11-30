@@ -89,6 +89,51 @@
         </div>
 
         <div class="panel-body">
+          @if (supportsRange) {
+            <div class="audio-range">
+              <div class="field">
+                <label class="label" for="audio-tool-range-start">{{ i18n.t('audioTool.range.start') }}</label>
+                <input
+                  id="audio-tool-range-start"
+                  class="input"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="00:00"
+                  [value]="startInput()"
+                  (input)="onRangeStartInput($event)"
+                  (blur)="onRangeStartBlur($event)"
+                />
+              </div>
+
+              <div class="field">
+                <label class="label" for="audio-tool-range-end">{{ i18n.t('audioTool.range.end') }}</label>
+                <input
+                  id="audio-tool-range-end"
+                  class="input"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="00:30"
+                  [value]="endInput()"
+                  (input)="onRangeEndInput($event)"
+                  (blur)="onRangeEndBlur($event)"
+                />
+              </div>
+            </div>
+
+            @if (rangeError(); as error) {
+              <div class="banner banner-warning error-banner" role="alert">
+                <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                <span>{{ error }}</span>
+              </div>
+            }
+
+            <p class="field-help">{{ i18n.t('audioTool.range.help') }}</p>
+          }
+
           <div class="audio-options">
             <div class="field">
               <label class="label" for="audio-tool-format">{{ i18n.t(copy.formatLabel) }}</label>
