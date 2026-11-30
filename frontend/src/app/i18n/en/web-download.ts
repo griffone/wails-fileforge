@@ -45,11 +45,14 @@ export const webDownloadEn = {
   'webDownload.row.warningPlaylistEmpty':
     'This playlist reported no links, so it will be downloaded as one item.',
   'webDownload.row.choiceVideo': '{height}p MP4',
+  'webDownload.row.choiceVideoCodec': '{height}p {codec} MP4',
   'webDownload.row.choiceVideoBest': 'Best MP4',
+  'webDownload.row.choiceVideoBestCodec': 'Best {codec} MP4',
   'webDownload.row.choiceAudio': 'MP3 {bitrate} kbps',
   'webDownload.row.choiceAudioBest': 'Best MP3',
   'webDownload.row.cappedHint':
     'This link does not offer {height}p. It downloads its best available format, capped at {height}p.',
+  'webDownload.row.codecHint': 'Plays best on modern players.',
 
   'webDownload.queue.videoOne': '1 video',
   'webDownload.queue.videoMany': '{count} videos',

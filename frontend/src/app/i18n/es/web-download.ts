@@ -46,11 +46,15 @@ export const webDownloadEs = {
   'webDownload.row.warningPlaylistEmpty':
     'Esta lista no informó enlaces, así que se descargará como un solo elemento.',
   'webDownload.row.choiceVideo': '{height}p MP4',
+  'webDownload.row.choiceVideoCodec': '{height}p {codec} MP4',
   'webDownload.row.choiceVideoBest': 'Mejor MP4',
+  'webDownload.row.choiceVideoBestCodec': 'Mejor {codec} MP4',
   'webDownload.row.choiceAudio': 'MP3 {bitrate} kbps',
   'webDownload.row.choiceAudioBest': 'Mejor MP3',
   'webDownload.row.cappedHint':
     'Este enlace no ofrece {height}p. Descarga su mejor formato disponible, limitado a {height}p.',
+  'webDownload.row.codecHint':
+    'Se reproduce mejor en reproductores modernos.',
 
   'webDownload.queue.videoOne': '1 video',
   'webDownload.queue.videoMany': '{count} videos',

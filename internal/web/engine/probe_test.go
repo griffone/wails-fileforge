@@ -49,10 +49,51 @@ func TestProbeLinkGroupsVideoFormatsByHeight(t *testing.T) {
 		{Height: 480, Ext: "mp4", VCodec: "avc1.4D401F", FPS: 30, SizeBytes: 58974695},
 		{Height: 360, Ext: "mp4", VCodec: "avc1.42001E", FPS: 30, SizeBytes: 28526904},
 		{Height: 240, Ext: "mp4", VCodec: "avc1.4D4015", FPS: 30, SizeBytes: 40091042},
-		{Height: 144, Ext: "webm", VCodec: "vp9", FPS: 30, SizeBytes: 36057344},
+		{Height: 144, Ext: "mp4", VCodec: "avc1.4D400C", FPS: 30, SizeBytes: 35091455},
 	}
 	if !reflect.DeepEqual(info.Video, want) {
 		t.Fatalf("unexpected video options:\n got %+v\nwant %+v", info.Video, want)
+	}
+}
+
+func TestBuildVideoOptionsPrefersH264AtTheSameHeight(t *testing.T) {
+	audio := ytFormat{FormatID: "258", Ext: "m4a", ACodec: "mp4a.40.2", TBR: 384, FilesizeApprox: 500}
+
+	tests := []struct {
+		name    string
+		formats []ytFormat
+		want    []VideoOption
+	}{
+		{
+			name: "h264 wins over a higher bitrate vp9 at the same height",
+			formats: []ytFormat{
+				{FormatID: "vp9-1080", Ext: "webm", VCodec: "vp9", Height: 1080, FPS: 60, TBR: 3000, FilesizeApprox: 20000, Protocol: "https"},
+				{FormatID: "160", Ext: "mp4", VCodec: "avc1.4D400C", Height: 1080, FPS: 60, TBR: 1000, FilesizeApprox: 10000, Protocol: "https"},
+				audio,
+			},
+			want: []VideoOption{
+				{Height: 1080, Ext: "mp4", VCodec: "avc1.4D400C", FPS: 60, SizeBytes: 10500},
+			},
+		},
+		{
+			name: "a vp9-only height still returns one option",
+			formats: []ytFormat{
+				{FormatID: "vp9-1080", Ext: "webm", VCodec: "vp9", Height: 1080, FPS: 60, TBR: 3000, FilesizeApprox: 20000, Protocol: "https"},
+				audio,
+			},
+			want: []VideoOption{
+				{Height: 1080, Ext: "webm", VCodec: "vp9", FPS: 60, SizeBytes: 20500},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := buildVideoOptions(tt.formats)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("unexpected video options:\n got %+v\nwant %+v", got, tt.want)
+			}
+		})
 	}
 }
 

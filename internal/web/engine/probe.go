@@ -193,8 +193,10 @@ type ytFormat struct {
 }
 
 // buildVideoOptions groups the formats per distinct height and keeps the best
-// candidate at each one. A video-only winner has the best audio size merged in,
-// because the download policy merges the best audio anyway.
+// candidate at each one. H.264 wins a tie at the same height so the option the
+// user picks matches what the selector downloads. A video-only winner has the
+// best audio size merged in, because the download policy merges the best audio
+// anyway.
 func buildVideoOptions(formats []ytFormat) []VideoOption {
 	byHeight := make(map[int]ytFormat)
 	for _, format := range formats {
@@ -349,10 +351,13 @@ func isWebSafariFormat(format ytFormat) bool {
 	return false
 }
 
-// betterVideoFormat prefers a direct download over a streaming variant, then
-// the higher bitrate, then frame rate, then MP4, then format id for a stable
-// result across probes.
+// betterVideoFormat prefers the codec the download policy fetches first, then a
+// direct download over a streaming variant, then the higher bitrate, then frame
+// rate, then MP4, then format id for a stable result across probes.
 func betterVideoFormat(candidate, current ytFormat) bool {
+	if codecRank(candidate) != codecRank(current) {
+		return codecRank(candidate) < codecRank(current)
+	}
 	if protocolRank(candidate) != protocolRank(current) {
 		return protocolRank(candidate) < protocolRank(current)
 	}
@@ -367,6 +372,17 @@ func betterVideoFormat(candidate, current ytFormat) bool {
 	}
 
 	return candidate.FormatID < current.FormatID
+}
+
+// codecRank prefers H.264 so the advertised size and codec describe the stream
+// the selector really downloads; VP9/AV1 only wins when no avc1 exists at that
+// height.
+func codecRank(format ytFormat) int {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(format.VCodec)), "avc1") {
+		return 0
+	}
+
+	return 1
 }
 
 func protocolRank(format ytFormat) int {

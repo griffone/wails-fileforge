@@ -134,8 +134,9 @@ func TestBuildArgs(t *testing.T) {
 	dir := t.TempDir()
 	url := "https://www.youtube.com/watch?v=abc"
 
-	videoHead := []string{"-f", "bv*+ba/b", "--merge-output-format", "mp4"}
-	cappedHead := []string{"-f", "bv*[height<=1080]+ba/b[height<=1080]", "--merge-output-format", "mp4"}
+	videoHead := []string{"-f", "bv*[vcodec^=avc1]+ba[acodec^=mp4a]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b", "--merge-output-format", "mp4"}
+	cappedHead := []string{"-f", "bv*[height<=1080][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]", "--merge-output-format", "mp4"}
+	lowCapHead := []string{"-f", "bv*[height<=144][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=144][ext=mp4]+ba[ext=m4a]/bv*[height<=144]+ba/b[height<=144]", "--merge-output-format", "mp4"}
 	audioHead := func(quality string) []string {
 		return []string{"-f", "ba", "-x", "--audio-format", "mp3", "--audio-quality", quality}
 	}
@@ -155,6 +156,11 @@ func TestBuildArgs(t *testing.T) {
 			name: "video height cap",
 			req:  Request{URL: url, OutputDir: dir, Kind: KindVideo, MaxHeight: 1080},
 			want: append(cappedHead, wantDownloadTail(dir, url)...),
+		},
+		{
+			name: "video low height cap",
+			req:  Request{URL: url, OutputDir: dir, Kind: KindVideo, MaxHeight: 144},
+			want: append(lowCapHead, wantDownloadTail(dir, url)...),
 		},
 		{
 			name: "audio chosen bitrate",

@@ -79,6 +79,37 @@ interface DownloadRow {
   cappedHeight: number;
 }
 
+/** Human name of a probed video codec, or '' when the probe reported none. */
+function videoCodecName(vcodec: string): string {
+  const codec = (vcodec ?? '').trim().toLowerCase();
+  if (!codec) {
+    return '';
+  }
+  if (codec.startsWith('avc1') || codec.startsWith('h264')) {
+    return 'H.264';
+  }
+  if (codec.startsWith('av01')) {
+    return 'AV1';
+  }
+  if (
+    codec.startsWith('hev1') ||
+    codec.startsWith('hvc1') ||
+    codec.startsWith('h265')
+  ) {
+    return 'HEVC';
+  }
+  if (codec.startsWith('vp09') || codec.startsWith('vp9')) {
+    return 'VP9';
+  }
+  return codec.split('.')[0].toUpperCase();
+}
+
+/** True for the codec pair the download selector asks for first. */
+function isH264Codec(vcodec: string): boolean {
+  const codec = (vcodec ?? '').trim().toLowerCase();
+  return codec.startsWith('avc1') || codec.startsWith('h264');
+}
+
 function newPendingRow(
   url: string,
   title = '',
@@ -485,8 +516,17 @@ export class WebDownload implements OnInit, OnDestroy {
   /** Row badge: the choice this row will actually send. */
   rowChoiceLabel(row: DownloadRow): string {
     if (row.kind === 'video') {
-      return row.quality > 0
-        ? this.i18n.t('webDownload.row.choiceVideo', { height: row.quality })
+      const codec = videoCodecName(this.plannedVideoOption(row)?.vcodec ?? '');
+      if (row.quality > 0) {
+        return codec
+          ? this.i18n.t('webDownload.row.choiceVideoCodec', {
+              height: row.quality,
+              codec,
+            })
+          : this.i18n.t('webDownload.row.choiceVideo', { height: row.quality });
+      }
+      return codec
+        ? this.i18n.t('webDownload.row.choiceVideoBestCodec', { codec })
         : this.i18n.t('webDownload.row.choiceVideoBest');
     }
     return row.quality > 0
@@ -494,19 +534,35 @@ export class WebDownload implements OnInit, OnDestroy {
       : this.i18n.t('webDownload.row.choiceAudioBest');
   }
 
-  /** Explains a capped row instead of blocking the run. */
+  /**
+   * Explains a capped row, and warns when the stream this row will download is
+   * not H.264, instead of blocking the run.
+   */
   rowHint(row: DownloadRow): string {
-    if (row.status !== 'ready' || row.kind !== 'video' || row.cappedHeight <= 0) {
+    if (row.status !== 'ready' || row.kind !== 'video') {
       return '';
     }
-    return this.i18n.t('webDownload.row.cappedHint', {
-      height: row.cappedHeight,
-    });
+    const hints: string[] = [];
+    if (row.cappedHeight > 0) {
+      hints.push(
+        this.i18n.t('webDownload.row.cappedHint', {
+          height: row.cappedHeight,
+        }),
+      );
+    }
+    if (this.usesIncompatibleCodec(row)) {
+      hints.push(this.i18n.t('webDownload.row.codecHint'));
+    }
+    return hints.join(' ');
   }
 
-  /** `1080p · MP4 · 60 fps · 320 MB`, omitting what the probe does not know. */
+  /** `1080p · H.264 · MP4 · 60 fps · 320 MB`, omitting what the probe does not know. */
   videoOptionLabel(option: DownloadVideoOption): string {
     const parts = [`${option.height}p`];
+    const codec = videoCodecName(option.vcodec);
+    if (codec) {
+      parts.push(codec);
+    }
     if (option.ext) {
       parts.push(option.ext.toUpperCase());
     }
@@ -814,6 +870,39 @@ export class WebDownload implements OnInit, OnDestroy {
   /** True when the probe reported this exact height for the row. */
   private offersHeight(row: DownloadRow, height: number): boolean {
     return height <= 0 || row.video.some((option) => option.height === height);
+  }
+
+  /**
+   * The video option the backend selector downloads for this row: the chosen
+   * height, or the best available one under the cap, preferring H.264 exactly
+   * like `videoSelector` does.
+   */
+  private plannedVideoOption(row: DownloadRow): DownloadVideoOption | undefined {
+    if (row.quality > 0) {
+      return row.video.find((option) => option.height === row.quality);
+    }
+
+    const cap = row.cappedHeight > 0 ? row.cappedHeight : 0;
+    const candidates =
+      cap > 0 ? row.video.filter((option) => option.height <= cap) : row.video;
+    const compatible = candidates.filter((option) =>
+      isH264Codec(option.vcodec),
+    );
+    const pool = compatible.length > 0 ? compatible : candidates;
+
+    let best: DownloadVideoOption | undefined;
+    for (const option of pool) {
+      if (!best || option.height > best.height) {
+        best = option;
+      }
+    }
+    return best;
+  }
+
+  /** True when the stream this row will download is not the H.264 pair. */
+  private usesIncompatibleCodec(row: DownloadRow): boolean {
+    const option = this.plannedVideoOption(row);
+    return option ? !isH264Codec(option.vcodec) : false;
   }
 
   /**

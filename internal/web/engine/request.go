@@ -122,16 +122,19 @@ func BuildArgs(req Request) ([]string, *WebError) {
 	return args, nil
 }
 
-// videoSelector is a policy, never a hardcoded format id: take the best video
-// up to the cap plus the best audio, and fall back to the best single file when
-// a merge is not possible.
+// videoSelector is a policy, never a hardcoded format id. An MP4 container with
+// VP9 or AV1 inside is not the pair users expect from "MP4", so the policy asks
+// for H.264 video plus AAC audio first, then for any MP4 pair, and only then for
+// whatever the link offers, always keeping the height cap.
 func videoSelector(maxHeight int) string {
-	if maxHeight <= 0 {
-		return "bv*+ba/b"
+	heightCap := ""
+	if maxHeight > 0 {
+		heightCap = fmt.Sprintf("[height<=%d]", maxHeight)
 	}
 
-	cap := fmt.Sprintf("[height<=%d]", maxHeight)
-	return "bv*" + cap + "+ba/b" + cap
+	return "bv*" + heightCap + "[vcodec^=avc1]+ba[acodec^=mp4a]/" +
+		"bv*" + heightCap + "[ext=mp4]+ba[ext=m4a]/" +
+		"bv*" + heightCap + "+ba/b" + heightCap
 }
 
 func audioQuality(bitrateKbps int) string {

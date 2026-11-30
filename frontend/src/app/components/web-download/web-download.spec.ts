@@ -29,11 +29,13 @@ function videoOption(
   height: number,
   sizeBytes: number,
   fps = 30,
+  vcodec = 'avc1.640028',
+  ext = 'mp4',
 ): DownloadVideoOption {
   return {
     height,
-    ext: 'mp4',
-    vcodec: 'avc1.640028',
+    ext,
+    vcodec,
     fps,
     sizeBytes,
     hdr: false,
@@ -73,6 +75,13 @@ function probeVideo(
     ),
     audio: [audioOption(128)],
   };
+}
+
+function probeWithVideo(
+  url: string,
+  video: DownloadVideoOption[],
+): DownloadLinkInfoResponse {
+  return { ...probeVideo(url, 'Alpha clip', 'alpha', []), video };
 }
 
 function probeFailure(url: string, message: string): DownloadLinkInfoResponse {
@@ -265,14 +274,15 @@ describe('WebDownload', () => {
 
     expect(selectOptions(0)).toEqual([
       'Best available',
-      '1080p · MP4 · 30 fps · 320 MB',
-      '720p · MP4 · 30 fps · 150 MB',
+      '1080p · H.264 · MP4 · 30 fps · 320 MB',
+      '720p · H.264 · MP4 · 30 fps · 150 MB',
     ]);
     expect(selectOptions(1)).toEqual([
       'Best available',
-      '720p · MP4 · 30 fps · 150 MB',
+      '720p · H.264 · MP4 · 30 fps · 150 MB',
     ]);
-    expect(component.rowChoiceLabel(component.rows()[0])).toBe('Best MP4');
+    expect(component.rowChoiceLabel(component.rows()[0])).toBe('Best H.264 MP4');
+    expect(component.rowHint(component.rows()[0])).toBe('');
     expect(component.queueSummary()).toBe('2 videos');
 
     expect(wailsSpy.planJob).toHaveBeenCalledTimes(1);
@@ -310,6 +320,70 @@ describe('WebDownload', () => {
 
     expect(wailsSpy.planJob).toHaveBeenCalledTimes(1);
     expect(wailsSpy.runJob).toHaveBeenCalledTimes(1);
+  }));
+
+  it('labels the codec and warns when the selected stream is not H.264', fakeAsync(() => {
+    component.outputDir.set('/tmp/downloads');
+    wailsSpy.probeDownloadLink.and.resolveTo(
+      probeWithVideo(LINK_A, [
+        videoOption(1080, 320 * 1024 * 1024),
+        videoOption(720, 150 * 1024 * 1024, 30, 'vp09.00.10.08', 'webm'),
+      ]),
+    );
+
+    component.draft.set(LINK_A);
+    component.addLinks();
+    flushMicrotasks();
+    tick(200);
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(selectOptions(0)).toEqual([
+      'Best available',
+      '1080p · H.264 · MP4 · 30 fps · 320 MB',
+      '720p · VP9 · WEBM · 30 fps · 150 MB',
+    ]);
+    // Best available downloads the H.264 stream, so there is nothing to warn.
+    expect(component.rowChoiceLabel(component.rows()[0])).toBe('Best H.264 MP4');
+    expect(component.rowHint(component.rows()[0])).toBe('');
+
+    component.onQualityChange(
+      { target: { value: '720' } } as unknown as Event,
+      LINK_A,
+    );
+    tick(200);
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(component.rowChoiceLabel(component.rows()[0])).toBe('720p VP9 MP4');
+    expect(component.rowHint(component.rows()[0])).toBe(
+      'Plays best on modern players.',
+    );
+  }));
+
+  it('warns when every candidate of a row is not H.264', fakeAsync(() => {
+    component.outputDir.set('/tmp/downloads');
+    wailsSpy.probeDownloadLink.and.resolveTo(
+      probeWithVideo(LINK_A, [
+        videoOption(720, 150 * 1024 * 1024, 30, 'vp09.00.10.08', 'webm'),
+      ]),
+    );
+
+    component.draft.set(LINK_A);
+    component.addLinks();
+    flushMicrotasks();
+    tick(200);
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(selectOptions(0)).toEqual([
+      'Best available',
+      '720p · VP9 · WEBM · 30 fps · 150 MB',
+    ]);
+    expect(component.rowChoiceLabel(component.rows()[0])).toBe('Best VP9 MP4');
+    expect(component.rowHint(component.rows()[0])).toBe(
+      'Plays best on modern players.',
+    );
   }));
 
   it('keeps a failed probe row, names it and blocks the run', fakeAsync(() => {
@@ -464,7 +538,7 @@ describe('WebDownload', () => {
     fixture.detectChanges();
 
     const [alpha, beta] = component.rows();
-    expect(component.rowChoiceLabel(alpha)).toBe('1080p MP4');
+    expect(component.rowChoiceLabel(alpha)).toBe('1080p H.264 MP4');
     expect(component.rowChoiceLabel(beta)).toBe('MP3 256 kbps');
     expect(component.queueSummary()).toBe('1 video · 1 audio');
     expect(lastPlanRequest().options).toEqual({

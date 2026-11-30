@@ -942,7 +942,7 @@ func TestExecutePlanUsesEachItemKindAndQuality(t *testing.T) {
 	}
 
 	first := argsByURL[urls[0]]
-	if got := argValue(first, "-f"); got != "bv*[height<=1080]+ba/b[height<=1080]" {
+	if got := argValue(first, "-f"); got != "bv*[height<=1080][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]" {
 		t.Fatalf("expected the 1080p selector, got %q", got)
 	}
 	if got := argValue(first, "--merge-output-format"); got != "mp4" {
@@ -967,8 +967,11 @@ func TestExecutePlanUsesEachItemKindAndQuality(t *testing.T) {
 	}
 
 	third := argsByURL[urls[2]]
-	if got := argValue(third, "-f"); got != "bv*[height<=720]+ba/b[height<=720]" {
+	if got := argValue(third, "-f"); got != "bv*[height<=720][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]" {
 		t.Fatalf("expected the 720p selector, got %q", got)
+	}
+	if firstSelector, thirdSelector := argValue(first, "-f"), argValue(third, "-f"); firstSelector == thirdSelector {
+		t.Fatalf("each item must keep its own height cap, both got %q", firstSelector)
 	}
 	if argValue(third, "--audio-quality") != "" {
 		t.Fatalf("a video item must not inherit the audio item bitrate: %v", third)
