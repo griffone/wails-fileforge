@@ -13,7 +13,26 @@
 //   - one block per table cell, joined with <br>;
 //   - adjacent lists of the same kind may merge into one list when the Markdown
 //     is read again, because GFM has no separator between lists;
-//   - document settings do not affect Markdown.
+//   - document settings do not affect Markdown, except section numbering.
+//
+// Settings deliberately ignored by this exporter:
+//   - the table of contents: Markdown has no page numbers, so a generated TOC
+//     would be a fake. A real TOC belongs to the DOCX and PDF exporters;
+//   - the cover page: a cover is a page layout concept. Markdown starts with
+//     the document body.
+//
+// Section numbering (Settings.SectionNumbering) prefixes each heading with its
+// computed number: "1." for level 1, "1.1" for level 2 and "1.1.1" for level 3.
+//
+// Named paragraph styles map to Markdown as follows:
+//   - "lead" has no Markdown equivalent, so the paragraph is written as-is and
+//     only keeps its paragraph separation;
+//   - "caption" becomes *text* on its own line, the closest Markdown convention
+//     for a caption.
+//
+// Footnotes become [^n] at the reference position plus a definitions block at
+// the end of the document, numbered in first-appearance reading order. Identical
+// footnote texts share one number.
 //
 // Images are embedded as data URLs unless MarkdownOptions.AssetsDir is set, in
 // which case each image is written to <AssetsDir>/image-<n>.<ext> and linked as
@@ -29,6 +48,7 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -57,7 +77,10 @@ func (d *Document) Markdown(opts MarkdownOptions) ([]byte, error) {
 		return nil, err
 	}
 
-	renderer := &markdownRenderer{assetsDir: strings.TrimSpace(opts.AssetsDir)}
+	renderer := &markdownRenderer{
+		assetsDir:      strings.TrimSpace(opts.AssetsDir),
+		numberSections: d.Settings.SectionNumbering,
+	}
 	body, err := renderer.blocks(d.Content.Content, "", false)
 	if err != nil {
 		return nil, err
@@ -67,12 +90,20 @@ func (d *Document) Markdown(opts MarkdownOptions) ([]byte, error) {
 		return []byte{}, nil
 	}
 
+	if definitions := renderer.footnoteDefinitions(); definitions != "" {
+		body += "\n\n" + definitions
+	}
+
 	return []byte(body + "\n"), nil
 }
 
 type markdownRenderer struct {
-	assetsDir  string
-	assetCount int
+	assetsDir      string
+	assetCount     int
+	numberSections bool
+	numbering      [MaxHeadingLevel]int
+	footnotes      []string
+	footnoteNumber map[string]int
 }
 
 type blockPart struct {
@@ -122,13 +153,25 @@ func (r *markdownRenderer) blockParts(nodes []Node, inTable bool) ([]blockPart, 
 func (r *markdownRenderer) block(node Node, inTable bool) (string, error) {
 	switch node.Type {
 	case "paragraph":
-		return r.inline(node.Content, inTable, true)
+		text, err := r.inline(node.Content, inTable, true)
+		if err != nil {
+			return "", err
+		}
+		// Named styles: "lead" has no Markdown equivalent and keeps the plain
+		// text; "caption" becomes an italic line, the closest convention.
+		if style, _, _ := stringAttr(node.Attrs, "style"); strings.EqualFold(strings.TrimSpace(style), "caption") && text != "" {
+			return "*" + text + "*", nil
+		}
+		return text, nil
 
 	case "heading":
 		level := headingLevel(node)
 		text, err := r.inline(node.Content, inTable, false)
 		if err != nil {
 			return "", err
+		}
+		if r.numberSections {
+			text = r.headingNumber(level) + " " + text
 		}
 		return strings.Repeat("#", level) + " " + text, nil
 
@@ -487,6 +530,41 @@ func headingLevel(node Node) int {
 	return 1
 }
 
+// headingNumber advances the section counters and returns the number for a
+// heading at the given level. A level-1 heading restarts all deeper levels, so
+// numbering is stable regardless of where headings appear. Missing ancestor
+// counters count as 1, so a document that opens at level 2 numbers "1.1".
+func (r *markdownRenderer) headingNumber(level int) string {
+	if level < 1 {
+		level = 1
+	}
+	if level > len(r.numbering) {
+		level = len(r.numbering)
+	}
+
+	// Ancestors that never appeared count as 1, so a document that opens at
+	// level 2 numbers "1.1"; the counter for the heading's own level advances
+	// from zero like every other level.
+	for index := 0; index < level-1; index++ {
+		if r.numbering[index] == 0 {
+			r.numbering[index] = 1
+		}
+	}
+	r.numbering[level-1]++
+	for index := level; index < len(r.numbering); index++ {
+		r.numbering[index] = 0
+	}
+
+	parts := make([]string, level)
+	for index := 0; index < level; index++ {
+		parts[index] = strconv.Itoa(r.numbering[index])
+	}
+	if level == 1 {
+		return parts[0] + "."
+	}
+	return strings.Join(parts, ".")
+}
+
 func orderedListStart(node Node) int {
 	if value, present, err := intAttr(node.Attrs, "start"); err == nil && present && value >= 1 {
 		return value
@@ -528,6 +606,21 @@ func (r *markdownRenderer) text(node Node, inTable bool, state *inlineState) str
 	}
 
 	marks := orderedMarks(node.Marks)
+
+	var footnote *Mark
+	if containsMark(marks, "footnote") {
+		withoutFootnote := make([]Mark, 0, len(marks))
+		for index := range marks {
+			if marks[index].Type == "footnote" {
+				note := marks[index]
+				footnote = &note
+				continue
+			}
+			withoutFootnote = append(withoutFootnote, marks[index])
+		}
+		marks = withoutFootnote
+	}
+
 	codeMarked := containsMark(marks, "code")
 
 	rendered := node.Text
@@ -545,7 +638,46 @@ func (r *markdownRenderer) text(node Node, inTable bool, state *inlineState) str
 		rendered = wrapMark(marks[index], rendered)
 	}
 
+	if footnote != nil {
+		rendered += r.footnoteRef(*footnote)
+	}
+
 	return rendered
+}
+
+// footnoteRef records a footnote and returns its [^n] reference. Footnotes are
+// numbered in first-appearance reading order; identical texts share a number.
+func (r *markdownRenderer) footnoteRef(mark Mark) string {
+	text, _, _ := stringAttr(mark.Attrs, "text")
+	text = strings.TrimSpace(text)
+	if r.footnoteNumber == nil {
+		r.footnoteNumber = make(map[string]int)
+	}
+
+	number, ok := r.footnoteNumber[text]
+	if !ok {
+		r.footnotes = append(r.footnotes, text)
+		number = len(r.footnotes)
+		r.footnoteNumber[text] = number
+	}
+
+	return "[^" + strconv.Itoa(number) + "]"
+}
+
+// footnoteDefinitions renders the trailing [^n]: text block, or "" when the
+// document has no footnotes.
+func (r *markdownRenderer) footnoteDefinitions() string {
+	if len(r.footnotes) == 0 {
+		return ""
+	}
+
+	lines := make([]string, len(r.footnotes))
+	for index, text := range r.footnotes {
+		state := &inlineState{atLineStart: true}
+		lines[index] = "[^" + strconv.Itoa(index+1) + "]: " + escapeInlineText(text, false, state)
+	}
+
+	return strings.Join(lines, "\n")
 }
 
 var markPriority = map[string]int{
@@ -557,6 +689,7 @@ var markPriority = map[string]int{
 	"code":      5,
 	"highlight": 6,
 	"textStyle": 7,
+	"footnote":  8,
 }
 
 // orderedMarks returns the marks in a fixed nesting order, independent of the

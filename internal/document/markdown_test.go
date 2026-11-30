@@ -208,6 +208,50 @@ func TestMarkdownGolden(t *testing.T) {
 				bulletList(listItem(para())),
 			),
 		},
+		{
+			name: "section_numbering",
+			doc: withSectionNumbering(emptyDoc(
+				heading(1, "Introduction"),
+				heading(2, "Background"),
+				heading(3, "History"),
+				heading(3, "Scope"),
+				heading(2, "Goals"),
+				para(txt("Body text.")),
+				heading(1, "Method"),
+				heading(2, "Data"),
+				heading(3, "Sources"),
+			)),
+		},
+		{
+			name: "footnotes",
+			doc: emptyDoc(
+				heading(1, "Footnotes"),
+				Node{Type: "heading", Attrs: map[string]any{"level": 2}, Content: []Node{
+					txt("Note in a heading"), txt(" here", footnote("Heading note.")),
+				}},
+				para(
+					txt("First reference"), txt(" note", footnote("Third note.")),
+					txt(" and a second"), txt(" note", footnote("First note.")),
+					txt(" and a third"), txt(" note", footnote("Second note.")),
+					txt(" plus a repeat"), txt(" again", footnote("First note.")),
+					txt("."),
+				),
+				para(
+					txt("Bold note: "),
+					txt("bold", Mark{Type: "bold"}, footnote("Uses *stars* and [brackets].")),
+				),
+			),
+		},
+		{
+			name: "named_styles",
+			doc: emptyDoc(
+				styledParagraph("lead", txt("A lead paragraph keeps its words.")),
+				styledParagraph("normal", txt("A normal paragraph.")),
+				styledParagraph("caption", txt("Figure 1: A caption.")),
+				styledParagraph("caption", txt("Costs * rise and [brackets] stay.")),
+				styledParagraph("lead", txt("Second lead with "), txt("bold", Mark{Type: "bold"}), txt(" inside.")),
+			),
+		},
 	}
 
 	for _, tt := range tests {
@@ -227,6 +271,19 @@ func TestMarkdownGolden(t *testing.T) {
 			assertGolden(t, tt.name+".md", got)
 		})
 	}
+}
+
+func withSectionNumbering(doc *Document) *Document {
+	doc.Settings.SectionNumbering = true
+	return doc
+}
+
+func footnote(text string) Mark {
+	return Mark{Type: "footnote", Attrs: map[string]any{"text": text}}
+}
+
+func styledParagraph(style string, children ...Node) Node {
+	return Node{Type: "paragraph", Attrs: map[string]any{"style": style}, Content: children}
 }
 
 func TestMarkdownImageAssets(t *testing.T) {
