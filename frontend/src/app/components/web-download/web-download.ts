@@ -68,6 +68,15 @@ interface DownloadRow {
   video: DownloadVideoOption[];
   audio: DownloadAudioOption[];
   fromPlaylist: boolean;
+  /** This row's own target: an MP4 video or an MP3 audio track. */
+  kind: DownloadKind;
+  /** 0 means best; otherwise a height (video) or kbps (audio). */
+  quality: number;
+  /**
+   * Height copied by "Apply to all" that this link does not offer. The row
+   * downloads its best (already capped by that value) and the hint says so.
+   */
+  cappedHeight: number;
 }
 
 function newPendingRow(
@@ -87,6 +96,9 @@ function newPendingRow(
     video: [],
     audio: [],
     fromPlaylist,
+    kind: 'video',
+    quality: 0,
+    cappedHeight: 0,
   };
 }
 
@@ -177,13 +189,6 @@ export class WebDownload implements OnInit, OnDestroy {
 
   readonly draft = signal('');
   readonly rows = signal<DownloadRow[]>([]);
-  readonly kind = signal<DownloadKind>('video');
-  /**
-   * Per-row requested quality. Video values are heights, audio values are
-   * kbps; 0 always means "best available". The map is reset when the kind
-   * changes because a height and a bitrate are not comparable.
-   */
-  readonly quality = signal<Record<string, number>>({});
 
   /** Intake feedback (ignored links, playlist expansion). */
   private readonly intakeNotice = signal<Notice | null>(null);
@@ -224,70 +229,27 @@ export class WebDownload implements OnInit, OnDestroy {
     return this.intakeNotice();
   });
 
-  /** Explicit caps selected across the queue; more than one cannot be sent. */
-  private readonly explicitQualities = computed(() => {
-    const values = new Set<number>();
-    for (const row of this.rows()) {
-      if (row.status !== 'ready') {
-        continue;
-      }
-      const value = this.qualityFor(row.url);
-      if (value > 0) {
-        values.add(value);
-      }
+  /** How many videos and how many audio tracks the ready rows will download. */
+  readonly queueSummary = computed(() => {
+    const ready = this.rows().filter((row) => row.status === 'ready');
+    const videos = ready.filter((row) => row.kind === 'video').length;
+    const audios = ready.length - videos;
+    const parts: string[] = [];
+    if (videos > 0) {
+      parts.push(
+        videos === 1
+          ? this.i18n.t('webDownload.queue.videoOne')
+          : this.i18n.t('webDownload.queue.videoMany', { count: videos }),
+      );
     }
-    return [...values];
-  });
-
-  /** The single value the backend receives; 0 means best. */
-  private readonly policyValue = computed(() => {
-    const explicit = this.explicitQualities();
-    return explicit.length === 1 ? explicit[0] : 0;
-  });
-
-  /**
-   * True when the rows cannot agree on one policy. A row at 0 is compatible
-   * when it does not offer the selected height: its best is already at or
-   * below the cap, so it means the same thing.
-   */
-  readonly qualityConflict = computed(() => {
-    const explicit = this.explicitQualities();
-    if (explicit.length > 1) {
-      return true;
+    if (audios > 0) {
+      parts.push(
+        audios === 1
+          ? this.i18n.t('webDownload.queue.audioOne')
+          : this.i18n.t('webDownload.queue.audioMany', { count: audios }),
+      );
     }
-
-    const policy = this.policyValue();
-    for (const row of this.rows()) {
-      if (row.status !== 'ready') {
-        continue;
-      }
-      const value = this.qualityFor(row.url);
-      if (value === policy) {
-        continue;
-      }
-      if (value === 0 && !this.supportsQuality(row, policy)) {
-        continue;
-      }
-      return true;
-    }
-
-    return false;
-  });
-
-  readonly kindSummary = computed(() =>
-    this.kind() === 'video'
-      ? this.i18n.t('webDownload.kind.videoSummary')
-      : this.i18n.t('webDownload.kind.audioSummary'),
-  );
-
-  readonly qualitySummary = computed(() => {
-    const value = this.policyValue();
-    if (value <= 0) {
-      return this.i18n.t('webDownload.quality.summaryBest');
-    }
-    return this.kind() === 'video'
-      ? this.i18n.t('webDownload.quality.summaryVideo', { height: value })
-      : this.i18n.t('webDownload.quality.summaryAudio', { bitrate: value });
+    return parts.join(' · ');
   });
 
   readonly destinationLabel = computed(
@@ -301,7 +263,6 @@ export class WebDownload implements OnInit, OnDestroy {
       this.rows().length > 0 &&
       this.pendingCount() === 0 &&
       this.failedCount() === 0 &&
-      !this.qualityConflict() &&
       this.outputDir().trim().length > 0,
   );
 
@@ -335,9 +296,6 @@ export class WebDownload implements OnInit, OnDestroy {
     }
     if (this.failedCount() > 0) {
       return this.i18n.t('webDownload.helper.failed');
-    }
-    if (this.qualityConflict()) {
-      return this.i18n.t('webDownload.helper.qualityConflict');
     }
     if (this.outputDir().trim().length === 0) {
       return this.i18n.t('webDownload.helper.destination');
@@ -412,7 +370,6 @@ export class WebDownload implements OnInit, OnDestroy {
   clear(): void {
     this.draft.set('');
     this.rows.set([]);
-    this.quality.set({});
     this.intakeNotice.set(null);
     this.job.clear();
   }
@@ -423,7 +380,6 @@ export class WebDownload implements OnInit, OnDestroy {
     }
 
     this.rows.update((rows) => rows.filter((row) => row.url !== url));
-    this.dropQuality(url);
     this.syncQueue();
   }
 
@@ -444,45 +400,108 @@ export class WebDownload implements OnInit, OnDestroy {
     this.probeLink(url);
   }
 
-  setKind(kind: DownloadKind): void {
-    if (kind === this.kind()) {
-      return;
-    }
+  /** Switches one row between MP4 video and MP3 audio; quality starts at best. */
+  onRowKindChange(event: Event, url: string): void {
+    const select = event.target as HTMLSelectElement | null;
+    const kind: DownloadKind = select?.value === 'audio' ? 'audio' : 'video';
 
-    this.kind.set(kind);
-    // A height and a bitrate are not comparable; every row restarts at best.
-    this.quality.set({});
+    this.rows.update((rows) =>
+      rows.map((row) =>
+        row.url === url && row.kind !== kind
+          ? { ...row, kind, quality: 0, cappedHeight: 0 }
+          : row,
+      ),
+    );
     this.schedulePlan();
-  }
-
-  qualityFor(url: string): number {
-    return this.quality()[url] ?? 0;
   }
 
   onQualityChange(event: Event, url: string): void {
     const select = event.target as HTMLSelectElement | null;
-    const value = Number(select?.value ?? '0');
-    const next = Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
-    this.quality.update((current) => ({ ...current, [url]: next }));
+    const raw = Number(select?.value ?? '0');
+    const quality = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+
+    this.rows.update((rows) =>
+      rows.map((row) =>
+        row.url === url ? { ...row, quality, cappedHeight: 0 } : row,
+      ),
+    );
     this.schedulePlan();
   }
 
   /**
-   * Copies one row's quality to every row that can offer it. A video row
-   * without that height keeps its own best: the cap still applies to it, so
-   * setting it to 0 is the truthful value.
+   * Copies one row's kind and quality to every ready row. A video row that
+   * does not offer that height falls back to its own best with the cap still
+   * applied, so the run is never blocked.
    */
-  applyQualityToAll(url: string): void {
-    const value = this.qualityFor(url);
-    const next: Record<string, number> = {};
-    for (const row of this.rows()) {
-      if (row.status !== 'ready') {
-        continue;
-      }
-      next[row.url] = this.supportsQuality(row, value) ? value : 0;
+  applyChoiceToAll(url: string): void {
+    const source = this.rows().find((row) => row.url === url);
+    if (!source || source.status !== 'ready') {
+      return;
     }
-    this.quality.set(next);
+    const kind = source.kind;
+    const value = source.quality;
+
+    this.rows.update((rows) =>
+      rows.map((row) => {
+        if (row.status !== 'ready') {
+          return row;
+        }
+        const supported =
+          kind === 'audio' || value <= 0 || this.offersHeight(row, value);
+        return {
+          ...row,
+          kind,
+          quality: supported ? value : 0,
+          cappedHeight: supported || value <= 0 ? 0 : value,
+        };
+      }),
+    );
     this.schedulePlan();
+  }
+
+  /** Distinct video heights the probe reported for one row, highest first. */
+  videoHeights(row: DownloadRow): number[] {
+    const seen = new Set<number>();
+    const heights: number[] = [];
+    for (const option of row.video) {
+      if (option.height > 0 && !seen.has(option.height)) {
+        seen.add(option.height);
+        heights.push(option.height);
+      }
+    }
+    return heights.sort((left, right) => right - left);
+  }
+
+  hasVideoHeight(row: DownloadRow, height: number): boolean {
+    return row.video.some((option) => option.height === height);
+  }
+
+  /** Label of the select entry for one height, reusing the probed metadata. */
+  videoHeightLabel(row: DownloadRow, height: number): string {
+    const option = row.video.find((candidate) => candidate.height === height);
+    return option ? this.videoOptionLabel(option) : `${height}p`;
+  }
+
+  /** Row badge: the choice this row will actually send. */
+  rowChoiceLabel(row: DownloadRow): string {
+    if (row.kind === 'video') {
+      return row.quality > 0
+        ? this.i18n.t('webDownload.row.choiceVideo', { height: row.quality })
+        : this.i18n.t('webDownload.row.choiceVideoBest');
+    }
+    return row.quality > 0
+      ? this.i18n.t('webDownload.row.choiceAudio', { bitrate: row.quality })
+      : this.i18n.t('webDownload.row.choiceAudioBest');
+  }
+
+  /** Explains a capped row instead of blocking the run. */
+  rowHint(row: DownloadRow): string {
+    if (row.status !== 'ready' || row.kind !== 'video' || row.cappedHeight <= 0) {
+      return '';
+    }
+    return this.i18n.t('webDownload.row.cappedHint', {
+      height: row.cappedHeight,
+    });
   }
 
   /** `1080p · MP4 · 60 fps · 320 MB`, omitting what the probe does not know. */
@@ -553,7 +572,6 @@ export class WebDownload implements OnInit, OnDestroy {
     this.job.reset();
     this.draft.set('');
     this.rows.set([]);
-    this.quality.set({});
     this.intakeNotice.set(null);
     this.probeQueue.length = 0;
     this.activeProbes = 0;
@@ -561,8 +579,6 @@ export class WebDownload implements OnInit, OnDestroy {
 
   private buildRequest(): JobRequest {
     const rows = this.rows();
-    const kind = this.kind();
-    const policy = this.policyValue();
 
     return {
       toolId: WEB_DOWNLOAD_TOOL_ID,
@@ -570,38 +586,66 @@ export class WebDownload implements OnInit, OnDestroy {
       inputPaths: rows.map((row) => row.url),
       outputDir: this.outputDir().trim(),
       options: {
-        kind,
-        maxHeight: kind === 'video' ? policy : 0,
-        audioBitrateKbps: kind === 'audio' ? policy : 0,
         items: rows.map((row) => ({
           url: row.url,
           title: row.title,
           id: row.id,
-          ext: kind === 'video' ? 'mp4' : 'mp3',
+          ext: row.kind === 'video' ? 'mp4' : 'mp3',
+          kind: row.kind,
+          maxHeight: row.kind === 'video' ? this.videoMaxHeight(row) : 0,
+          audioBitrateKbps: row.kind === 'audio' ? row.quality : 0,
         })),
       },
     };
   }
 
   private adoptRequest(request: JobRequest): void {
-    const kind: DownloadKind =
+    const fallbackKind: DownloadKind =
       request.options['kind'] === 'audio' ? 'audio' : 'video';
+    const fallbackHeight = this.numericOption(request.options['maxHeight']);
+    const fallbackBitrate = this.numericOption(
+      request.options['audioBitrateKbps'],
+    );
     const rawItems = request.options['items'];
     const items = Array.isArray(rawItems)
       ? (rawItems as Array<Record<string, unknown>>)
       : [];
 
-    this.kind.set(kind);
-    this.quality.set({});
     this.rows.set(
-      items.map((item) => ({
-        ...newPendingRow(String(item['url'] ?? '')),
-        title: String(item['title'] ?? ''),
-        id: String(item['id'] ?? ''),
-        status: 'ready' as RowStatus,
-      })),
+      items.map((item) => {
+        const itemKind =
+          item['kind'] === 'audio'
+            ? 'audio'
+            : item['kind'] === 'video'
+              ? 'video'
+              : fallbackKind;
+        const quality =
+          itemKind === 'audio'
+            ? this.optionValue(item['audioBitrateKbps'], fallbackBitrate)
+            : this.optionValue(item['maxHeight'], fallbackHeight);
+        return {
+          ...newPendingRow(String(item['url'] ?? '')),
+          title: String(item['title'] ?? ''),
+          id: String(item['id'] ?? ''),
+          status: 'ready' as RowStatus,
+          kind: itemKind,
+          quality,
+        };
+      }),
     );
     this.intakeNotice.set(null);
+  }
+
+  /** A quality option from an adopted request; omitted values inherit. */
+  private optionValue(value: unknown, fallback: number): number {
+    return value === undefined || value === null
+      ? fallback
+      : this.numericOption(value);
+  }
+
+  private numericOption(value: unknown): number {
+    const parsed = Number(value ?? 0);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
   }
 
   /** Mirrors the row order into the controller's queue, without re-planning. */
@@ -735,7 +779,6 @@ export class WebDownload implements OnInit, OnDestroy {
       this.rows.update((rows) =>
         rows.filter((candidate) => candidate.url !== row.url),
       );
-      this.dropQuality(row.url);
       this.syncQueue();
       return;
     }
@@ -749,7 +792,6 @@ export class WebDownload implements OnInit, OnDestroy {
       next.splice(index, 1, ...expansions);
       return next;
     });
-    this.dropQuality(row.url);
     this.intakeNotice.set({
       tone: 'info',
       text: this.i18n.t('webDownload.notice.playlistExpanded', {
@@ -769,27 +811,17 @@ export class WebDownload implements OnInit, OnDestroy {
     );
   }
 
-  private dropQuality(url: string): void {
-    if (!(url in this.quality())) {
-      return;
-    }
-    this.quality.update((current) => {
-      const next = { ...current };
-      delete next[url];
-      return next;
-    });
+  /** True when the probe reported this exact height for the row. */
+  private offersHeight(row: DownloadRow, height: number): boolean {
+    return height <= 0 || row.video.some((option) => option.height === height);
   }
 
-  private supportsQuality(row: DownloadRow, value: number): boolean {
-    if (value <= 0) {
-      return true;
-    }
-    if (this.kind() === 'audio') {
-      // Every MP3 target is reachable from any source audio track.
-      return true;
-    }
-
-    return row.video.some((option) => option.height === value);
+  /**
+   * Height sent for a video row: the chosen height, or the cap that a
+   * "best available" fallback must respect.
+   */
+  private videoMaxHeight(row: DownloadRow): number {
+    return row.cappedHeight > 0 ? row.cappedHeight : row.quality;
   }
 
   private ignoredLinksNotice(empty: number, duplicate: number): Notice | null {

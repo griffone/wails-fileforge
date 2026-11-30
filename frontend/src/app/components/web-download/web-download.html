@@ -92,6 +92,9 @@
                       @if (rowDuration(row); as duration) {
                         <span class="badge badge-neutral mono">{{ duration }}</span>
                       }
+                      @if (row.status === 'ready') {
+                        <span class="badge badge-neutral">{{ rowChoiceLabel(row) }}</span>
+                      }
                       @if (row.fromPlaylist) {
                         <span class="badge badge-neutral">{{ i18n.t('webDownload.row.playlistItem') }}</span>
                       }
@@ -102,6 +105,10 @@
                         <lucide-icon [img]="alertIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
                         <span>{{ row.message }}</span>
                       </p>
+                    }
+
+                    @if (rowHint(row); as hint) {
+                      <p class="link-hint" role="status">{{ hint }}</p>
                     }
                   </div>
 
@@ -118,16 +125,28 @@
                       </button>
                     } @else {
                       <select
+                        class="select row-kind"
+                        [attr.aria-label]="i18n.t('webDownload.row.kindAria', { name: rowName(row) })"
+                        [value]="row.kind"
+                        (change)="onRowKindChange($event, row.url)"
+                      >
+                        <option value="video">{{ i18n.t('webDownload.kind.video') }}</option>
+                        <option value="audio">{{ i18n.t('webDownload.kind.audio') }}</option>
+                      </select>
+                      <select
                         [id]="'web-download-quality-' + $index"
                         class="select row-quality"
                         [attr.aria-label]="i18n.t('webDownload.quality.aria', { name: rowName(row) })"
-                        [value]="qualityFor(row.url)"
+                        [value]="row.quality"
                         (change)="onQualityChange($event, row.url)"
                       >
-                        @if (kind() === 'video') {
+                        @if (row.kind === 'video') {
                           <option value="0">{{ i18n.t('webDownload.quality.bestVideo') }}</option>
-                          @for (option of row.video; track option.height) {
-                            <option [value]="option.height">{{ videoOptionLabel(option) }}</option>
+                          @for (height of videoHeights(row); track height) {
+                            <option [value]="height">{{ videoHeightLabel(row, height) }}</option>
+                          }
+                          @if (row.quality > 0 && !hasVideoHeight(row, row.quality)) {
+                            <option [value]="row.quality">{{ row.quality }}p</option>
                           }
                         } @else {
                           <option value="0">{{ i18n.t('webDownload.quality.bestAudio') }}</option>
@@ -140,7 +159,7 @@
                         type="button"
                         class="btn btn-ghost btn-sm"
                         [attr.aria-label]="i18n.t('webDownload.quality.applyAllAria')"
-                        (click)="applyQualityToAll(row.url)"
+                        (click)="applyChoiceToAll(row.url)"
                       >
                         {{ i18n.t('webDownload.quality.applyAll') }}
                       </button>
@@ -182,49 +201,18 @@
             <h2 class="panel-title">{{ i18n.t('webDownload.output.title') }}</h2>
             <p class="panel-sub">{{ i18n.t('webDownload.output.sub') }}</p>
           </div>
-          <span class="badge badge-neutral">{{ kindSummary() }}</span>
+          @if (queueSummary(); as summary) {
+            <span class="badge badge-neutral">{{ summary }}</span>
+          }
         </div>
 
         <div class="panel-body">
-          <div class="field">
-            <span class="label" id="web-download-kind-label">{{ i18n.t('webDownload.kind.label') }}</span>
-            <div class="kind-toggle" role="group" aria-labelledby="web-download-kind-label">
-              <button
-                type="button"
-                class="chip kind-option"
-                [class.is-active]="kind() === 'video'"
-                [attr.aria-pressed]="kind() === 'video'"
-                (click)="setKind('video')"
-              >
-                {{ i18n.t('webDownload.kind.video') }}
-              </button>
-              <button
-                type="button"
-                class="chip kind-option"
-                [class.is-active]="kind() === 'audio'"
-                [attr.aria-pressed]="kind() === 'audio'"
-                (click)="setKind('audio')"
-              >
-                {{ i18n.t('webDownload.kind.audio') }}
-              </button>
-            </div>
-            <p class="field-help">{{ i18n.t('webDownload.kind.help') }}</p>
-          </div>
-
-          @if (qualityConflict()) {
-            <div class="banner banner-warning error-banner" role="alert">
-              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
-              <span>{{ i18n.t('webDownload.notice.qualityConflict') }}</span>
-            </div>
-          }
-
           <app-output-plan-card
             [plan]="plan()"
             [loading]="planLoading()"
             [destinationLabel]="destinationLabel()"
             [isDefaultDestination]="false"
-            [targetLabel]="kindSummary()"
-            [targetValue]="qualitySummary()"
+            [targetValue]="queueSummary()"
             (changeDestination)="chooseOutputFolder()"
           ></app-output-plan-card>
 

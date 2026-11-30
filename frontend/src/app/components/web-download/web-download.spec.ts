@@ -249,7 +249,7 @@ describe('WebDownload', () => {
     expect(component.actionHelper()).toBe('Add at least one link to download.');
   });
 
-  it('probes two links and sends the exact policy request once', fakeAsync(() => {
+  it('probes two links and sends one per-row request', fakeAsync(() => {
     component.outputDir.set('/tmp/downloads');
     component.draft.set(`${LINK_A}\n${LINK_B}`);
     component.addLinks();
@@ -272,6 +272,8 @@ describe('WebDownload', () => {
       'Best available',
       '720p · MP4 · 30 fps · 150 MB',
     ]);
+    expect(component.rowChoiceLabel(component.rows()[0])).toBe('Best MP4');
+    expect(component.queueSummary()).toBe('2 videos');
 
     expect(wailsSpy.planJob).toHaveBeenCalledTimes(1);
     const request = lastPlanRequest();
@@ -280,12 +282,25 @@ describe('WebDownload', () => {
     expect(request.inputPaths).toEqual([LINK_A, LINK_B]);
     expect(request.outputDir).toBe('/tmp/downloads');
     expect(request.options).toEqual({
-      kind: 'video',
-      maxHeight: 0,
-      audioBitrateKbps: 0,
       items: [
-        { url: LINK_A, title: 'Alpha clip', id: 'alpha', ext: 'mp4' },
-        { url: LINK_B, title: 'Beta clip', id: 'beta', ext: 'mp4' },
+        {
+          url: LINK_A,
+          title: 'Alpha clip',
+          id: 'alpha',
+          ext: 'mp4',
+          kind: 'video',
+          maxHeight: 0,
+          audioBitrateKbps: 0,
+        },
+        {
+          url: LINK_B,
+          title: 'Beta clip',
+          id: 'beta',
+          ext: 'mp4',
+          kind: 'video',
+          maxHeight: 0,
+          audioBitrateKbps: 0,
+        },
       ],
     });
 
@@ -384,7 +399,7 @@ describe('WebDownload', () => {
     expect(component.selectedPaths()).toEqual([LINK_A, LINK_B]);
   }));
 
-  it('switches to audio and sends bitrate targets with mp3 items', fakeAsync(() => {
+  it('switches one row to audio and sends its bitrate with an mp3 item', fakeAsync(() => {
     component.outputDir.set('/tmp/downloads');
     component.draft.set(LINK_A);
     component.addLinks();
@@ -392,17 +407,27 @@ describe('WebDownload', () => {
     tick(200);
     flushMicrotasks();
 
-    component.setKind('audio');
+    component.onRowKindChange(
+      { target: { value: 'audio' } } as unknown as Event,
+      LINK_A,
+    );
     tick(200);
     flushMicrotasks();
     fixture.detectChanges();
 
     const request = lastPlanRequest();
     expect(request.options).toEqual({
-      kind: 'audio',
-      maxHeight: 0,
-      audioBitrateKbps: 0,
-      items: [{ url: LINK_A, title: 'Alpha clip', id: 'alpha', ext: 'mp3' }],
+      items: [
+        {
+          url: LINK_A,
+          title: 'Alpha clip',
+          id: 'alpha',
+          ext: 'mp3',
+          kind: 'audio',
+          maxHeight: 0,
+          audioBitrateKbps: 0,
+        },
+      ],
     });
     expect(selectOptions(0)).toEqual([
       'Best (VBR)',
@@ -414,7 +439,62 @@ describe('WebDownload', () => {
     expect(selectOptions(0).some((label) => label.includes('p ·'))).toBeFalse();
   }));
 
-  it('keeps one policy per run and applies a row quality to every link', fakeAsync(() => {
+  it('builds a mixed queue with each row own kind and quality', fakeAsync(() => {
+    component.outputDir.set('/tmp/downloads');
+    component.draft.set(`${LINK_A}\n${LINK_B}`);
+    component.addLinks();
+    flushMicrotasks();
+    tick(200);
+    flushMicrotasks();
+
+    component.onQualityChange(
+      { target: { value: '1080' } } as unknown as Event,
+      LINK_A,
+    );
+    component.onRowKindChange(
+      { target: { value: 'audio' } } as unknown as Event,
+      LINK_B,
+    );
+    component.onQualityChange(
+      { target: { value: '256' } } as unknown as Event,
+      LINK_B,
+    );
+    tick(200);
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    const [alpha, beta] = component.rows();
+    expect(component.rowChoiceLabel(alpha)).toBe('1080p MP4');
+    expect(component.rowChoiceLabel(beta)).toBe('MP3 256 kbps');
+    expect(component.queueSummary()).toBe('1 video · 1 audio');
+    expect(lastPlanRequest().options).toEqual({
+      items: [
+        {
+          url: LINK_A,
+          title: 'Alpha clip',
+          id: 'alpha',
+          ext: 'mp4',
+          kind: 'video',
+          maxHeight: 1080,
+          audioBitrateKbps: 0,
+        },
+        {
+          url: LINK_B,
+          title: 'Beta clip',
+          id: 'beta',
+          ext: 'mp3',
+          kind: 'audio',
+          maxHeight: 0,
+          audioBitrateKbps: 256,
+        },
+      ],
+    });
+    // Different per-row choices are a valid queue, not a blocker.
+    expect(component.canPlan()).toBeTrue();
+    expect(component.canRun()).toBeTrue();
+  }));
+
+  it('copies kind and quality to all, capping rows without that height', fakeAsync(() => {
     component.outputDir.set('/tmp/downloads');
     wailsSpy.probeDownloadLink.and.callFake((url: string) =>
       Promise.resolve(
@@ -422,7 +502,7 @@ describe('WebDownload', () => {
           url,
           url === LINK_A ? 'Alpha clip' : 'Beta clip',
           url === LINK_A ? 'alpha' : 'beta',
-          [1080, 720],
+          url === LINK_A ? [1080, 720] : [720],
         ),
       ),
     );
@@ -437,17 +517,75 @@ describe('WebDownload', () => {
       { target: { value: '1080' } } as unknown as Event,
       LINK_A,
     );
-    expect(component.qualityConflict()).toBeTrue();
-    expect(component.canRun()).toBeFalse();
+    component.applyChoiceToAll(LINK_A);
+    tick(200);
+    flushMicrotasks();
+    fixture.detectChanges();
 
-    component.applyQualityToAll(LINK_A);
+    const [, beta] = component.rows();
+    expect(beta.kind).toBe('video');
+    expect(beta.quality).toBe(0);
+    expect(beta.cappedHeight).toBe(1080);
+    expect(component.rowHint(beta)).toBe(
+      'This link does not offer 1080p. It downloads its best available format, capped at 1080p.',
+    );
+    expect(lastPlanRequest().options['items']).toEqual([
+      {
+        url: LINK_A,
+        title: 'Alpha clip',
+        id: 'alpha',
+        ext: 'mp4',
+        kind: 'video',
+        maxHeight: 1080,
+        audioBitrateKbps: 0,
+      },
+      {
+        url: LINK_B,
+        title: 'Beta clip',
+        id: 'beta',
+        ext: 'mp4',
+        kind: 'video',
+        maxHeight: 1080,
+        audioBitrateKbps: 0,
+      },
+    ]);
+    expect(component.canRun()).toBeTrue();
+
+    // Applying an audio choice also copies the kind, even over a video row.
+    component.onRowKindChange(
+      { target: { value: 'audio' } } as unknown as Event,
+      LINK_A,
+    );
+    component.onQualityChange(
+      { target: { value: '320' } } as unknown as Event,
+      LINK_A,
+    );
+    component.applyChoiceToAll(LINK_A);
     tick(200);
     flushMicrotasks();
 
-    expect(component.qualityConflict()).toBeFalse();
-    expect(component.qualityFor(LINK_B)).toBe(1080);
-    expect(lastPlanRequest().options['maxHeight']).toBe(1080);
-    expect(component.canRun()).toBeTrue();
+    expect(component.rows().every((row) => row.kind === 'audio')).toBeTrue();
+    expect(component.rows().map((row) => row.quality)).toEqual([320, 320]);
+    expect(lastPlanRequest().options['items']).toEqual([
+      {
+        url: LINK_A,
+        title: 'Alpha clip',
+        id: 'alpha',
+        ext: 'mp3',
+        kind: 'audio',
+        maxHeight: 0,
+        audioBitrateKbps: 320,
+      },
+      {
+        url: LINK_B,
+        title: 'Beta clip',
+        id: 'beta',
+        ext: 'mp3',
+        kind: 'audio',
+        maxHeight: 0,
+        audioBitrateKbps: 320,
+      },
+    ]);
   }));
 
   it('removes a row and keeps the queue in sync', fakeAsync(() => {    component.outputDir.set('/tmp/downloads');

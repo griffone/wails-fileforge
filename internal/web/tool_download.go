@@ -181,6 +181,7 @@ func (t *DownloadTool) Plan(ctx context.Context, req models.JobRequest) (models.
 	outputs := make([]models.PlannedOutput, 0, len(req.InputPaths))
 	warnings := make([]string, 0, len(req.InputPaths))
 	used := make(map[string]struct{}, len(items))
+	resolvedItems := make([]map[string]any, 0, len(items))
 
 	for index, item := range items {
 		url := strings.TrimSpace(req.InputPaths[index])
@@ -196,6 +197,12 @@ func (t *DownloadTool) Plan(ctx context.Context, req models.JobRequest) (models.
 			))
 		}
 
+		choice := resolveDownloadItem(item, kind, maxHeight, audioBitrateKbps)
+		if extErr := validateDownloadItemExtension(item, choice.kind, index); extErr != nil {
+			return planFailure(plan, extErr)
+		}
+
+		extension := downloadOutputExtension(choice.kind)
 		planned := models.PlannedOutput{
 			InputPath:  url,
 			OutputKind: webOutputKindFile,
@@ -208,13 +215,13 @@ func (t *DownloadTool) Plan(ctx context.Context, req models.JobRequest) (models.
 			}
 		} else {
 			base := downloadOutputBase(item.title, item.id)
-			outputPath, adjusted := outputplan.UniqueFilePath(outputDir, base, downloadOutputExtension(kind), used)
+			outputPath, adjusted := outputplan.UniqueFilePath(outputDir, base, extension, used)
 			planned.OutputPath = outputPath
 			if adjusted {
 				planned.Adjusted = true
 				planned.Warnings = append(planned.Warnings, fmt.Sprintf(
 					"%s already exists. Saving as %s.",
-					filepath.Base(filepath.Join(outputDir, base+"."+downloadOutputExtension(kind))),
+					filepath.Base(filepath.Join(outputDir, base+"."+extension)),
 					filepath.Base(outputPath),
 				))
 			}
@@ -222,16 +229,12 @@ func (t *DownloadTool) Plan(ctx context.Context, req models.JobRequest) (models.
 
 		outputs = append(outputs, planned)
 		warnings = append(warnings, planned.Warnings...)
-	}
-
-	resolvedItems := make([]map[string]any, 0, len(outputs))
-	for _, planned := range outputs {
 		resolvedItems = append(resolvedItems, map[string]any{
 			"url":              planned.InputPath,
 			"outputPath":       planned.OutputPath,
-			"kind":             kind,
-			"maxHeight":        maxHeight,
-			"audioBitrateKbps": audioBitrateKbps,
+			"kind":             choice.kind,
+			"maxHeight":        choice.maxHeight,
+			"audioBitrateKbps": choice.audioBitrateKbps,
 		})
 	}
 
@@ -324,13 +327,28 @@ func (t *DownloadTool) ExecutePlan(ctx context.Context, req models.JobRequest, p
 			}
 		}
 
+		// Each request is built from its own item. The kind keeps the two
+		// quality keys from crossing over, so a mixed queue can never send one
+		// link's bitrate to a video or another link's height to an audio item.
+		itemKind := item.kind
+		if itemKind != engine.KindVideo && itemKind != engine.KindAudio {
+			itemKind = defaultKind
+		}
+		maxHeight := item.maxHeight
+		audioBitrateKbps := item.audioBitrateKbps
+		if itemKind == engine.KindAudio {
+			maxHeight = 0
+		} else {
+			audioBitrateKbps = 0
+		}
+
 		downloadRequest := engine.Request{
 			URL:              item.url,
 			OutputDir:        filepath.Dir(planned.OutputPath),
 			OutputPath:       planned.OutputPath,
-			Kind:             item.kind,
-			MaxHeight:        item.maxHeight,
-			AudioBitrateKbps: item.audioBitrateKbps,
+			Kind:             itemKind,
+			MaxHeight:        maxHeight,
+			AudioBitrateKbps: audioBitrateKbps,
 		}
 
 		lastPercent := 0
@@ -412,18 +430,28 @@ func (t *DownloadTool) checkRuntime(ctx context.Context) *models.JobError {
 	return nil
 }
 
-// downloadItem is one probed queue item. The output container follows kind, so
-// the probed ext is accepted for contract completeness and never used for
-// naming.
+// downloadItem is one probed queue item. Every quality field is optional: a
+// queue item may choose its own kind and quality, and an omitted value falls
+// back to the job-level option and then to the default.
 type downloadItem struct {
 	url   string
 	title string
 	id    string
+	// ext is the container the caller expects for this item. It must match the
+	// resolved kind so a mixed queue can never write an MP4 target as MP3.
+	ext string
+	// kind, when set, overrides the job-level kind for this item only.
+	kind string
+	// hasMaxHeight and hasAudioBitrate distinguish an explicit 0 ("best") from
+	// an omitted value that inherits the job-level option.
+	maxHeight        int
+	hasMaxHeight     bool
+	audioBitrateKbps int
+	hasAudioBitrate  bool
 }
 
 // downloadItemsFromOptions reads the probe result list the caller sends. Each
-// entry carries url, title, id and ext; ext is accepted and ignored because the
-// planned container follows kind, not the probed source format.
+// entry carries url, title, id and ext plus optional per-item kind and quality.
 func downloadItemsFromOptions(options map[string]any) ([]downloadItem, *models.JobError) {
 	if options == nil {
 		return nil, nil
@@ -491,11 +519,115 @@ func downloadItemFromMap(values map[string]any, index int) (downloadItem, *model
 		)
 	}
 
-	return downloadItem{
+	item := downloadItem{
 		url:   url,
 		title: webStringField(values, "title"),
 		id:    webStringField(values, "id"),
-	}, nil
+		ext:   strings.ToLower(webStringField(values, "ext")),
+	}
+
+	kind := strings.ToLower(webStringField(values, "kind"))
+	if kind != "" {
+		if kind != engine.KindVideo && kind != engine.KindAudio {
+			return downloadItem{}, downloadItemError(index, url, "kind must be video or audio")
+		}
+		item.kind = kind
+	}
+
+	maxHeight, hasHeight, heightErr := downloadItemInt(values, "maxHeight", index, url)
+	if heightErr != nil {
+		return downloadItem{}, heightErr
+	}
+	if hasHeight && maxHeight < 0 {
+		return downloadItem{}, downloadItemError(index, url, "maxHeight must be >= 0")
+	}
+	item.maxHeight, item.hasMaxHeight = maxHeight, hasHeight
+
+	bitrate, hasBitrate, bitrateErr := downloadItemInt(values, "audioBitrateKbps", index, url)
+	if bitrateErr != nil {
+		return downloadItem{}, bitrateErr
+	}
+	if hasBitrate && bitrate < 0 {
+		return downloadItem{}, downloadItemError(index, url, "audioBitrateKbps must be >= 0")
+	}
+	item.audioBitrateKbps, item.hasAudioBitrate = bitrate, hasBitrate
+
+	return item, nil
+}
+
+// downloadItemInt reads an optional integer field of one item. present is false
+// when the field is absent, so a caller can tell "inherit" from an explicit 0.
+func downloadItemInt(values map[string]any, key string, index int, url string) (int, bool, *models.JobError) {
+	raw, exists := values[key]
+	if !exists || raw == nil {
+		return 0, false, nil
+	}
+
+	value, err := webOptionInt(map[string]any{key: raw}, key)
+	if err != nil {
+		return 0, false, downloadItemError(index, url, fmt.Sprintf("%s must be an integer", key))
+	}
+
+	return value, true, nil
+}
+
+// downloadItemError names the offending item by index and URL so a mixed queue
+// makes it obvious which link asked for the impossible combination.
+func downloadItemError(index int, url, message string) *models.JobError {
+	return webValidationError(
+		detailWebOptionsInvalid,
+		fmt.Sprintf("options.items[%d] (%s): %s", index, url, message),
+		map[string]any{"itemIndex": index, "url": url},
+	)
+}
+
+// resolveDownloadItem applies the per-item precedence: item value, then the
+// job-level option, then the default. The resolved kind decides which quality
+// key is meaningful; the other one is ignored instead of leaking across kinds.
+func resolveDownloadItem(item downloadItem, jobKind string, jobMaxHeight, jobAudioBitrate int) resolvedDownloadItem {
+	kind := item.kind
+	if kind == "" {
+		kind = jobKind
+	}
+
+	maxHeight := jobMaxHeight
+	if item.hasMaxHeight {
+		maxHeight = item.maxHeight
+	}
+
+	audioBitrateKbps := jobAudioBitrate
+	if item.hasAudioBitrate {
+		audioBitrateKbps = item.audioBitrateKbps
+	}
+
+	if kind == engine.KindAudio {
+		maxHeight = 0
+	} else {
+		audioBitrateKbps = 0
+	}
+
+	return resolvedDownloadItem{
+		url:              item.url,
+		kind:             kind,
+		maxHeight:        maxHeight,
+		audioBitrateKbps: audioBitrateKbps,
+	}
+}
+
+// validateDownloadItemExtension rejects a declared container that cannot be the
+// resolved kind: an MP4 target holding an audio download (or the reverse) would
+// only be discovered after the download finished.
+func validateDownloadItemExtension(item downloadItem, resolvedKind string, index int) *models.JobError {
+	if item.ext == "" {
+		return nil
+	}
+
+	expected := downloadOutputExtension(resolvedKind)
+	if item.ext == expected {
+		return nil
+	}
+
+	return downloadItemError(index, item.url, fmt.Sprintf("ext is %q but a %s download writes %q", item.ext, resolvedKind, expected))
 }
 
 // resolveDownloadOptions applies the shared quality defaults. The caller can

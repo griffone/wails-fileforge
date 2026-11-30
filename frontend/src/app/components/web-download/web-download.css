@@ -151,17 +151,28 @@
   margin-top: 1px;
 }
 
+.link-hint {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 .link-quality {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  max-width: 320px;
+  max-width: 460px;
+}
+
+.row-kind {
+  width: 138px;
 }
 
 .row-quality {
-  width: 190px;
+  width: 180px;
 }
 
 .row-status {
@@ -219,19 +230,7 @@
   color: var(--muted);
 }
 
-/* ---- Kind and legal ----------------------------------------------------- */
-
-.kind-toggle {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.kind-option.is-active {
-  border-color: var(--accent-line, var(--accent));
-  background: var(--accent-soft);
-  color: var(--accent);
-}
+/* ---- Legal -------------------------------------------------------------- */
 
 .legal {
   display: flex;
@@ -307,5 +306,10 @@
   .row-quality {
     width: 100%;
     max-width: 260px;
+  }
+
+  .row-kind {
+    width: 100%;
+    max-width: 200px;
   }
 }

@@ -283,7 +283,7 @@ func TestDownloadPlanExplicitOutputPath(t *testing.T) {
 	plan, planErr := tool.Plan(context.Background(), downloadRequest("single", outDir, []string{testAudioURL}, map[string]any{
 		"kind":       engine.KindAudio,
 		"outputPath": explicit,
-		"items":      []any{downloadItemOption(testAudioURL, "Any Title", "def456", "m4a")},
+		"items":      []any{downloadItemOption(testAudioURL, "Any Title", "def456", "mp3")},
 	}))
 	if planErr != nil {
 		t.Fatalf("expected the plan to succeed, got %v", planErr)
@@ -381,7 +381,7 @@ func TestDownloadPlanAudioDefaults(t *testing.T) {
 		"kind":             engine.KindAudio,
 		"maxHeight":        720,
 		"audioBitrateKbps": 192,
-		"items":            []any{downloadItemOption(testAudioURL, "Track", "def456", "webm")},
+		"items":            []any{downloadItemOption(testAudioURL, "Track", "def456", "mp3")},
 	}))
 	if planErr != nil {
 		t.Fatalf("expected the plan to succeed, got %v", planErr)
@@ -400,7 +400,151 @@ func TestDownloadPlanAudioDefaults(t *testing.T) {
 	if _, exists := plan.EffectiveOptions["maxHeight"]; exists {
 		t.Fatal("audio plans must not carry a video maxHeight")
 	}
-	assertEffectiveItem(t, plan, 0, want, engine.KindAudio, 720, 192)
+	// A height is meaningless for an audio item, so it is dropped instead of
+	// leaking into the download request.
+	assertEffectiveItem(t, plan, 0, want, engine.KindAudio, 0, 192)
+}
+
+func downloadItemChoice(url, title, id, ext, kind string, maxHeight, bitrate int) map[string]any {
+	entry := downloadItemOption(url, title, id, ext)
+	entry["kind"] = kind
+	entry["maxHeight"] = maxHeight
+	entry["audioBitrateKbps"] = bitrate
+
+	return entry
+}
+
+func TestDownloadPlanMixedKinds(t *testing.T) {
+	outDir := t.TempDir()
+	urls := []string{testVideoURL, testAudioURL, "https://www.youtube.com/watch?v=ghi789"}
+	tool := downloadTestTool(t)
+
+	plan, planErr := tool.Plan(context.Background(), downloadRequest("batch", outDir, urls, map[string]any{
+		"items": []any{
+			downloadItemChoice(urls[0], "Lecture", "abc123", "mp4", engine.KindVideo, 1080, 0),
+			downloadItemChoice(urls[1], "Soundtrack", "def456", "mp3", engine.KindAudio, 0, 192),
+			downloadItemChoice(urls[2], "Talk", "ghi789", "mp4", engine.KindVideo, 720, 0),
+		},
+	}))
+	if planErr != nil {
+		t.Fatalf("expected a mixed queue to plan, got %v", planErr)
+	}
+	if len(plan.Outputs) != 3 {
+		t.Fatalf("expected 3 planned outputs, got %d", len(plan.Outputs))
+	}
+
+	wantPaths := []string{
+		filepath.Join(outDir, "Lecture [abc123].mp4"),
+		filepath.Join(outDir, "Soundtrack [def456].mp3"),
+		filepath.Join(outDir, "Talk [ghi789].mp4"),
+	}
+	for index, want := range wantPaths {
+		if plan.Outputs[index].OutputPath != want {
+			t.Fatalf("expected output %d %q, got %q", index, want, plan.Outputs[index].OutputPath)
+		}
+	}
+
+	assertEffectiveItem(t, plan, 0, wantPaths[0], engine.KindVideo, 1080, 0)
+	assertEffectiveItem(t, plan, 1, wantPaths[1], engine.KindAudio, 0, 192)
+	assertEffectiveItem(t, plan, 2, wantPaths[2], engine.KindVideo, 720, 0)
+}
+
+func TestDownloadPlanItemOverridesJobOptions(t *testing.T) {
+	outDir := t.TempDir()
+	urls := []string{testVideoURL, testAudioURL}
+	tool := downloadTestTool(t)
+
+	plan, planErr := tool.Plan(context.Background(), downloadRequest("batch", outDir, urls, map[string]any{
+		"kind":      engine.KindVideo,
+		"maxHeight": 480,
+		"items": []any{
+			downloadItemChoice(urls[0], "One", "abc123", "mp4", engine.KindVideo, 1080, 0),
+			// No per-item quality: the job-level cap applies.
+			downloadItemOption(urls[1], "Two", "def456", "mp4"),
+		},
+	}))
+	if planErr != nil {
+		t.Fatalf("expected the plan to succeed, got %v", planErr)
+	}
+
+	assertEffectiveItem(t, plan, 0, plan.Outputs[0].OutputPath, engine.KindVideo, 1080, 0)
+	assertEffectiveItem(t, plan, 1, plan.Outputs[1].OutputPath, engine.KindVideo, 480, 0)
+}
+
+func TestDownloadPlanMissingItemFieldsFallBack(t *testing.T) {
+	outDir := t.TempDir()
+	urls := []string{testAudioURL, testVideoURL}
+	tool := downloadTestTool(t)
+
+	plan, planErr := tool.Plan(context.Background(), downloadRequest("batch", outDir, urls, map[string]any{
+		"kind":             engine.KindVideo,
+		"maxHeight":        720,
+		"audioBitrateKbps": 192,
+		"items": []any{
+			// Only the kind is chosen; bitrate falls back to the job option.
+			map[string]any{"url": urls[0], "title": "Track", "id": "def456", "ext": "mp3", "kind": engine.KindAudio},
+			// No fields at all: the job-level kind and height apply.
+			downloadItemOption(urls[1], "Clip", "abc123", "mp4"),
+		},
+	}))
+	if planErr != nil {
+		t.Fatalf("expected the plan to succeed, got %v", planErr)
+	}
+
+	assertEffectiveItem(t, plan, 0, plan.Outputs[0].OutputPath, engine.KindAudio, 0, 192)
+	assertEffectiveItem(t, plan, 1, plan.Outputs[1].OutputPath, engine.KindVideo, 720, 0)
+}
+
+func TestDownloadPlanIgnoresIrrelevantItemQuality(t *testing.T) {
+	outDir := t.TempDir()
+	urls := []string{testAudioURL, testVideoURL}
+	tool := downloadTestTool(t)
+
+	plan, planErr := tool.Plan(context.Background(), downloadRequest("batch", outDir, urls, map[string]any{
+		"items": []any{
+			// A height on an audio item is ignored, not rejected.
+			downloadItemChoice(urls[0], "Track", "def456", "mp3", engine.KindAudio, 720, 192),
+			// The mirror case: a bitrate on a video item is ignored too.
+			downloadItemChoice(urls[1], "Clip", "abc123", "mp4", engine.KindVideo, 1080, 320),
+		},
+	}))
+	if planErr != nil {
+		t.Fatalf("expected the plan to succeed, got %v", planErr)
+	}
+
+	assertEffectiveItem(t, plan, 0, plan.Outputs[0].OutputPath, engine.KindAudio, 0, 192)
+	assertEffectiveItem(t, plan, 1, plan.Outputs[1].OutputPath, engine.KindVideo, 1080, 0)
+}
+
+func TestDownloadPlanRejectsInvalidItemKind(t *testing.T) {
+	tool := downloadTestTool(t)
+
+	_, planErr := tool.Plan(context.Background(), downloadRequest("single", t.TempDir(), []string{testVideoURL}, map[string]any{
+		"items": []any{downloadItemChoice(testVideoURL, "Clip", "abc123", "mp4", "playlist", 0, 0)},
+	}))
+	if planErr == nil || planErr.DetailCode != detailWebOptionsInvalid {
+		t.Fatalf("expected %s, got %+v", detailWebOptionsInvalid, planErr)
+	}
+	if !strings.Contains(planErr.Message, "items[0]") || !strings.Contains(planErr.Message, testVideoURL) {
+		t.Fatalf("expected the error to name the item and its URL, got %q", planErr.Message)
+	}
+}
+
+func TestDownloadPlanRejectsExtKindMismatch(t *testing.T) {
+	tool := downloadTestTool(t)
+
+	_, planErr := tool.Plan(context.Background(), downloadRequest("single", t.TempDir(), []string{testAudioURL}, map[string]any{
+		"items": []any{downloadItemChoice(testAudioURL, "Track", "def456", "mp4", engine.KindAudio, 0, 192)},
+	}))
+	if planErr == nil || planErr.DetailCode != detailWebOptionsInvalid {
+		t.Fatalf("expected %s, got %+v", detailWebOptionsInvalid, planErr)
+	}
+	if !strings.Contains(planErr.Message, "items[0]") || !strings.Contains(planErr.Message, testAudioURL) {
+		t.Fatalf("expected the error to name the item and its URL, got %q", planErr.Message)
+	}
+	if !strings.Contains(planErr.Message, "mp3") {
+		t.Fatalf("expected the error to explain the expected container, got %q", planErr.Message)
+	}
 }
 
 func TestDownloadPlanFailsWhenRuntimeIsDegraded(t *testing.T) {
@@ -743,6 +887,112 @@ func TestExecutePlanBatchProgressIsMonotonic(t *testing.T) {
 	if last.Current != 100 {
 		t.Fatalf("expected overall progress 100, got %+v", last)
 	}
+}
+
+func TestExecutePlanUsesEachItemKindAndQuality(t *testing.T) {
+	outDir := t.TempDir()
+	urls := []string{testVideoURL, testAudioURL, "https://www.youtube.com/watch?v=ghi789"}
+	tool := downloadTestTool(t)
+	request := downloadRequest("batch", outDir, urls, map[string]any{
+		"items": []any{
+			downloadItemChoice(urls[0], "Lecture", "abc123", "mp4", engine.KindVideo, 1080, 0),
+			downloadItemChoice(urls[1], "Soundtrack", "def456", "mp3", engine.KindAudio, 0, 192),
+			downloadItemChoice(urls[2], "Talk", "ghi789", "mp4", engine.KindVideo, 720, 0),
+		},
+	})
+	plan := planDownload(t, tool, request)
+
+	plannedByURL := map[string]string{}
+	for _, output := range plan.Outputs {
+		plannedByURL[output.InputPath] = output.OutputPath
+	}
+
+	runner := &fakeWebRunner{run: func(call webRunnerCall, emit func(string)) (execx.Result, error) {
+		if err := writeDownloadOutput(call); err != nil {
+			return execx.Result{}, err
+		}
+		emit(explicitOutputArg(call.args))
+		return execx.Result{}, nil
+	}}
+	tool.runner = runner
+
+	items, execErr := tool.ExecutePlan(context.Background(), request, plan, nil)
+	if execErr != nil {
+		t.Fatalf("expected the mixed queue to download, got %v", execErr)
+	}
+	if len(items) != 3 {
+		t.Fatalf("expected 3 result items, got %d", len(items))
+	}
+	for index, item := range items {
+		if !item.Success || item.InputPath != urls[index] {
+			t.Fatalf("unexpected result item %d: %+v", index, item)
+		}
+	}
+	if len(runner.calls) != 3 {
+		t.Fatalf("expected one yt-dlp call per item, got %d", len(runner.calls))
+	}
+
+	argsByURL := map[string][]string{}
+	for _, call := range runner.calls {
+		url := call.args[len(call.args)-1]
+		argsByURL[url] = call.args
+		if explicitOutputArg(call.args) != plannedByURL[url] {
+			t.Fatalf("expected %q as -o for %s, got %q", plannedByURL[url], url, explicitOutputArg(call.args))
+		}
+	}
+
+	first := argsByURL[urls[0]]
+	if got := argValue(first, "-f"); got != "bv*[height<=1080]+ba/b[height<=1080]" {
+		t.Fatalf("expected the 1080p selector, got %q", got)
+	}
+	if got := argValue(first, "--merge-output-format"); got != "mp4" {
+		t.Fatalf("expected the video merge format, got %q", got)
+	}
+	if argValue(first, "--audio-quality") != "" || containsArg(first, "-x") {
+		t.Fatalf("video items must not carry audio extraction flags: %v", first)
+	}
+
+	audio := argsByURL[urls[1]]
+	if got := argValue(audio, "-f"); got != "ba" {
+		t.Fatalf("expected the audio selector, got %q", got)
+	}
+	if got := argValue(audio, "--audio-format"); got != "mp3" {
+		t.Fatalf("expected mp3 output, got %q", got)
+	}
+	if got := argValue(audio, "--audio-quality"); got != "192K" {
+		t.Fatalf("expected the 192 kbps target, got %q", got)
+	}
+	if argValue(audio, "--merge-output-format") != "" {
+		t.Fatalf("audio items must not carry a video merge flag: %v", audio)
+	}
+
+	third := argsByURL[urls[2]]
+	if got := argValue(third, "-f"); got != "bv*[height<=720]+ba/b[height<=720]" {
+		t.Fatalf("expected the 720p selector, got %q", got)
+	}
+	if argValue(third, "--audio-quality") != "" {
+		t.Fatalf("a video item must not inherit the audio item bitrate: %v", third)
+	}
+}
+
+func argValue(args []string, flag string) string {
+	for index := 0; index+1 < len(args); index++ {
+		if args[index] == flag {
+			return args[index+1]
+		}
+	}
+
+	return ""
+}
+
+func containsArg(args []string, flag string) bool {
+	for _, arg := range args {
+		if arg == flag {
+			return true
+		}
+	}
+
+	return false
 }
 
 func TestExecutePlanIsolatesItemFailures(t *testing.T) {

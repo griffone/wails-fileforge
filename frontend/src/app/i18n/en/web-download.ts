@@ -7,7 +7,7 @@ export const webDownloadEn = {
   'webDownload.page.titleLead': 'Download',
   'webDownload.page.titleTail': 'media',
   'webDownload.page.sub':
-    'Paste one link per line, choose a resolution the link really offers or an MP3 bitrate, and download it on this machine.',
+    'Paste one link per line, choose a video resolution or an MP3 bitrate for each link, and download them on this machine.',
   'webDownload.page.localBadge': 'Local only',
 
   'webDownload.intake.title': 'Links',
@@ -34,37 +34,39 @@ export const webDownloadEn = {
     '{name} could not be read. Retry or remove it before running.',
   'webDownload.notice.failedMany':
     '{count} links could not be read: {names}. Retry or remove them before running.',
-  'webDownload.notice.qualityConflict':
-    'The links ask for different qualities. Use "Apply to all links" so every row requests the same format.',
 
   'webDownload.row.probing': 'Reading formats…',
   'webDownload.row.retry': 'Retry',
   'webDownload.row.remove': 'Remove link',
   'webDownload.row.removeAria': 'Remove {name}',
+  'webDownload.row.kindAria': 'Format for {name}',
   'webDownload.row.playlistItem': 'Playlist item',
   'webDownload.row.durationAria': 'Duration {duration}',
   'webDownload.row.warningPlaylistEmpty':
     'This playlist reported no links, so it will be downloaded as one item.',
+  'webDownload.row.choiceVideo': '{height}p MP4',
+  'webDownload.row.choiceVideoBest': 'Best MP4',
+  'webDownload.row.choiceAudio': 'MP3 {bitrate} kbps',
+  'webDownload.row.choiceAudioBest': 'Best MP3',
+  'webDownload.row.cappedHint':
+    'This link does not offer {height}p. It downloads its best available format, capped at {height}p.',
 
-  'webDownload.kind.label': 'Format',
+  'webDownload.queue.videoOne': '1 video',
+  'webDownload.queue.videoMany': '{count} videos',
+  'webDownload.queue.audioOne': '1 audio',
+  'webDownload.queue.audioMany': '{count} audios',
+
   'webDownload.kind.video': 'Video (MP4)',
   'webDownload.kind.audio': 'Audio (MP3)',
-  'webDownload.kind.videoSummary': 'Video · MP4',
-  'webDownload.kind.audioSummary': 'Audio · MP3',
-  'webDownload.kind.help':
-    'Video downloads the best stream up to the chosen height and merges it with the best audio. Audio converts the best track to MP3.',
 
-  'webDownload.quality.label': 'Quality',
   'webDownload.quality.aria': 'Quality for {name}',
   'webDownload.quality.bestVideo': 'Best available',
   'webDownload.quality.bestAudio': 'Best (VBR)',
   'webDownload.quality.fps': '{fps} fps',
   'webDownload.quality.audioOption': '{bitrate} kbps',
   'webDownload.quality.applyAll': 'Apply to all links',
-  'webDownload.quality.applyAllAria': 'Apply this quality to every link',
-  'webDownload.quality.summaryVideo': 'Up to {height}p',
-  'webDownload.quality.summaryAudio': 'MP3 at {bitrate} kbps',
-  'webDownload.quality.summaryBest': 'Best available',
+  'webDownload.quality.applyAllAria':
+    'Apply this format and quality to every link',
 
   'webDownload.output.title': 'Output',
   'webDownload.output.sub':
@@ -90,8 +92,6 @@ export const webDownloadEn = {
     'Retry or remove the links that could not be read.',
   'webDownload.helper.destination':
     'Choose a destination folder for the downloads.',
-  'webDownload.helper.qualityConflict':
-    'Use "Apply to all links" so every row asks for the same format.',
   'webDownload.helper.planning': 'Checking the planned file names.',
 
   'webDownload.progress.aria': 'Download progress',
