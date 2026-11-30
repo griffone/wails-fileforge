@@ -1,0 +1,65 @@
+@if (loading()) {
+  <section
+    class="panel home-weekly home-weekly-skeleton"
+    role="status"
+    [attr.aria-label]="i18n.t('home.weekly.loading')"
+  >
+    <span class="sr-only">{{ i18n.t('home.weekly.loading') }}</span>
+    <div class="home-weekly-skeleton-head"></div>
+    <div class="home-weekly-skeleton-stats">
+      @for (cell of [0, 1, 2, 3]; track cell) {
+        <div class="home-weekly-skeleton-cell"></div>
+      }
+    </div>
+  </section>
+} @else if (error(); as message) {
+  <section class="panel home-weekly home-weekly-error" role="status">
+    <p class="home-weekly-error-text">{{ message }}</p>
+  </section>
+} @else if (show()) {
+  <section class="panel home-weekly" aria-labelledby="home-weekly-title">
+    <div class="home-weekly-head">
+      <span class="tool-icon" data-tone="system" aria-hidden="true">
+        <lucide-icon
+          [img]="weeklyIcon"
+          [size]="16"
+          [strokeWidth]="1.75"
+        ></lucide-icon>
+      </span>
+      <div class="home-weekly-heading">
+        <p class="home-weekly-eyebrow">{{ i18n.t('home.weekly.eyebrow') }}</p>
+        <h2 id="home-weekly-title" class="home-weekly-title">
+          {{ i18n.t('home.weekly.title') }}
+        </h2>
+      </div>
+      <a class="home-weekly-link" routerLink="/insights">
+        {{ i18n.t('home.weekly.view') }}
+        <lucide-icon
+          [img]="arrowIcon"
+          [size]="13"
+          [strokeWidth]="2"
+          aria-hidden="true"
+        ></lucide-icon>
+      </a>
+    </div>
+
+    <dl class="home-weekly-stats">
+      <div class="home-weekly-stat">
+        <dt>{{ i18n.t('home.weekly.files') }}</dt>
+        <dd class="mono">{{ files() }}</dd>
+      </div>
+      <div class="home-weekly-stat">
+        <dt>{{ i18n.t('home.weekly.net') }}</dt>
+        <dd class="mono">{{ net() }}</dd>
+      </div>
+      <div class="home-weekly-stat">
+        <dt>{{ i18n.t('home.weekly.timeSaved') }}</dt>
+        <dd class="mono">{{ timeSaved() }}</dd>
+      </div>
+      <div class="home-weekly-stat">
+        <dt>{{ i18n.t('home.weekly.success') }}</dt>
+        <dd class="mono">{{ success() }}</dd>
+      </div>
+    </dl>
+  </section>
+}

@@ -270,5 +270,44 @@ export const settingsEs = {
   'settings.upscale.clearModel': 'Usar el modelo incluido',
   'settings.upscale.help':
     'El modelo de ilustraciones incluido (pesos de xinntao/Real-ESRGAN, exportación ONNX de skillsafe-ai) lo descarga y verifica la cadena de herramientas. Usa un archivo propio solo si quieres reemplazarlo por tu exportación ONNX RealESRGAN x4; anime es un ejemplo del contenido que maneja bien.',
+  'settings.insights.title': 'Estadísticas locales',
+  'settings.insights.subtitle':
+    'Insights registra contadores y tamaños en este equipo para que el panel pueda mostrar tu trabajo. Nada se sube a internet.',
+  'settings.insights.record': 'Registrar estadísticas locales',
+  'settings.insights.recordHelp':
+    'Solo contadores y tamaños: nunca nombres de archivo, rutas ni contenido. Se guardan en este equipo.',
+  'settings.insights.toggleOn': 'Activado',
+  'settings.insights.toggleOff': 'Desactivado',
+  'settings.insights.stateOn': 'Registrando',
+  'settings.insights.stateOff': 'En pausa',
+  'settings.insights.dataFile': 'Archivo de datos',
+  'settings.insights.firstRecord': 'Primer registro',
+  'settings.insights.days': 'Días registrados',
+  'settings.insights.noRecords': 'Aún no hay registros',
+  'settings.insights.daysOne': '1 día',
+  'settings.insights.daysMany': '{count} días',
+  'settings.insights.retentionHelp':
+    'Se conservan hasta 400 días de calendario local; los totales históricos no disminuyen cuando se descartan días antiguos.',
+  'settings.insights.exportRange': 'Rango de exportación',
+  'settings.insights.exportJson': 'Exportar JSON',
+  'settings.insights.exportCsv': 'Exportar CSV',
+  'settings.insights.exportCancelled': 'Exportación cancelada.',
+  'settings.insights.exportFailed': 'No se pudo completar la exportación.',
+  'settings.insights.clear': 'Borrar estadísticas',
+  'settings.insights.cleared': 'Estadísticas borradas.',
+  'settings.insights.clearFailed': 'No se pudieron borrar las estadísticas.',
+  'settings.insights.confirmTitle': '¿Borrar todas las estadísticas locales?',
+  'settings.insights.confirmBody':
+    'Esto elimina de forma permanente todos los contadores y tamaños registrados y no se puede deshacer. No borra ningún archivo, resultado ni historial de trabajos.',
+  'settings.insights.confirmCancel': 'Cancelar',
+  'settings.insights.confirmAction': 'Borrar estadísticas',
+  'settings.insights.enabled': 'Registro de estadísticas activado.',
+  'settings.insights.disabled': 'Registro de estadísticas en pausa.',
+  'settings.insights.toggleFailed':
+    'No se pudo guardar la opción de estadísticas.',
+  'settings.insights.unavailable':
+    'Los controles de estadísticas no están disponibles.',
+  'settings.insights.open': 'Ver estadísticas',
+  'settings.insights.notReported': 'Sin datos',
   'settings.about': 'FileForge Desktop · herramientas de archivo locales',
 };

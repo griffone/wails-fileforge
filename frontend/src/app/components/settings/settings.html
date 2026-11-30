@@ -840,6 +840,210 @@
     </section>
 
     <section
+      class="panel settings-panel settings-insights"
+      aria-labelledby="settings-insights-title"
+    >
+      <div class="panel-head">
+        <h2 id="settings-insights-title" class="panel-title">
+          {{ i18n.t('settings.insights.title') }}
+        </h2>
+        <div class="settings-insights-head">
+          <span
+            [class]="
+              insightsEnabled() ? 'badge badge-success' : 'badge badge-neutral'
+            "
+          >
+            {{
+              insightsEnabled()
+                ? i18n.t('settings.insights.stateOn')
+                : i18n.t('settings.insights.stateOff')
+            }}
+          </span>
+          <a
+            class="btn btn-ghost btn-sm settings-insights-link"
+            routerLink="/insights"
+          >
+            {{ i18n.t('settings.insights.open') }}
+          </a>
+        </div>
+      </div>
+
+      <div class="settings-body">
+        @if (insightsError(); as error) {
+          <div
+            class="banner banner-warning settings-capability-error settings-insights-error"
+            role="alert"
+          >
+            <lucide-icon
+              [img]="alertIcon"
+              [size]="16"
+              [strokeWidth]="1.75"
+              aria-hidden="true"
+            ></lucide-icon>
+            <span class="settings-capability-error-text">{{ error }}</span>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm settings-insights-retry"
+              [disabled]="insightsLoading()"
+              (click)="loadInsightsSettings()"
+            >
+              {{ i18n.t('common.retry') }}
+            </button>
+          </div>
+        }
+
+        <p class="settings-help">{{ i18n.t('settings.insights.subtitle') }}</p>
+
+        <div class="settings-row settings-insights-record">
+          <div class="settings-row-text">
+            <p class="settings-row-title">
+              {{ i18n.t('settings.insights.record') }}
+            </p>
+            <p class="settings-row-sub">
+              {{ i18n.t('settings.insights.recordHelp') }}
+            </p>
+          </div>
+          <label class="settings-check settings-insights-toggle">
+            <input
+              type="checkbox"
+              class="settings-insights-enabled"
+              [checked]="insightsEnabled()"
+              [disabled]="insightsBusy() || insightsLoading()"
+              [attr.aria-label]="i18n.t('settings.insights.record')"
+              (change)="onInsightsToggle($event)"
+            />
+            <span>{{
+              insightsEnabled()
+                ? i18n.t('settings.insights.toggleOn')
+                : i18n.t('settings.insights.toggleOff')
+            }}</span>
+          </label>
+        </div>
+
+        <dl class="settings-about-grid settings-insights-details">
+          <dt>{{ i18n.t('settings.insights.dataFile') }}</dt>
+          <dd class="mono settings-insights-path">
+            {{ insightsPath() || i18n.t('settings.insights.notReported') }}
+          </dd>
+
+          <dt>{{ i18n.t('settings.insights.firstRecord') }}</dt>
+          <dd class="settings-insights-since">{{ insightsSinceLabel() }}</dd>
+
+          <dt>{{ i18n.t('settings.insights.days') }}</dt>
+          <dd class="settings-insights-days">{{ insightsDaysLabel() }}</dd>
+        </dl>
+
+        <p class="settings-help">
+          {{ i18n.t('settings.insights.retentionHelp') }}
+        </p>
+
+        <div class="settings-toolchain-controls">
+          <div class="field">
+            <label class="label" for="settings-insights-range">
+              {{ i18n.t('settings.insights.exportRange') }}
+            </label>
+            <select
+              id="settings-insights-range"
+              class="select settings-insights-range"
+              [disabled]="insightsBusy()"
+              (change)="onInsightsRangeChange($event)"
+            >
+              @for (range of insightsRanges; track range.value) {
+                <option
+                  [value]="range.value"
+                  [selected]="range.value === insightsExportRange()"
+                >
+                  {{ i18n.t(range.labelKey) }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm settings-insights-export-json"
+            [disabled]="insightsBusy() || insightsLoading()"
+            (click)="exportInsights('json')"
+          >
+            {{ i18n.t('settings.insights.exportJson') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm settings-insights-export-csv"
+            [disabled]="insightsBusy() || insightsLoading()"
+            (click)="exportInsights('csv')"
+          >
+            {{ i18n.t('settings.insights.exportCsv') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger btn-sm settings-insights-clear"
+            [disabled]="insightsBusy() || !insightsHasData()"
+            (click)="requestInsightsClear()"
+          >
+            {{ i18n.t('settings.insights.clear') }}
+          </button>
+        </div>
+
+        @if (insightsMessage()) {
+          <p
+            class="settings-message settings-insights-message"
+            role="status"
+            aria-live="polite"
+          >
+            {{ insightsMessage() }}
+          </p>
+        }
+      </div>
+    </section>
+
+    @if (insightsClearOpen()) {
+      <div class="settings-insights-backdrop" aria-hidden="true"></div>
+      <div
+        #insightsDialog
+        class="settings-insights-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-insights-confirm-title"
+        aria-describedby="settings-insights-confirm-body"
+      >
+        <h2
+          id="settings-insights-confirm-title"
+          class="settings-insights-confirm-title"
+        >
+          {{ i18n.t('settings.insights.confirmTitle') }}
+        </h2>
+        <p
+          id="settings-insights-confirm-body"
+          class="settings-insights-confirm-body"
+        >
+          {{ i18n.t('settings.insights.confirmBody') }}
+        </p>
+        <div class="settings-insights-confirm-actions">
+          <button
+            #insightsCancelButton
+            type="button"
+            class="btn btn-secondary btn-sm settings-insights-cancel"
+            [disabled]="insightsBusy()"
+            (click)="cancelInsightsClear()"
+          >
+            {{ i18n.t('settings.insights.confirmCancel') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger btn-sm settings-insights-confirm"
+            [disabled]="insightsBusy()"
+            (click)="confirmInsightsClear()"
+          >
+            {{ i18n.t('settings.insights.confirmAction') }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <section
       class="panel settings-panel settings-about-panel"
       aria-labelledby="settings-about-title"
     >

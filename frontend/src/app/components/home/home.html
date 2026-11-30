@@ -369,6 +369,12 @@
     </section>
   }
 
+  <app-home-weekly
+    [data]="weeklyInsights()"
+    [loading]="weeklyLoading()"
+    [error]="weeklyError()"
+  ></app-home-weekly>
+
   @if (showRecent()) {
     <section class="home-recent" aria-labelledby="home-recent-title">
       <div class="section-head">

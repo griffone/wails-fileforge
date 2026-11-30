@@ -5,6 +5,7 @@ import {
   TestBed,
 } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 
 import { Settings } from './settings';
 import { I18nService } from '../../services/i18n.service';
@@ -13,6 +14,7 @@ import { RecentConversionsService } from '../../services/recent-conversions.serv
 import { ToolchainStateService } from '../../services/toolchain-state.service';
 import {
   AppInfoResponse,
+  InsightsSettingsResponse,
   JobResult,
   LocalCapabilitiesResponse,
   ToolchainComponent,
@@ -215,6 +217,15 @@ const APP_INFO: AppInfoResponse = {
   updateKeyConfigured: false,
 };
 
+const INSIGHTS_SETTINGS: InsightsSettingsResponse = {
+  success: true,
+  message: 'Insights settings loaded.',
+  enabled: true,
+  path: '/home/user/.config/fileforge/metrics.json',
+  since: Date.UTC(2026, 2, 4, 12, 0, 0),
+  days: 12,
+};
+
 const UPDATE_STATUS: UpdateStatus = {
   success: true,
   message: '',
@@ -302,6 +313,10 @@ describe('Settings', () => {
       'getUpdateStatus',
       'listJobHistory',
       'trashInfo',
+      'getInsightsSettings',
+      'setInsightsEnabled',
+      'clearInsightsData',
+      'exportInsights',
     ]);
     wailsSpy.openDirectoryDialog.and.resolveTo('');
     wailsSpy.openFileDialog.and.resolveTo('');
@@ -321,12 +336,26 @@ describe('Settings', () => {
     wailsSpy.getTranscriptionCapabilities.and.resolveTo(TRANSCRIPTION);
     wailsSpy.getAppInfo.and.resolveTo(APP_INFO);
     wailsSpy.getUpdateStatus.and.resolveTo(UPDATE_STATUS);
+    wailsSpy.getInsightsSettings.and.resolveTo(INSIGHTS_SETTINGS);
+    wailsSpy.setInsightsEnabled.and.resolveTo({
+      success: true,
+      message: 'Insights disabled.',
+    });
+    wailsSpy.clearInsightsData.and.resolveTo({
+      success: true,
+      message: 'Insights data cleared.',
+    });
+    wailsSpy.exportInsights.and.resolveTo({
+      success: true,
+      message: 'Insights exported to /tmp/fileforge-insights-90d.json.',
+    });
 
     toolchain = new ToolchainStateStub();
 
     await TestBed.configureTestingModule({
       imports: [Settings],
       providers: [
+        provideRouter([]),
         { provide: Wails, useValue: wailsSpy },
         { provide: ToolchainStateService, useValue: toolchain },
       ],
@@ -991,5 +1020,178 @@ describe('Settings', () => {
 
     expect(wailsSpy.getLocalCapabilities).toHaveBeenCalledTimes(2);
     expect(wailsSpy.getTranscriptionCapabilities).toHaveBeenCalledTimes(2);
+  }));
+
+  it('renders the statistics details and the insights link', fakeAsync(() => {
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    const section = element().querySelector('.settings-insights');
+    expect(section).not.toBeNull();
+    expect(section?.textContent).toContain('Record local statistics');
+    expect(section?.textContent).toContain('Recording');
+    expect(
+      element().querySelector('.settings-insights-path')?.textContent,
+    ).toContain('/home/user/.config/fileforge/metrics.json');
+    expect(
+      element().querySelector('.settings-insights-days')?.textContent,
+    ).toContain('12 days');
+    expect(
+      element().querySelector('.settings-insights-since')?.textContent,
+    ).not.toContain('No records yet');
+
+    const link = element().querySelector<HTMLAnchorElement>(
+      '.settings-insights-link',
+    );
+    expect(link?.getAttribute('href')).toBe('/insights');
+    expect(wailsSpy.getInsightsSettings).toHaveBeenCalledTimes(1);
+  }));
+
+  it('persists the statistics toggle through the service', fakeAsync(() => {
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    const toggle = element().querySelector<HTMLInputElement>(
+      '.settings-insights-enabled',
+    );
+    expect(toggle?.checked).toBeTrue();
+
+    toggle!.checked = false;
+    toggle!.dispatchEvent(new Event('change'));
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(wailsSpy.setInsightsEnabled).toHaveBeenCalledWith(false);
+    expect(component.insightsEnabled()).toBeFalse();
+    expect(toggle?.checked).toBeFalse();
+    expect(element().textContent).toContain('Statistics recording paused.');
+    expect(
+      element().querySelector('.settings-insights-head .badge')?.textContent,
+    ).toContain('Paused');
+  }));
+
+  it('reverts the statistics toggle when the save fails', fakeAsync(() => {
+    wailsSpy.setInsightsEnabled.and.resolveTo({
+      success: false,
+      message: 'The setting could not be saved.',
+    });
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    const toggle = element().querySelector<HTMLInputElement>(
+      '.settings-insights-enabled',
+    );
+    toggle!.checked = false;
+    toggle!.dispatchEvent(new Event('change'));
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(wailsSpy.setInsightsEnabled).toHaveBeenCalledWith(false);
+    expect(component.insightsEnabled()).toBeTrue();
+    expect(toggle?.checked).toBeTrue();
+    expect(element().textContent).toContain('The setting could not be saved.');
+  }));
+
+  it('exports the selected range as JSON and CSV', fakeAsync(() => {
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    const range = element().querySelector<HTMLSelectElement>(
+      '.settings-insights-range',
+    );
+    expect(range?.value).toBe('30d');
+
+    range!.value = '90d';
+    range!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    button('.settings-insights-export-json').click();
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(wailsSpy.exportInsights).toHaveBeenCalledWith('90d', 'json');
+    expect(
+      element().querySelector('.settings-insights-message')?.textContent,
+    ).toContain('/tmp/fileforge-insights-90d.json');
+
+    button('.settings-insights-export-csv').click();
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(wailsSpy.exportInsights).toHaveBeenCalledWith('90d', 'csv');
+  }));
+
+  it('surfaces a cancelled export as an action message', fakeAsync(() => {
+    wailsSpy.exportInsights.and.resolveTo({
+      success: false,
+      message: 'Export cancelled.',
+    });
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    button('.settings-insights-export-json').click();
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(element().textContent).toContain('Export cancelled.');
+  }));
+
+  it('clears statistics only after the confirmation dialog', fakeAsync(() => {
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    button('.settings-insights-clear').click();
+    fixture.detectChanges();
+
+    const dialog = element().querySelector('.settings-insights-dialog');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(dialog?.textContent).toContain('cannot be undone');
+    expect(dialog?.textContent).toContain('does not delete any file');
+    expect(wailsSpy.clearInsightsData).not.toHaveBeenCalled();
+
+    button('.settings-insights-cancel').click();
+    fixture.detectChanges();
+
+    expect(element().querySelector('.settings-insights-dialog')).toBeNull();
+    expect(wailsSpy.clearInsightsData).not.toHaveBeenCalled();
+
+    button('.settings-insights-clear').click();
+    fixture.detectChanges();
+    button('.settings-insights-confirm').click();
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(wailsSpy.clearInsightsData).toHaveBeenCalledTimes(1);
+    expect(wailsSpy.getInsightsSettings).toHaveBeenCalledTimes(2);
+    expect(component.insightsClearOpen()).toBeFalse();
+    expect(element().textContent).toContain('Statistics cleared.');
+  }));
+
+  it('disables clearing when nothing has been recorded yet', fakeAsync(() => {
+    wailsSpy.getInsightsSettings.and.resolveTo({
+      ...INSIGHTS_SETTINGS,
+      enabled: false,
+      since: 0,
+      days: 0,
+    });
+    component.loadInsightsSettings();
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(button('.settings-insights-clear').disabled).toBeTrue();
+    const toggle = element().querySelector<HTMLInputElement>(
+      '.settings-insights-enabled',
+    );
+    expect(toggle?.checked).toBeFalse();
+    expect(
+      element().querySelector('.settings-insights-since')?.textContent,
+    ).toContain('No records yet');
+    expect(
+      element().querySelector('.settings-insights-days')?.textContent,
+    ).toContain('0 days');
+    expect(
+      element().querySelector('.settings-insights-head .badge')?.textContent,
+    ).toContain('Paused');
   }));
 });

@@ -33,6 +33,46 @@ export type ToolManifest = Models.ToolManifest;
 export type ToolRuntimeState = Models.ToolRuntimeState;
 export type ToolCatalogEntry = Models.ToolCatalogEntry;
 
+/** Insights range values agreed with the backend `insights.ParseRange` table. */
+export type InsightsRange = '7d' | '30d' | '90d' | '12m' | 'all';
+
+export type InsightsKPI = Models.InsightsRangeKPI;
+export type InsightsDelta = Models.InsightsDelta;
+export type InsightsDay = Models.InsightsDay;
+export type InsightsToolRow = Models.InsightsToolRow;
+export type InsightsFamilyRow = Models.InsightsFamilyRow;
+export type InsightsCodeRow = Models.InsightsCodeRow;
+export type InsightsFormatRow = Models.InsightsFormatRow;
+export type InsightsSpace = Models.InsightsSpace;
+export type InsightsTimeSaved = Models.InsightsTimeSaved;
+export type InsightsSettingsResponse = Models.InsightsSettingsResponse;
+export type InsightsActionResponse = Models.InsightsActionResponse;
+export type InsightsRecapResponse = Models.RecapResponse;
+export type TimeSavedMethodologyRow = Models.TimeSavedMethodologyRow;
+
+/** The facade normalises the generated nullable rows into a plain array. */
+export interface TimeSavedMethodologyResponse
+  extends Omit<Models.TimeSavedMethodologyResponse, 'rows'> {
+  rows: TimeSavedMethodologyRow[];
+}
+
+/**
+ * Generated response models empty Go slices as `null`. The facade normalises
+ * them to arrays so the dashboard can iterate without null guards.
+ */
+export interface InsightsResponse
+  extends Omit<
+    Models.InsightsResponse,
+    'daily' | 'tools' | 'reliability' | 'codes' | 'formats' | 'hours'
+  > {
+  daily: InsightsDay[];
+  tools: InsightsToolRow[];
+  reliability: InsightsFamilyRow[];
+  codes: InsightsCodeRow[];
+  formats: InsightsFormatRow[];
+  hours: number[];
+}
+
 /** Generated list responses model empty Go slices as `null`. */
 export interface ListToolsResponse extends Models.ListToolsResponse {
   tools: ToolCatalogEntry[];
@@ -1048,6 +1088,176 @@ export class Wails {
   }
 
   /**
+   * Reads the full Insights dashboard for one range. The backend validates the
+   * range and never throws; arrays are normalised so the page can iterate.
+   */
+  async getInsights(range: InsightsRange | string): Promise<InsightsResponse> {
+    try {
+      const response = await this.ipc.getInsights(range);
+      return {
+        ...response,
+        daily: response.daily ?? [],
+        tools: response.tools ?? [],
+        reliability: response.reliability ?? [],
+        codes: response.codes ?? [],
+        formats: response.formats ?? [],
+        hours: response.hours ?? [],
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Load insights failed', error),
+        range: String(range),
+        from: 0,
+        to: 0,
+        coverageDays: 0,
+        kpi: {
+          files: 0,
+          attempts: 0,
+          jobs: 0,
+          successRate: 0,
+          inputBytes: 0,
+          outputBytes: 0,
+          netBytes: 0,
+          activeDays: 0,
+          streak: 0,
+        },
+        previous: null,
+        delta: null,
+        daily: [],
+        tools: [],
+        reliability: [],
+        codes: [],
+        formats: [],
+        space: { savedBytes: 0, addedBytes: 0 },
+        timeSaved: { minutes: 0, itemsWithoutBaseline: 0 },
+        hours: [],
+        streak: 0,
+        enabled: false,
+      };
+    }
+  }
+
+  /** Reads the monthly or yearly recap used by the share card. */
+  async getInsightsRecap(
+    period: 'month' | 'year' | string,
+  ): Promise<InsightsRecapResponse> {
+    try {
+      return await this.ipc.getInsightsRecap(period);
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Load insights recap failed', error),
+        period: String(period),
+        from: 0,
+        to: 0,
+        files: 0,
+        jobs: 0,
+        inputBytes: 0,
+        outputBytes: 0,
+        netBytes: 0,
+        savedBytes: 0,
+        topTool: '',
+        topToolItems: 0,
+        busiestDay: '',
+        busiestDayFiles: 0,
+        busiestHour: 0,
+        streakDays: 0,
+        mostCommonFormat: '',
+        timeSavedMinutes: 0,
+        successRate: 0,
+        previousFiles: 0,
+        previousBytes: 0,
+      };
+    }
+  }
+
+  /** Reads the documented baselines behind the time-saved estimate. */
+  async getInsightsMethodology(): Promise<TimeSavedMethodologyResponse> {
+    try {
+      const response = await this.ipc.getInsightsMethodology();
+      return {
+        ...response,
+        rows: response.rows ?? [],
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Load time saved methodology failed', error),
+        rows: [],
+      };
+    }
+  }
+
+  /** Reports whether recording is enabled, where the aggregate lives and its span. */
+  async getInsightsSettings(): Promise<InsightsSettingsResponse> {
+    try {
+      return await this.ipc.getInsightsSettings();
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Load insights settings failed', error),
+        enabled: false,
+        path: '',
+        since: 0,
+        days: 0,
+      };
+    }
+  }
+
+  /** Turns local statistics recording on or off without deleting stored data. */
+  async setInsightsEnabled(enabled: boolean): Promise<InsightsActionResponse> {
+    try {
+      return await this.ipc.setInsightsEnabled(enabled);
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Update insights setting failed', error),
+      };
+    }
+  }
+
+  /** Deletes every stored aggregate while keeping the enabled flag. */
+  async clearInsightsData(): Promise<InsightsActionResponse> {
+    try {
+      return await this.ipc.clearInsightsData();
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Clear insights data failed', error),
+      };
+    }
+  }
+
+  /** Exports one range as JSON or CSV through the native save dialog. */
+  async exportInsights(
+    range: InsightsRange | string,
+    format: 'json' | 'csv' | string,
+  ): Promise<InsightsActionResponse> {
+    try {
+      return await this.ipc.exportInsights(range, format);
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Export insights failed', error),
+      };
+    }
+  }
+
+  /** Saves a base64 PNG rendered by the recap share card. */
+  async saveRecapImage(
+    dataBase64: string,
+    suggestedName: string,
+  ): Promise<InsightsActionResponse> {
+    try {
+      return await this.ipc.saveRecapImage(dataBase64, suggestedName);
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Save recap image failed', error),
+      };
+    }
+  }  /**
    * Requests the waveform of one visible window. The backend always returns
    * initialised arrays, so the lanes can iterate without a null check.
    */

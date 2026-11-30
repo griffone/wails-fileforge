@@ -163,6 +163,11 @@ export const toolsEs = {
   'tools.system.status.description':
     'Inspecciona las herramientas registradas, las dependencias del entorno y el estado del backend.',
 
+  'tools.system.insights.name': 'Estadísticas',
+  'tools.system.insights.navName': 'Estadísticas',
+  'tools.system.insights.description':
+    'Consulta lo que produjiste, el espacio que ahorraste y el rendimiento de cada herramienta, todo en este equipo.',
+
   'tools.system.automations.name': 'Automatizaciones',
   'tools.system.automations.navName': 'Automatizaciones',
   'tools.system.automations.description':

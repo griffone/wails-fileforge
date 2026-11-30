@@ -58,6 +58,7 @@ import { ToolRegistryService } from '../../services/tool-registry.service';
 import {
   AutomationStatusResponse,
   ImportUserRecipesResponse,
+  InsightsResponse,
   PathActionResponse,
   Recipe,
   RecipeOptionField,
@@ -72,6 +73,7 @@ import {
   formatRelativeTime,
 } from '../../utils/format';
 import { jobStatusDefinition } from '../../utils/job-status';
+import { HomeWeekly } from './home-weekly';
 
 type CategoryFilter = 'all' | ToolCategory;
 
@@ -87,7 +89,7 @@ function normalize(value: string): string {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, RecipeOptionFields],
+  imports: [RouterLink, LucideAngularModule, RecipeOptionFields, HomeWeekly],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -122,6 +124,12 @@ export class Home implements OnInit {
   readonly activeCategory = signal<CategoryFilter>('all');
   readonly actionMessage = signal('');
   readonly automationStatus = signal<AutomationStatusResponse | null>(null);
+
+  // The weekly card is a quiet snapshot of the last seven days; it never blocks
+  // the rest of Home when statistics are off, empty or unavailable.
+  readonly weeklyInsights = signal<InsightsResponse | null>(null);
+  readonly weeklyLoading = signal(true);
+  readonly weeklyError = signal('');
 
   // User recipes come from the backend catalog; built-in cards stay static.
   private readonly runtimeRecipesState = signal<Recipe[]>([]);
@@ -213,9 +221,12 @@ export class Home implements OnInit {
     this.onboardingDismissed = this.onboardingDismissedState.asReadonly();
   }
 
-  /** The four tool-bearing categories; Home and System stay out of the bench. */
+  /** The four tool-bearing categories; Home, Insights and System stay out of the bench. */
   readonly filterCategories = this.registry.categories.filter(
-    (category) => category.id !== 'workspace' && category.id !== 'system',
+    (category) =>
+      category.id !== 'workspace' &&
+      category.id !== 'insights' &&
+      category.id !== 'system',
   );
 
   readonly filteredTools = computed(() => {
@@ -250,6 +261,7 @@ export class Home implements OnInit {
   readonly categoryCounts = computed<Record<ToolCategory, number>>(() => {
     const counts: Record<ToolCategory, number> = {
       workspace: 0,
+      insights: 0,
       image: 0,
       pdf: 0,
       docs: 0,
@@ -792,6 +804,7 @@ export class Home implements OnInit {
     void this.loadData();
     void this.loadAutomationStatus();
     void this.loadRecipes();
+    void this.loadWeeklyInsights();
   }
 
   isRuntimeAvailable(): boolean {
@@ -959,8 +972,7 @@ export class Home implements OnInit {
    * Automation status is independent of the tool catalog: a catalog failure
    * must not hide the folder-rule card. Zero rules hides the card entirely.
    */
-  private async loadAutomationStatus(): Promise<void> {
-    try {
+  private async loadAutomationStatus(): Promise<void> {    try {
       const response = await this.wailsService.getAutomationStatus();
       if (response.success && response.totalRules > 0) {
         this.automationStatus.set(response);
@@ -969,6 +981,27 @@ export class Home implements OnInit {
       this.automationStatus.set(null);
     } catch {
       this.automationStatus.set(null);
+    }
+  }
+
+  /**
+   * The weekly card mirrors the insights 7d range. A backend failure stays
+   * local: the card degrades to a muted line and the rest of Home is untouched.
+   */
+  private async loadWeeklyInsights(): Promise<void> {
+    this.weeklyLoading.set(true);
+    this.weeklyError.set('');
+    try {
+      const response = await this.wailsService.getInsights('7d');
+      if (!response.success) {
+        this.weeklyError.set(this.i18n.t('home.weekly.error'));
+        return;
+      }
+      this.weeklyInsights.set(response);
+    } catch {
+      this.weeklyError.set(this.i18n.t('home.weekly.error'));
+    } finally {
+      this.weeklyLoading.set(false);
     }
   }
 

@@ -14,6 +14,7 @@ import (
 	"fileforge-desktop/internal/duplicates"
 	_ "fileforge-desktop/internal/image"
 	"fileforge-desktop/internal/media"
+	"fileforge-desktop/internal/metrics"
 	"fileforge-desktop/internal/models"
 	_ "fileforge-desktop/internal/pdf"
 	"fileforge-desktop/internal/preview"
@@ -42,6 +43,7 @@ type Services struct {
 	Update     *UpdateService
 	Windows    *WindowService
 	Media      *MediaService
+	Insights   *InsightsService
 }
 
 // App is the composition root. It owns the underlying domain services, the
@@ -50,6 +52,7 @@ type Services struct {
 type App struct {
 	runtime           *Runtime
 	toolingService    *services.ToolingService
+	metricsStore      *metrics.Store
 	recipeService     *recipes.Service
 	automationService *automation.Service
 	previewService    *preview.PreviewService
@@ -62,6 +65,8 @@ func New(notifier *Notifier) *Services {
 	reg := registry.GetGlobalRegistry()
 	runtime := &Runtime{}
 	toolingService := services.NewToolingServiceWithBus(reg, WailsBus{})
+	metricsStore := metrics.NewStore(metrics.DefaultPath())
+	toolingService.SetMetrics(metricsStore)
 
 	recipeService := recipes.NewServiceWithPersistence(reg, toolingService.JobHistory(), func(evt models.RecipeProgressEvent) {
 		WailsBus{}.Emit(recipes.ProgressEventName, evt)
@@ -98,6 +103,7 @@ func New(notifier *Notifier) *Services {
 	lifecycle := &App{
 		runtime:           runtime,
 		toolingService:    toolingService,
+		metricsStore:      metricsStore,
 		recipeService:     recipeService,
 		automationService: automationService,
 		previewService:    previewService,
@@ -118,6 +124,7 @@ func New(notifier *Notifier) *Services {
 		Update:     newUpdateService(runtime),
 		Windows:    NewWindowService(toolingService),
 		Media:      NewMediaService(),
+		Insights:   NewInsightsService(metricsStore, reg),
 	}
 }
 
@@ -206,6 +213,13 @@ func (a *App) shutdown(ctx context.Context) error {
 	if a.toolingService != nil {
 		if err := a.toolingService.Shutdown(ctx); err != nil && firstErr == nil {
 			firstErr = fmt.Errorf("app: %w", err)
+		}
+	}
+	// The metrics store is flushed last: a job that finishes while the engine
+	// drains must still reach the aggregate before the app closes.
+	if a.metricsStore != nil {
+		if err := a.metricsStore.Shutdown(); err != nil && firstErr == nil {
+			firstErr = fmt.Errorf("app metrics: %w", err)
 		}
 	}
 	return firstErr

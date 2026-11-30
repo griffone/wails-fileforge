@@ -516,6 +516,160 @@ export interface ImportUserRecipesResponse {
     "error"?: JobError | null;
 }
 
+/**
+ * InsightsActionResponse acknowledges a settings or export action.
+ */
+export interface InsightsActionResponse {
+    "success": boolean;
+    "message": string;
+}
+
+/**
+ * InsightsCodeRow is one raw failure detail code and its canonical family.
+ */
+export interface InsightsCodeRow {
+    "code": string;
+    "family": string;
+    "count": number;
+}
+
+/**
+ * InsightsDay is one local calendar day of the daily series.
+ */
+export interface InsightsDay {
+    "date": string;
+    "files": number;
+    "bytes": number;
+}
+
+/**
+ * InsightsDelta compares the selected window with the immediately preceding
+ * window of the same length. Percentages are relative changes (0 when the
+ * previous value was 0) and SuccessRatePts is the difference in percentage
+ * points.
+ */
+export interface InsightsDelta {
+    "filesPct": number;
+    "jobsPct": number;
+    "bytesPct": number;
+    "successRatePts": number;
+}
+
+/**
+ * InsightsFamilyRow is one canonical error family and how many failed items it
+ * accounts for.
+ */
+export interface InsightsFamilyRow {
+    "family": string;
+    "count": number;
+}
+
+/**
+ * InsightsFormatRow is one "extFrom>extTo" conversion pair and its count.
+ */
+export interface InsightsFormatRow {
+    "pair": string;
+    "count": number;
+}
+
+/**
+ * InsightsRangeKPI is the headline number set for the selected window. Files
+ * counts successful items, Attempts counts every item and SuccessRate is
+ * Files/Attempts (0 when Attempts is 0).
+ */
+export interface InsightsRangeKPI {
+    "files": number;
+    "attempts": number;
+    "jobs": number;
+    "successRate": number;
+    "inputBytes": number;
+    "outputBytes": number;
+    "netBytes": number;
+    "activeDays": number;
+    "streak": number;
+}
+
+/**
+ * InsightsResponse is the full dashboard payload for one range.
+ */
+export interface InsightsResponse {
+    "success": boolean;
+    "message": string;
+    "range": string;
+    "from": number;
+    "to": number;
+    "coverageDays": number;
+    "kpi": InsightsRangeKPI;
+    "previous": InsightsRangeKPI | null;
+    "delta": InsightsDelta | null;
+    "daily": InsightsDay[] | null;
+    "tools": InsightsToolRow[] | null;
+    "reliability": InsightsFamilyRow[] | null;
+    "codes": InsightsCodeRow[] | null;
+    "formats": InsightsFormatRow[] | null;
+    "space": InsightsSpace;
+    "timeSaved": InsightsTimeSaved;
+    "hours": number[] | null;
+    "streak": number;
+    "enabled": boolean;
+}
+
+/**
+ * InsightsSettingsResponse reports the aggregation state and its storage.
+ */
+export interface InsightsSettingsResponse {
+    "success": boolean;
+    "message": string;
+    "enabled": boolean;
+    "path": string;
+    "since": number;
+    "days": number;
+}
+
+/**
+ * InsightsSpace splits the net byte change into space saved and space added.
+ */
+export interface InsightsSpace {
+    "savedBytes": number;
+    "addedBytes": number;
+}
+
+/**
+ * InsightsTimeSaved is the documented-baseline time saving for the window.
+ * ItemsWithoutBaseline counts successful items of tools that have no baseline,
+ * so the UI never claims an estimate it cannot justify.
+ */
+export interface InsightsTimeSaved {
+    "minutes": number;
+    "itemsWithoutBaseline": number;
+}
+
+/**
+ * InsightsToolRow aggregates one tool across the selected window.
+ */
+export interface InsightsToolRow {
+    "toolId": string;
+    "name": string;
+    "jobs": number;
+    "items": number;
+    "successItems": number;
+    "failedItems": number;
+    "successRate": number;
+    "p50Ms": number;
+    "p95Ms": number;
+
+    /**
+     * ThroughputMBps is produced output bytes per second of job duration,
+     * expressed in megabytes per second. It is 0 when no duration was recorded.
+     */
+    "throughputMBps": number;
+    "inputBytes": number;
+    "outputBytes": number;
+    "netBytes": number;
+    "timeSavedMinutes": number;
+    "hasBaseline": boolean;
+}
+
 export interface InspectFilesResponse {
     "success": boolean;
     "message": string;
@@ -918,6 +1072,34 @@ export interface PlannedOutput {
 }
 
 /**
+ * RecapResponse is the monthly or yearly recap shown as a shareable card.
+ */
+export interface RecapResponse {
+    "success": boolean;
+    "message": string;
+    "period": string;
+    "from": number;
+    "to": number;
+    "files": number;
+    "jobs": number;
+    "inputBytes": number;
+    "outputBytes": number;
+    "netBytes": number;
+    "savedBytes": number;
+    "topTool": string;
+    "topToolItems": number;
+    "busiestDay": string;
+    "busiestDayFiles": number;
+    "busiestHour": number;
+    "streakDays": number;
+    "mostCommonFormat": string;
+    "timeSavedMinutes": number;
+    "successRate": number;
+    "previousFiles": number;
+    "previousBytes": number;
+}
+
+/**
  * Recipe is a curated outcome: one input kind, a chain of tools and one
  * verified result set. Built-in recipes are Go definitions; user recipes are
  * stored overrides applied on top of a built-in base recipe. MaxInputs is 0
@@ -1133,6 +1315,27 @@ export interface SaveUserRecipeRequest {
     "name": string;
     "baseRecipeId": string;
     "options": { [_ in string]?: any } | null;
+}
+
+/**
+ * TimeSavedMethodologyResponse documents how the time-saved estimate is built so
+ * the UI can disclose it instead of showing an unexplained number.
+ */
+export interface TimeSavedMethodologyResponse {
+    "success": boolean;
+    "message": string;
+    "rows": TimeSavedMethodologyRow[] | null;
+}
+
+/**
+ * TimeSavedMethodologyRow is one documented baseline: the tool, the minutes it
+ * assumes per successful item and the manual work it translates.
+ */
+export interface TimeSavedMethodologyRow {
+    "toolId": string;
+    "name": string;
+    "minutesPerItem": number;
+    "manualEquivalent": string;
 }
 
 export interface ToolCatalogEntry {

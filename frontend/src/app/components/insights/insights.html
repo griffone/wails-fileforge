@@ -1,0 +1,368 @@
+<div class="page insights-page">
+  <header class="page-head insights-head">
+    <div class="page-head-row insights-head-row">
+      <div class="insights-intro">
+        <p class="eyebrow">{{ i18n.t('insights.eyebrow') }}</p>
+        <h1 class="page-title insights-title">{{ i18n.t('insights.title') }}</h1>
+        <p class="page-sub insights-sub">{{ i18n.t('insights.subtitle') }}</p>
+
+        <div class="insights-meta">
+          <span class="badge badge-neutral insights-local">
+            <lucide-icon
+              [img]="shieldIcon"
+              [size]="12"
+              [strokeWidth]="1.75"
+              aria-hidden="true"
+            ></lucide-icon>
+            {{ i18n.t('insights.local') }}
+          </span>
+          <span class="insights-local-detail">{{ i18n.t('insights.localDetail') }}</span>
+          @if (rangeCoverage(); as coverage) {
+            <span class="insights-coverage mono">{{ coverage }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="insights-controls">
+        <div
+          class="insights-range"
+          role="group"
+          [attr.aria-label]="i18n.t('insights.range.label')"
+        >
+          @for (option of rangeOptions; track option.value) {
+            <button
+              type="button"
+              class="insights-range-button"
+              [attr.data-range]="option.value"
+              [attr.aria-pressed]="range() === option.value"
+              (click)="selectRange(option.value)"
+            >
+              {{ i18n.t(option.labelKey) }}
+            </button>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm insights-recap-trigger"
+          (click)="openRecap()"
+        >
+          <lucide-icon
+            [img]="recapIcon"
+            [size]="14"
+            [strokeWidth]="1.75"
+            aria-hidden="true"
+          ></lucide-icon>
+          {{ i18n.t('insights.recap.trigger') }}
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm insights-refresh"
+          [disabled]="loading()"
+          [attr.aria-busy]="loading()"
+          (click)="refresh()"
+        >
+          <lucide-icon
+            [img]="refreshIcon"
+            [size]="14"
+            [strokeWidth]="1.75"
+            [class.is-spinning]="loading()"
+            aria-hidden="true"
+          ></lucide-icon>
+          {{ i18n.t('insights.refresh') }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  @if (loading() && !data()) {
+    <div
+      class="insights-skeleton"
+      role="status"
+      aria-live="polite"
+      [attr.aria-label]="i18n.t('insights.state.loading')"
+    >
+      <span class="sr-only">{{ i18n.t('insights.state.loading') }}</span>
+      <div class="insights-skeleton-kpis">
+        @for (card of skeletonCards; track card) {
+          <div class="insights-skeleton-card"></div>
+        }
+      </div>
+      <div class="insights-skeleton-block"></div>
+      <div class="insights-skeleton-block is-tall"></div>
+    </div>
+  } @else if (error() && !data()) {
+    <section class="panel insights-state insights-error-state" role="alert">
+      <lucide-icon
+        class="insights-state-icon"
+        [img]="alertIcon"
+        [size]="22"
+        [strokeWidth]="1.5"
+        aria-hidden="true"
+      ></lucide-icon>
+      <h2 class="insights-state-title">{{ i18n.t('insights.state.errorTitle') }}</h2>
+      <p class="insights-state-body">{{ error() }}</p>
+      <button
+        type="button"
+        class="btn btn-secondary insights-retry"
+        (click)="retry()"
+      >
+        {{ i18n.t('insights.state.retry') }}
+      </button>
+    </section>
+  } @else if (data()) {
+    @if (error()) {
+      <div class="banner banner-danger insights-error" role="alert">
+        <lucide-icon
+          [img]="alertIcon"
+          [size]="16"
+          [strokeWidth]="1.75"
+          aria-hidden="true"
+        ></lucide-icon>
+        <span class="insights-error-text">{{ error() }}</span>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm insights-retry"
+          (click)="retry()"
+        >
+          {{ i18n.t('insights.state.retry') }}
+        </button>
+      </div>
+    }
+
+    @if (isDisabled()) {
+      <section class="panel insights-state insights-disabled">
+        <lucide-icon
+          class="insights-state-icon"
+          [img]="insightsIcon"
+          [size]="22"
+          [strokeWidth]="1.5"
+          aria-hidden="true"
+        ></lucide-icon>
+        <h2 class="insights-state-title">{{ i18n.t('insights.state.disabledTitle') }}</h2>
+        <p class="insights-state-body">{{ i18n.t('insights.state.disabledBody') }}</p>
+
+        @if (actionMessage(); as message) {
+          <p class="banner banner-warning insights-action-message" role="alert">
+            {{ message }}
+          </p>
+        }
+
+        <div class="actions insights-state-actions">
+          <button
+            type="button"
+            class="btn btn-primary insights-enable"
+            [disabled]="enabling()"
+            (click)="enableStatistics()"
+          >
+            {{ enabling() ? i18n.t('insights.state.enabling') : i18n.t('insights.state.enable') }}
+          </button>
+          <a class="btn btn-ghost insights-settings-link" routerLink="/settings">
+            {{ i18n.t('insights.state.settingsLink') }}
+          </a>
+        </div>
+      </section>
+    } @else if (showEmptyState()) {
+      <section class="panel insights-state insights-empty">
+        <lucide-icon
+          class="insights-state-icon"
+          [img]="insightsIcon"
+          [size]="22"
+          [strokeWidth]="1.5"
+          aria-hidden="true"
+        ></lucide-icon>
+        <h2 class="insights-state-title">{{ i18n.t('insights.state.emptyTitle') }}</h2>
+        <p class="insights-state-body">{{ i18n.t('insights.state.emptyBody') }}</p>
+        <a class="btn btn-primary insights-empty-cta" routerLink="/">
+          {{ i18n.t('insights.state.emptyCta') }}
+        </a>
+      </section>
+    } @else if (hasContent()) {
+      <section class="insights-kpis" [attr.aria-busy]="loading()">
+        @for (card of kpiCards(); track card.key) {
+          <article class="insights-kpi">
+            <p class="insights-kpi-label">{{ i18n.t(card.labelKey) }}</p>
+            <p class="insights-kpi-value mono" [class.is-text]="card.isText">
+              {{ card.value }}
+            </p>
+            @if (card.secondary) {
+              <p class="insights-kpi-sub mono">{{ card.secondary }}</p>
+            }
+            @if (card.delta; as delta) {
+              <p
+                class="insights-kpi-delta"
+                [attr.data-direction]="delta.direction"
+                [attr.aria-label]="delta.aria"
+              >
+                <lucide-icon
+                  [img]="delta.icon"
+                  [size]="12"
+                  [strokeWidth]="2"
+                  aria-hidden="true"
+                ></lucide-icon>
+                <span aria-hidden="true">{{ delta.signed }}</span>
+              </p>
+            } @else {
+              <p class="insights-kpi-delta is-empty">{{ i18n.t('insights.delta.none') }}</p>
+            }
+          </article>
+        }
+      </section>
+
+      <section
+        class="panel insights-panel insights-activity"
+        aria-labelledby="insights-activity-title"
+      >
+        <div class="panel-head">
+          <div class="insights-panel-heading">
+            <h2 id="insights-activity-title" class="panel-title">{{ i18n.t('insights.activity.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('insights.activity.subtitle') }}</p>
+          </div>
+        </div>
+
+        <div class="insights-body insights-activity-body">
+          <div class="insights-chart-block">
+            <div class="insights-chart-head">
+              <h3 class="insights-chart-title">{{ i18n.t('insights.heatmap.title') }}</h3>
+              <span class="insights-chart-note">{{ i18n.t('insights.heatmap.note') }}</span>
+            </div>
+            <app-insights-heatmap
+              [days]="heatmapData()"
+              [summary]="heatmapSummary()"
+            ></app-insights-heatmap>
+          </div>
+
+          <div class="insights-chart-block">
+            <div class="insights-chart-head">
+              <h3 class="insights-chart-title">{{ i18n.t('insights.sparkline.title') }}</h3>
+              <span class="insights-chart-note">{{ i18n.t('insights.sparkline.note') }}</span>
+            </div>
+            <app-insights-sparkline
+              [points]="daily()"
+              [summary]="sparklineSummary()"
+            ></app-insights-sparkline>
+          </div>
+        </div>
+      </section>
+
+      <app-insights-time-saved
+        [timeSaved]="timeSaved()"
+        [tools]="tools()"
+      ></app-insights-time-saved>
+
+      <section
+        class="panel insights-panel insights-tools"
+        aria-labelledby="insights-tools-title"
+      >
+        <div class="panel-head">
+          <div class="insights-panel-heading">
+            <h2 id="insights-tools-title" class="panel-title">{{ i18n.t('insights.tools.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('insights.tools.subtitle') }}</p>
+          </div>
+        </div>
+
+        <div class="insights-body">
+          @if (tools().length === 0) {
+            <p class="insights-empty-line">{{ i18n.t('insights.tools.empty') }}</p>
+          } @else {
+            <div class="insights-table-wrap">
+              <table class="insights-table insights-tools-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="insights-tool-head">{{ i18n.t('insights.tools.tool') }}</th>
+                    @for (column of toolColumns; track column.key) {
+                      <th
+                        scope="col"
+                        [attr.aria-sort]="column.sortKey ? ariaSort(column.sortKey) : null"
+                      >
+                        @if (column.sortKey; as sortKey) {
+                          <button
+                            type="button"
+                            class="insights-sort"
+                            (click)="sortBy(sortKey)"
+                            [attr.aria-label]="
+                              i18n.t('insights.tools.sortBy', {
+                                column: i18n.t(column.labelKey),
+                              })
+                            "
+                          >
+                            {{ i18n.t(column.labelKey) }}
+                            <span class="insights-sort-mark" aria-hidden="true">{{ sortMark(sortKey) }}</span>
+                          </button>
+                        } @else {
+                          {{ i18n.t(column.labelKey) }}
+                        }
+                      </th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of sortedTools(); track row.toolId) {
+                    <tr
+                      class="insights-tool-row"
+                      [class.is-link]="!!toolRoute(row)"
+                      [attr.tabindex]="toolRoute(row) ? 0 : null"
+                      (click)="openTool(row)"
+                      (keydown.enter)="openTool(row)"
+                      (keydown.space)="onToolSpace($event, row)"
+                    >
+                      <th scope="row" class="insights-tool-name">
+                        @if (toolRoute(row)) {
+                          <a
+                            [routerLink]="toolRoute(row)"
+                            (click)="$event.stopPropagation()"
+                          >{{ toolLabel(row) }}</a>
+                        } @else {
+                          <span>{{ toolLabel(row) }}</span>
+                        }
+                      </th>
+                      <td class="mono">{{ row.jobs }}</td>
+                      <td class="mono">{{ row.items }}</td>
+                      <td class="mono">{{ successText(row) }}</td>
+                      <td class="mono">{{ formatDuration(row.p50Ms) }}</td>
+                      <td class="mono">{{ formatDuration(row.p95Ms) }}</td>
+                      <td class="mono">{{ formatThroughput(row.throughputMBps) }}</td>
+                      <td class="mono insights-io">
+                        {{ humanizeBytes(row.inputBytes) }} → {{ humanizeBytes(row.outputBytes) }}
+                      </td>
+                      <td
+                        class="mono"
+                        [class.is-saved]="row.netBytes < 0"
+                        [class.is-added]="row.netBytes > 0"
+                      >
+                        {{ humanizeBytes(row.netBytes) }}
+                      </td>
+                      <td class="mono insights-time-saved">
+                        @if (row.hasBaseline) {
+                          {{ timeSavedText(row) }}
+                        } @else {
+                          <span
+                            class="badge badge-neutral"
+                            [attr.title]="i18n.t('insights.tools.noBaselineHint')"
+                          >{{ i18n.t('insights.tools.noBaseline') }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+
+      <app-insights-breakdown
+        [reliability]="reliability()"
+        [codes]="codes()"
+        [formats]="formats()"
+        [space]="space()"
+        [tools]="tools()"
+      ></app-insights-breakdown>
+    }
+  }
+
+  @if (recapOpen()) {
+    <app-insights-recap (closed)="closeRecap()"></app-insights-recap>
+  }
+</div>

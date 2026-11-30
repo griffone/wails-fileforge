@@ -1,12 +1,16 @@
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
+  ElementRef,
+  HostListener,
   OnInit,
+  ViewChild,
   computed,
   effect,
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   FolderOpen,
   History,
@@ -28,6 +32,8 @@ import {
 } from '../../services/toolchain-state.service';
 import {
   AppInfoResponse,
+  InsightsRange,
+  InsightsSettingsResponse,
   LocalCapability,
   LocalCapabilitiesResponse,
   ToolchainComponent,
@@ -47,10 +53,22 @@ const TOOLCHAIN_OCR_LANGUAGES = ['eng', 'spa'] as const;
 
 const DEFAULT_OCR_LANGUAGES = ['eng', 'spa'];
 
+/** Export ranges mirror `insights.ParseRange`; the labels live in the i18n dictionary. */
+const INSIGHTS_RANGES: ReadonlyArray<{
+  value: InsightsRange;
+  labelKey: TranslationKey;
+}> = [
+  { value: '7d', labelKey: 'insights.range.7d' },
+  { value: '30d', labelKey: 'insights.range.30d' },
+  { value: '90d', labelKey: 'insights.range.90d' },
+  { value: '12m', labelKey: 'insights.range.12m' },
+  { value: 'all', labelKey: 'insights.range.all' },
+];
+
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [LucideAngularModule, TrashHistory, SettingsUpdates],
+  imports: [RouterLink, LucideAngularModule, TrashHistory, SettingsUpdates],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
@@ -96,6 +114,48 @@ export class Settings implements OnInit {
   readonly isNextToOriginal = computed(() => !this.hasDefaultDestination());
 
   readonly actionMessage = signal('');
+
+  readonly insightsRanges = INSIGHTS_RANGES;
+  readonly insightsSettings = signal<InsightsSettingsResponse | null>(null);
+  readonly insightsLoading = signal(false);
+  readonly insightsError = signal('');
+  readonly insightsMessage = signal('');
+  readonly insightsBusy = signal(false);
+  readonly insightsExportRange = signal<InsightsRange>('30d');
+  readonly insightsClearOpen = signal(false);
+
+  @ViewChild('insightsDialog') private insightsDialog?: ElementRef<HTMLElement>;
+  @ViewChild('insightsCancelButton')
+  private insightsCancelButton?: ElementRef<HTMLButtonElement>;
+
+  readonly insightsEnabled = computed(
+    () => this.insightsSettings()?.enabled === true,
+  );
+  readonly insightsPath = computed(
+    () => this.insightsSettings()?.path?.trim() ?? '',
+  );
+  readonly insightsHasData = computed(() => {
+    const settings = this.insightsSettings();
+    return !!settings && (settings.days > 0 || settings.since > 0);
+  });
+  readonly insightsSinceLabel = computed(() => {
+    const since = this.insightsSettings()?.since ?? 0;
+    if (!Number.isFinite(since) || since <= 0) {
+      return this.i18n.t('settings.insights.noRecords');
+    }
+
+    return new Date(since).toLocaleDateString(this.i18n.locale(), {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  });
+  readonly insightsDaysLabel = computed(() => {
+    const days = Math.max(0, this.insightsSettings()?.days ?? 0);
+    return days === 1
+      ? this.i18n.t('settings.insights.daysOne')
+      : this.i18n.t('settings.insights.daysMany', { count: days });
+  });
 
   readonly appInfo = signal<AppInfoResponse | null>(null);
   readonly appInfoLoading = signal(false);
@@ -275,6 +335,7 @@ export class Settings implements OnInit {
     void this.loadAppInfo();
     void this.loadCapabilities();
     void this.loadTranscriptionCapabilities();
+    void this.loadInsightsSettings();
     void this.toolchain.refresh();
   }
 
@@ -841,5 +902,217 @@ export class Settings implements OnInit {
     }
 
     this.actionMessage.set(this.i18n.t('settings.action.onboardingReset'));
+  }
+
+  /**
+   * Reads the Insights aggregate state: whether recording is on, where the
+   * file lives and how much history it covers. A failed read keeps the toggle
+   * usable but shows the panel error instead of inventing values.
+   */
+  async loadInsightsSettings(): Promise<void> {
+    this.insightsLoading.set(true);
+    this.insightsError.set('');
+
+    try {
+      const response = await this.wails.getInsightsSettings();
+      if (!response.success) {
+        this.insightsSettings.set(null);
+        this.insightsError.set(
+          response.message || this.i18n.t('settings.insights.unavailable'),
+        );
+        return;
+      }
+
+      this.insightsSettings.set(response);
+    } catch {
+      this.insightsSettings.set(null);
+      this.insightsError.set(this.i18n.t('settings.insights.unavailable'));
+    } finally {
+      this.insightsLoading.set(false);
+    }
+  }
+
+  /** Optimistic toggle: the checkbox flips first and reverts when the save fails. */
+  async onInsightsToggle(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    if (this.insightsBusy()) {
+      input.checked = this.insightsEnabled();
+      return;
+    }
+
+    const desired = input.checked;
+    const previous = this.insightsEnabled();
+    this.insightsBusy.set(true);
+    this.insightsMessage.set('');
+    this.patchInsightsEnabled(desired);
+
+    try {
+      const response = await this.wails.setInsightsEnabled(desired);
+      if (!response.success) {
+        this.patchInsightsEnabled(previous);
+        input.checked = previous;
+        this.insightsMessage.set(
+          response.message || this.i18n.t('settings.insights.toggleFailed'),
+        );
+        return;
+      }
+
+      this.insightsMessage.set(
+        this.i18n.t(
+          desired ? 'settings.insights.enabled' : 'settings.insights.disabled',
+        ),
+      );
+    } catch {
+      this.patchInsightsEnabled(previous);
+      input.checked = previous;
+      this.insightsMessage.set(this.i18n.t('settings.insights.toggleFailed'));
+    } finally {
+      this.insightsBusy.set(false);
+    }
+  }
+
+  onInsightsRangeChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value as InsightsRange;
+    if (INSIGHTS_RANGES.some((range) => range.value === value)) {
+      this.insightsExportRange.set(value);
+    }
+  }
+
+  async exportInsights(format: 'json' | 'csv'): Promise<void> {
+    if (this.insightsBusy()) {
+      return;
+    }
+
+    this.insightsBusy.set(true);
+    this.insightsMessage.set('');
+
+    try {
+      const response = await this.wails.exportInsights(
+        this.insightsExportRange(),
+        format,
+      );
+      this.insightsMessage.set(this.insightsExportMessage(response));
+    } catch {
+      this.insightsMessage.set(this.i18n.t('settings.insights.exportFailed'));
+    } finally {
+      this.insightsBusy.set(false);
+    }
+  }
+
+  requestInsightsClear(): void {
+    if (this.insightsBusy() || !this.insightsHasData()) {
+      return;
+    }
+
+    this.insightsMessage.set('');
+    this.insightsClearOpen.set(true);
+    void Promise.resolve().then(() =>
+      this.insightsCancelButton?.nativeElement.focus(),
+    );
+  }
+
+  cancelInsightsClear(): void {
+    if (this.insightsBusy()) {
+      return;
+    }
+    this.insightsClearOpen.set(false);
+  }
+
+  /** Deletes every aggregate, keeps the enabled flag and refreshes the panel. */
+  async confirmInsightsClear(): Promise<void> {
+    if (this.insightsBusy()) {
+      return;
+    }
+
+    this.insightsBusy.set(true);
+    try {
+      const response = await this.wails.clearInsightsData();
+      this.insightsMessage.set(
+        response.success
+          ? this.i18n.t('settings.insights.cleared')
+          : response.message || this.i18n.t('settings.insights.clearFailed'),
+      );
+    } catch {
+      this.insightsMessage.set(this.i18n.t('settings.insights.clearFailed'));
+    } finally {
+      this.insightsBusy.set(false);
+      this.insightsClearOpen.set(false);
+      await this.loadInsightsSettings();
+    }
+  }
+
+  /** Escape cancels the clear dialog and Tab stays inside it, like the trash dialog. */
+  @HostListener('document:keydown', ['$event'])
+  onInsightsKeydown(event: KeyboardEvent): void {
+    if (!this.insightsClearOpen()) {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.cancelInsightsClear();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      this.trapInsightsFocus(event);
+    }
+  }
+
+  private patchInsightsEnabled(enabled: boolean): void {
+    const current = this.insightsSettings();
+    this.insightsSettings.set({
+      success: current?.success ?? true,
+      message: current?.message ?? '',
+      enabled,
+      path: current?.path ?? '',
+      since: current?.since ?? 0,
+      days: current?.days ?? 0,
+    });
+  }
+
+  private insightsExportMessage(
+    response: { success: boolean; message: string },
+  ): string {
+    if (response.success) {
+      return response.message;
+    }
+
+    const message = (response.message ?? '').trim();
+    if (/cancel/i.test(message)) {
+      return this.i18n.t('settings.insights.exportCancelled');
+    }
+
+    return message || this.i18n.t('settings.insights.exportFailed');
+  }
+
+  private trapInsightsFocus(event: KeyboardEvent): void {
+    const dialog = this.insightsDialog?.nativeElement;
+    if (!dialog) {
+      return;
+    }
+
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => element.offsetParent !== null);
+    if (focusable.length === 0) {
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+      return;
+    }
+    if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 }

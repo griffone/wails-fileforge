@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import {
   AutomationService,
   DuplicatesService,
+  InsightsService,
   MediaService,
   PreviewService,
   RecipeService,
@@ -203,6 +204,45 @@ export class WailsIpc {
 
   listDuplicateScans(): Promise<Models.DuplicateScanListResponse> {
     return DuplicatesService.ListScans();
+  }
+
+  // Insights.
+  getInsights(range: string): Promise<Models.InsightsResponse> {
+    return InsightsService.GetInsights(range);
+  }
+
+  getInsightsRecap(period: string): Promise<Models.RecapResponse> {
+    return InsightsService.GetRecap(period);
+  }
+
+  getInsightsMethodology(): Promise<Models.TimeSavedMethodologyResponse> {
+    return InsightsService.GetTimeSavedMethodology();
+  }
+
+  getInsightsSettings(): Promise<Models.InsightsSettingsResponse> {
+    return InsightsService.GetSettings();
+  }
+
+  setInsightsEnabled(enabled: boolean): Promise<Models.InsightsActionResponse> {
+    return InsightsService.SetEnabled(enabled);
+  }
+
+  clearInsightsData(): Promise<Models.InsightsActionResponse> {
+    return InsightsService.ClearData();
+  }
+
+  exportInsights(
+    range: string,
+    format: string,
+  ): Promise<Models.InsightsActionResponse> {
+    return InsightsService.ExportInsights(range, format);
+  }
+
+  saveRecapImage(
+    dataBase64: string,
+    suggestedName: string,
+  ): Promise<Models.InsightsActionResponse> {
+    return InsightsService.SaveRecapImage(dataBase64, suggestedName);
   }
 
   // Capabilities and toolchain.

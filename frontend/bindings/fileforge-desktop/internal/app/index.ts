@@ -3,6 +3,7 @@
 
 import * as AutomationService from "./automationservice.js";
 import * as DuplicatesService from "./duplicatesservice.js";
+import * as InsightsService from "./insightsservice.js";
 import * as MediaService from "./mediaservice.js";
 import * as Notifier from "./notifier.js";
 import * as PreviewService from "./previewservice.js";
@@ -15,6 +16,7 @@ import * as WindowService from "./windowservice.js";
 export {
     AutomationService,
     DuplicatesService,
+    InsightsService,
     MediaService,
     Notifier,
     PreviewService,
