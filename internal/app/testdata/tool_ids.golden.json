@@ -25,6 +25,7 @@
   "tool.pdf.reorder",
   "tool.pdf.rotate",
   "tool.pdf.split",
+  "tool.pdf.stamp",
   "tool.pdf.to_docx",
   "tool.pdf.to_images",
   "tool.video.audio_sync",

@@ -29,6 +29,7 @@ var toolKeys = map[string][]string{
 	"tool.pdf.reorder":        {"order"},
 	"tool.pdf.extract_images": {"pageSelection"},
 	"tool.pdf.to_images":      {"format", "dpi", "pages", "quality", "colorMode", "transparent"},
+	"tool.pdf.stamp":          {"mode", "pageSelection", "anchor", "fontSize", "color", "opacity", "margin", "textFormat", "startNumber", "prefix", "suffix", "separator", "padding", "text", "imagePath", "rotation", "diagonal", "repeat", "placement", "x", "y", "scale"},
 	"tool.doc.md_to_pdf":      {"pageSize", "orientation", "margins", "header", "footer", "outputPath"},
 	"tool.doc.docx_to_pdf":    {"pageSelection", "pdfa", "outputPath"},
 

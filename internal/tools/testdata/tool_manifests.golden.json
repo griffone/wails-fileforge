@@ -826,6 +826,33 @@
     ]
   },
   {
+    "toolId": "tool.pdf.stamp",
+    "name": "PDF Stamp",
+    "description": "Add page numbers, Bates numbering, watermarks or an image stamp to PDF pages",
+    "domain": "pdf",
+    "capability": "tool.pdf.stamp",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "stamp",
+      "watermark",
+      "bates",
+      "page numbers"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.pdf.to_docx",
     "name": "PDF to DOCX",
     "description": "Convert a PDF into an editable DOCX while preserving fonts, weight, colors, images, tables and page layout.",

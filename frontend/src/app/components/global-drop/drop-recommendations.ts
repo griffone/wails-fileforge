@@ -121,6 +121,7 @@ export function recommendDropTools(
     routes.add('/pdf-rotate');
     routes.add('/pdf-remove-pages');
     routes.add('/pdf-reorder');
+    routes.add('/pdf-stamp');
     routes.add('/pdf-extract-images');
     routes.add('/pdf-to-docx');
   }

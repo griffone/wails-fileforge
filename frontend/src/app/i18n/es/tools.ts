@@ -178,6 +178,11 @@ export const toolsEs = {
   'tools.tool.pdf.to_docx.description':
     'Convierte un PDF en un DOCX editable conservando fuentes, grosor, colores, imágenes, tablas y diseño de página.',
 
+  'tools.tool.pdf.stamp.name': 'Sello PDF',
+  'tools.tool.pdf.stamp.navName': 'Sello',
+  'tools.tool.pdf.stamp.description':
+    'Agrega números de página, numeración Bates, marcas de agua o un sello de imagen a las páginas del PDF.',
+
   'tools.system.status.name': 'Estado del sistema',
   'tools.system.status.navName': 'Estado',
   'tools.system.status.description':

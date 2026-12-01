@@ -180,6 +180,11 @@ export const toolsEn = {
   'tools.tool.pdf.to_docx.description':
     'Convert a PDF into an editable DOCX while preserving fonts, weight, colors, images, tables and page layout.',
 
+  'tools.tool.pdf.stamp.name': 'PDF Stamp',
+  'tools.tool.pdf.stamp.navName': 'Stamp',
+  'tools.tool.pdf.stamp.description':
+    'Add page numbers, Bates numbering, watermarks or an image stamp to PDF pages.',
+
   'tools.system.status.name': 'System Status',
   'tools.system.status.navName': 'Status',
   'tools.system.status.description':

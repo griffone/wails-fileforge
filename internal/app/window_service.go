@@ -65,6 +65,7 @@ var toolWindowRoutes = map[string]string{
 	"/pdf-to-images":       "tool.pdf.to_images",
 	"/pdf-from-images":     "tool.pdf.images",
 	"/pdf-to-docx":         "tool.pdf.to_docx",
+	"/pdf-stamp":           "tool.pdf.stamp",
 	"/doc-md-to-pdf":       "tool.doc.md_to_pdf",
 	"/doc-docx-to-pdf":     "tool.doc.docx_to_pdf",
 	"/video-convert":       "tool.video.convert",

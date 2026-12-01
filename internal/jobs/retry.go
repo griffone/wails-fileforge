@@ -99,6 +99,10 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	"tool.pdf.to_images": {
 		"PDF_TO_IMAGES_RENDER_FAILED": {},
 	},
+	// pdfcpu read/stamp/write failures; option and selection validation stay out.
+	"tool.pdf.stamp": {
+		"PDF_STAMP_FAILED": {},
+	},
 	// pdfcpu read/remove/write failures; selection and all-pages codes are not.
 	"tool.pdf.remove_pages": {
 		"PDF_REMOVE_PAGES_FAILED": {},

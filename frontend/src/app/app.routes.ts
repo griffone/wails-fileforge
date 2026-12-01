@@ -149,6 +149,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'pdf-stamp',
+    loadComponent: () =>
+      import('./components/pdf-stamp/pdf-stamp').then((m) => m.PdfStamp),
+  },
+  {
     path: 'pdf-to-docx',
     loadComponent: () =>
       import('./components/pdf-to-docx/pdf-to-docx').then(

@@ -35,6 +35,7 @@ import { pdfOptimizeEn } from './pdf-optimize';
 import { pdfPageOpsEn } from './pdf-page-ops';
 import { pdfRendererEn } from './pdf-renderer';
 import { pdfSplitEn } from './pdf-split';
+import { pdfStampEn } from './pdf-stamp';
 import { pdfToDocxEn } from './pdf-to-docx';
 import { pdfToImagesEn } from './pdf-to-images';
 import { recipeRunEn } from './recipe-run';
@@ -92,6 +93,7 @@ export const en = {
   ...imageResizeEn,
   ...pdfMergeEn,
   ...pdfSplitEn,
+  ...pdfStampEn,
   ...pdfCropEn,
   ...pdfPageOpsEn,
   ...pdfOptimizeEn,

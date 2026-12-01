@@ -106,6 +106,10 @@ var baselines = map[string]baseline{
 		Minutes:          1,
 		ManualEquivalent: "rotate pages and save",
 	},
+	"tool.pdf.stamp": {
+		Minutes:          2,
+		ManualEquivalent: "add page numbers or a Bates sequence page by page",
+	},
 	"tool.pdf.split": {
 		Minutes:          3,
 		ManualEquivalent: "split one PDF into separate files by hand",
