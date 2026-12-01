@@ -433,3 +433,75 @@ match the aspect-ratio height within one pixel (ffmpeg rounds to even), and the
 shared verifier adds `image_dimensions`. The duration is compared with the
 planned clip length within one frame period plus 0.1 s as an advisory warning;
 container timing is not treated as a guarantee.
+
+## Contact sheet
+
+`tool.video.contact_sheet` samples frames from one video and tiles them into a
+single JPEG or PNG.
+
+### Filter chain
+
+```
+fps=<rate>,scale=<thumbWidth>:<thumbHeight>:flags=lanczos,tile=<cols>x<rows>
+```
+
+plus `-frames:v 1`. The explicit thumbnail height is computed from the source
+aspect ratio and rounded once, so the sheet dimensions are honest instead of
+depending on ffmpeg's `-1`/`-2` rounding. `tile` fills missing cells with black,
+and `-frames:v 1` guarantees a single image: without it, a long clip produces a
+second page.
+
+Sampling:
+
+- Even sampling (the default) uses `rate = rows×cols / duration`, so the grid
+  covers the whole clip.
+- An explicit interval uses `rate = 1 / interval`. If the clip is shorter than
+  `interval × tiles`, only the first cells fill and the plan warns with the
+  sample count.
+
+### Even sampling vs scene detection
+
+`select='gt(scene,…)'` and the `thumbnail` filter pick visually interesting
+frames, but their output count depends on the footage; a short event can be
+missed entirely, and a scene-heavy clip can overflow the grid. A contact sheet
+is a predictable overview, so v1 samples evenly and documents that choice.
+Scene detection is a possible future mode, not a replacement.
+
+### Limits and labels
+
+- `rows` and `cols` are each 1–8; the sheet holds at most 64 tiles.
+- `thumbWidth` 80–1280; `format` is JPEG (quality 1–100) or PNG (quality
+  ignored with a plan warning).
+- Output is `<stem>_contact.jpg` or `.png` next to the input (or in
+  `outputDir`) through `outputplan`.
+- **No timestamp labels in v1.** ffmpeg's `drawtext` needs a font file and a
+  font dependency; shipping a broken label was worse than omitting it. The
+  limitation is stated in the page and the plan warnings.
+
+### Verification
+
+The sheet must be a readable image (a decode failure fails the item), and the
+planned `cols×thumbWidth` by `rows×thumbHeight` dimensions are compared as an
+advisory check because encoders may round; a mismatch is a warning on the item.
+
+### MCP
+
+`tool.video.*` is already inside the MCP allowlist, so both tools are visible to
+MCP automatically. They are non-destructive (new files only, no input edits), so
+that exposure is intended; the allowlist is not changed.
+
+### Research summary
+
+- `palettegen`/`paletteuse` in one graph with `stats_mode=diff` and a
+  content-appropriate dither is the 2025 consensus recipe; `sierra2_4a` is the
+  safe default, `bayer` trades smoothness for size, `none` suits flat art.
+- `scale=…:-2:flags=lanczos` is the recommended downscale before the palette:
+  Lanczos is consistently better than the bilinear default, and `-2` avoids
+  odd heights.
+- `tile` needs a fixed frame count and `-frames:v 1`; too few frames leave black
+  cells, too many start a second sheet.
+- Even `fps` sampling beats `thumbnail`/scene detection for a predictable
+  contact sheet; scene detection is better for "find the interesting moment".
+- gifski generally wins on quality per byte but is not in the toolchain; GIF
+  remains the portable choice, and Video Convert covers MP4/WebM when size
+  matters more than embeddability.

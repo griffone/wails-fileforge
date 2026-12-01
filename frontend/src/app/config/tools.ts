@@ -654,6 +654,17 @@ export const TOOLS: readonly ToolDefinition[] = [
     keywords: ['gif', 'clip', 'animation', 'palette', 'loop', 'ffmpeg'],
   },
   {
+    id: 'tool.video.contact_sheet',
+    name: 'Contact Sheet',
+    navName: 'Contact sheet',
+    description: 'Tile sampled frames from a video into one preview grid.',
+    route: '/video-contact-sheet',
+    category: 'video',
+    icon: LayoutGrid,
+    formats: ['JPG', 'PNG'],
+    keywords: ['contact', 'sheet', 'thumbnail', 'tile', 'storyboard', 'grid'],
+  },
+  {
     id: 'tool.audio.extract',
     name: 'Extract Audio',
     navName: 'Extract',
@@ -791,7 +802,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 42-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 43-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,

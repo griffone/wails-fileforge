@@ -59,6 +59,7 @@ import { videoTargetEs } from './video-target';
 import { videoAudioSyncEs } from './video-audio-sync';
 import { videoTranscribeEs } from './video-transcribe';
 import { videoClipEs } from './video-clip';
+import { videoContactSheetEs } from './video-contact-sheet';
 import { videoGifEs } from './video-gif';
 import { videoTrimEs } from './video-trim';
 import { webDownloadEs } from './web-download';
@@ -117,6 +118,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...videoConvertEs,
   ...videoTrimEs,
   ...videoGifEs,
+  ...videoContactSheetEs,
   ...videoClipEs,
   ...videoMergeEs,
   ...videoTargetEs,

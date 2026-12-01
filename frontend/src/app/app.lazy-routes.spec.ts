@@ -34,6 +34,12 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
     selector: '#video-gif-duration',
     expectText: false,
   },
+  {
+    path: '/video-contact-sheet',
+    tag: 'app-video-contact-sheet',
+    selector: '#video-contact-rows',
+    expectText: false,
+  },
 
   {
     path: '/doc-md-to-pdf',

@@ -145,6 +145,10 @@ export const toolsEn = {
   'tools.tool.video.gif.description':
     'Export a clip as an animated GIF with a two-pass palette.',
 
+  'tools.tool.video.contact_sheet.name': 'Contact Sheet',
+  'tools.tool.video.contact_sheet.navName': 'Contact sheet',
+  'tools.tool.video.contact_sheet.description':
+    'Tile sampled frames from a video into one preview grid.',
 
   'tools.tool.web.download.name': 'Download Media',
   'tools.tool.web.download.navName': 'Download',

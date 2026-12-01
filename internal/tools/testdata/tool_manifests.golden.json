@@ -913,6 +913,39 @@
     "maxWorkers": 1
   },
   {
+    "toolId": "tool.video.contact_sheet",
+    "name": "Contact Sheet",
+    "description": "Tile frames from a video into a single preview grid",
+    "domain": "video",
+    "capability": "tool.video.contact_sheet",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "mp4",
+      "mov",
+      "mkv",
+      "webm"
+    ],
+    "outputExtensions": [
+      "jpg",
+      "png"
+    ],
+    "runtimeDependencies": [
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "tags": [
+      "video",
+      "contact-sheet",
+      "thumbnail",
+      "tile",
+      "ffmpeg"
+    ],
+    "resourceClass": "external",
+    "maxWorkers": 1
+  },
+  {
     "toolId": "tool.video.convert",
     "name": "Video Convert",
     "description": "Convert videos to mp4 or webm with quality presets",

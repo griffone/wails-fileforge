@@ -148,6 +148,11 @@ export const toolsEs = {
   'tools.tool.video.gif.description':
     'Exporta un fragmento como GIF animado con paleta en dos pasadas.',
 
+  'tools.tool.video.contact_sheet.name': 'Hoja de contactos',
+  'tools.tool.video.contact_sheet.navName': 'Contactos',
+  'tools.tool.video.contact_sheet.description':
+    'Organiza cuadros muestreados de un video en una sola grilla de vista previa.',
+
   'tools.tool.audio.extract.name': 'Extraer audio',
   'tools.tool.audio.extract.navName': 'Extraer',
   'tools.tool.audio.extract.description':

@@ -165,6 +165,9 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	"tool.video.gif": {
 		"VIDEO_GIF_EXECUTION_FAILED": {},
 	},
+	"tool.video.contact_sheet": {
+		"VIDEO_CONTACT_SHEET_EXECUTION_FAILED": {},
+	},
 	// Audio extraction, Whisper execution and subtitle writing are the
 	// transient stages. Runtime, model and validation codes are excluded.
 	"tool.video.transcribe": {

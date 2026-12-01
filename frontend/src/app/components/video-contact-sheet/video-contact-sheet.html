@@ -1,0 +1,277 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('videoContactSheet.page.eyebrow') }}</p>
+        <h1 class="page-title">
+          {{ i18n.t('videoContactSheet.page.titleLead') }}
+          <em>{{ i18n.t('videoContactSheet.page.titleTail') }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t('videoContactSheet.page.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('videoContactSheet.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('videoContactSheet.intake.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('videoContactSheet.intake.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.mp4,.mov,.mkv,.webm"
+            [title]="i18n.t('videoContactSheet.intake.dropTitle')"
+            [hint]="i18n.t('videoContactSheet.intake.dropHint')"
+            [ariaLabel]="i18n.t('videoContactSheet.intake.dropAria')"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('videoContactSheet.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('videoContactSheet.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('videoContactSheet.intake.clear') }}
+            </button>
+          </div>
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel options-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('videoContactSheet.options.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('videoContactSheet.options.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">
+            <lucide-icon [img]="gridIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+            {{ i18n.t('videoContactSheet.options.badge') }}
+          </span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="video-contact-grid-label">{{ i18n.t('videoContactSheet.grid.title') }}</span>
+            <div class="grid-row" role="group" aria-labelledby="video-contact-grid-label">
+              <label class="grid-field" for="video-contact-rows">
+                <span class="field-help">{{ i18n.t('videoContactSheet.grid.rows') }}</span>
+                <input
+                  id="video-contact-rows"
+                  class="input"
+                  type="number"
+                  min="1"
+                  max="8"
+                  step="1"
+                  [value]="rows()"
+                  (input)="onGridInput('rows', $event)"
+                />
+              </label>
+              <span class="grid-times" aria-hidden="true">×</span>
+              <label class="grid-field" for="video-contact-cols">
+                <span class="field-help">{{ i18n.t('videoContactSheet.grid.cols') }}</span>
+                <input
+                  id="video-contact-cols"
+                  class="input"
+                  type="number"
+                  min="1"
+                  max="8"
+                  step="1"
+                  [value]="cols()"
+                  (input)="onGridInput('cols', $event)"
+                />
+              </label>
+              <span
+                class="badge tile-count-readout"
+                [class.badge-danger]="!!gridError()"
+                [class.badge-info]="!gridError()"
+                role="status"
+              >{{ tileReadout() }}</span>
+            </div>
+            @if (gridError(); as error) {
+              <p class="field-help field-help-error" role="alert">{{ error }}</p>
+            }
+            <p class="field-help">{{ i18n.t('videoContactSheet.grid.help') }}</p>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="label" for="video-contact-thumb-width">{{ i18n.t('videoContactSheet.thumb.label') }}</label>
+              <input
+                id="video-contact-thumb-width"
+                class="input"
+                type="number"
+                min="80"
+                max="1280"
+                step="10"
+                [value]="thumbWidth()"
+                (input)="onThumbWidthInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('videoContactSheet.thumb.help') }}</p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="video-contact-interval">{{ i18n.t('videoContactSheet.interval.label') }}</label>
+              <input
+                id="video-contact-interval"
+                class="input"
+                type="number"
+                min="0"
+                step="0.5"
+                placeholder="0"
+                [value]="intervalInput()"
+                [attr.aria-invalid]="intervalError() ? 'true' : null"
+                (input)="onIntervalInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('videoContactSheet.interval.help') }}</p>
+              @if (intervalError(); as error) {
+                <p class="field-help field-help-error" role="alert">{{ error }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="label" for="video-contact-format">{{ i18n.t('videoContactSheet.format.label') }}</label>
+              <select
+                id="video-contact-format"
+                class="select"
+                [value]="format()"
+                (change)="onFormatChange($event)"
+              >
+                <option value="jpeg">{{ i18n.t('videoContactSheet.format.jpeg') }}</option>
+                <option value="png">{{ i18n.t('videoContactSheet.format.png') }}</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="label" for="video-contact-quality">{{ i18n.t('videoContactSheet.quality.label') }}</label>
+              <input
+                id="video-contact-quality"
+                class="input"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                [value]="quality()"
+                [disabled]="format() === 'png'"
+                (input)="onQualityInput($event)"
+              />
+              <p class="field-help">
+                {{ format() === 'png' ? i18n.t('videoContactSheet.quality.png') : i18n.t('videoContactSheet.quality.help') }}
+              </p>
+            </div>
+          </div>
+
+          <div class="plan-summary" role="status">
+            <div class="plan-summary-row">
+              <span class="label">{{ i18n.t('videoContactSheet.plan.tiles') }}</span>
+              <span class="mono">{{ planTileCount() || tileCount() }}</span>
+            </div>
+            @if (planDimensions(); as dimensions) {
+              <div class="plan-summary-row">
+                <span class="label">{{ i18n.t('videoContactSheet.plan.dimensions') }}</span>
+                <span class="mono">{{ dimensions }}</span>
+              </div>
+            }
+          </div>
+          <p class="field-help">{{ i18n.t('videoContactSheet.plan.labels') }}</p>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="i18n.t('videoContactSheet.output.destination')"
+            [isDefaultDestination]="true"
+          ></app-output-plan-card>
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (helperText(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('videoContactSheet.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('videoContactSheet.results.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="image"
+        verbPast="rendered"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

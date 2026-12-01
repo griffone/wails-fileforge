@@ -229,6 +229,13 @@ export const routes: Routes = [
       import('./components/video-gif/video-gif').then((m) => m.VideoGif),
   },
   {
+    path: 'video-contact-sheet',
+    loadComponent: () =>
+      import('./components/video-contact-sheet/video-contact-sheet').then(
+        (m) => m.VideoContactSheet,
+      ),
+  },
+  {
     path: 'web-download',
     loadComponent: () =>
       import('./components/web-download/web-download').then(

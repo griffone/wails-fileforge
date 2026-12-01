@@ -56,6 +56,7 @@ import { videoTargetEn } from './video-target';
 import { videoAudioSyncEn } from './video-audio-sync';
 import { videoTranscribeEn } from './video-transcribe';
 import { videoClipEn } from './video-clip';
+import { videoContactSheetEn } from './video-contact-sheet';
 import { videoGifEn } from './video-gif';
 import { videoTrimEn } from './video-trim';
 import { webDownloadEn } from './web-download';
@@ -114,6 +115,7 @@ export const en = {
   ...videoConvertEn,
   ...videoTrimEn,
   ...videoGifEn,
+  ...videoContactSheetEn,
   ...videoClipEn,
   ...videoMergeEn,
   ...videoTargetEn,
