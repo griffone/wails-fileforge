@@ -85,6 +85,7 @@ describe('GlobalDrop', () => {
       'PDF Extract Images',
       'PDF to DOCX',
       'PDF Stamp',
+      'PDF N-up',
     ]);
 
     show(['/tmp/one.pdf', '/tmp/two.pdf']);
@@ -99,6 +100,7 @@ describe('GlobalDrop', () => {
       'PDF Extract Images',
       'PDF to DOCX',
       'PDF Stamp',
+      'PDF N-up',
     ]);
   });
 
@@ -143,6 +145,7 @@ describe('GlobalDrop', () => {
       'Images to PDF',
       'PDF to DOCX',
       'PDF Stamp',
+      'PDF N-up',
     ]);
   });
 

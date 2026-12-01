@@ -671,6 +671,33 @@
     "maxWorkers": 1
   },
   {
+    "toolId": "tool.pdf.nup",
+    "name": "PDF N-up",
+    "description": "Place several pages on one sheet or impose a folded booklet",
+    "domain": "pdf",
+    "capability": "tool.pdf.nup",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "n-up",
+      "booklet",
+      "imposition",
+      "pages"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.pdf.ocr",
     "name": "PDF OCR",
     "description": "Make scanned PDFs searchable with local OCR",

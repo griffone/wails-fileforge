@@ -86,6 +86,10 @@ var baselines = map[string]baseline{
 		Minutes:          2,
 		ManualEquivalent: "combine PDFs in a viewer and save the result",
 	},
+	"tool.pdf.nup": {
+		Minutes:          3,
+		ManualEquivalent: "impose pages two or four at a time in a copier dialog",
+	},
 	"tool.pdf.ocr": {
 		Minutes:          6,
 		ManualEquivalent: "run OCR on one PDF and retype the recognized text",

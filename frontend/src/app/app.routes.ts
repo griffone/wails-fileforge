@@ -154,6 +154,11 @@ export const routes: Routes = [
       import('./components/pdf-stamp/pdf-stamp').then((m) => m.PdfStamp),
   },
   {
+    path: 'pdf-nup',
+    loadComponent: () =>
+      import('./components/pdf-nup/pdf-nup').then((m) => m.PdfNUp),
+  },
+  {
     path: 'pdf-to-docx',
     loadComponent: () =>
       import('./components/pdf-to-docx/pdf-to-docx').then(

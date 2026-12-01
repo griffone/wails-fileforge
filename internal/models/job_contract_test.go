@@ -237,6 +237,11 @@ func TestCanonicalErrorCodeClassifiesPDFCodes(t *testing.T) {
 		"PDF_OUTPUT_DIR_NOT_DIRECTORY":                    ErrorCodeValidationInvalidInput,
 		"PDF_OUTPUT_DIR_NOT_FOUND":                        ErrorCodeValidationInvalidInput,
 		"PDF_OUTPUT_DIR_NOT_WRITABLE":                     ErrorCodeValidationInvalidInput,
+		"PDF_NUP_BINDING_INVALID":                         ErrorCodeValidationInvalidInput,
+		"PDF_NUP_ORIENTATION_INVALID":                     ErrorCodeValidationInvalidInput,
+		"PDF_NUP_PAGE_LIMIT":                              ErrorCodeValidationInvalidInput,
+		"PDF_NUP_PAPER_INVALID":                           ErrorCodeValidationInvalidInput,
+		"PDF_NUP_PER_SHEET_INVALID":                       ErrorCodeValidationInvalidInput,
 		"PDF_PREVIEW":                                     ErrorCodeValidationInvalidInput,
 		"PDF_PREVIEW_INVALID_PATH":                        ErrorCodeValidationInvalidInput,
 		"PDF_PREVIEW_NOT_PDF":                             ErrorCodeValidationInvalidInput,
@@ -304,6 +309,8 @@ func TestCanonicalErrorCodeClassifiesPDFCodes(t *testing.T) {
 		"PDF_MERGE_FAILED":                                ErrorCodeExecIOTransient,
 		"PDF_OCR_EXECUTION_MISSING_RESULT":                ErrorCodeExecIOTransient,
 		"PDF_OPTIMIZE_EXECUTION_MISSING_RESULT":           ErrorCodeExecIOTransient,
+		"PDF_NUP_EXECUTION_MISSING_RESULT":                ErrorCodeExecIOTransient,
+		"PDF_NUP_FAILED":                                  ErrorCodeExecIOTransient,
 		"PDF_OPTIMIZE_FAILED":                             ErrorCodeExecIOTransient,
 		"PDF_PREVIEW_READ_FAILED":                         ErrorCodeExecIOTransient,
 		"PDF_REMOVE_PAGES_EXECUTION_MISSING_RESULT":       ErrorCodeExecIOTransient,
@@ -323,6 +330,7 @@ func TestCanonicalErrorCodeClassifiesPDFCodes(t *testing.T) {
 		"PDF_REMOVE_PAGES_VERIFY_FAILED":                  ErrorCodeUnclassified,
 		"PDF_REORDER_VERIFY_FAILED":                       ErrorCodeUnclassified,
 		"PDF_ROTATE_VERIFY_FAILED":                        ErrorCodeUnclassified,
+		"PDF_NUP_VERIFY_FAILED":                           ErrorCodeUnclassified,
 		"PDF_STAMP_VERIFY_FAILED":                         ErrorCodeUnclassified,
 	})
 }

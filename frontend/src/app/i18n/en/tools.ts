@@ -185,6 +185,11 @@ export const toolsEn = {
   'tools.tool.pdf.stamp.description':
     'Add page numbers, Bates numbering, watermarks or an image stamp to PDF pages.',
 
+  'tools.tool.pdf.nup.name': 'PDF N-up',
+  'tools.tool.pdf.nup.navName': 'N-up',
+  'tools.tool.pdf.nup.description':
+    'Place several pages on one sheet or impose a folded booklet.',
+
   'tools.system.status.name': 'System Status',
   'tools.system.status.navName': 'Status',
   'tools.system.status.description':

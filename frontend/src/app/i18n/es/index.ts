@@ -38,6 +38,7 @@ import { pdfOptimizeEs } from './pdf-optimize';
 import { pdfPageOpsEs } from './pdf-page-ops';
 import { pdfRendererEs } from './pdf-renderer';
 import { pdfSplitEs } from './pdf-split';
+import { pdfNupEs } from './pdf-nup';
 import { pdfStampEs } from './pdf-stamp';
 import { pdfToDocxEs } from './pdf-to-docx';
 import { pdfToImagesEs } from './pdf-to-images';
@@ -96,6 +97,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...imageResizeEs,
   ...pdfMergeEs,
   ...pdfSplitEs,
+  ...pdfNupEs,
   ...pdfStampEs,
   ...pdfCropEs,
   ...pdfPageOpsEs,

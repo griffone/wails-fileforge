@@ -781,6 +781,17 @@ export const TOOLS: readonly ToolDefinition[] = [
     ],
   },
   {
+    id: 'tool.pdf.nup',
+    name: 'PDF N-up',
+    navName: 'N-up',
+    description: 'Place several pages on one sheet or impose a folded booklet.',
+    route: '/pdf-nup',
+    category: 'pdf',
+    icon: Layers,
+    formats: ['PDF'],
+    keywords: ['pdf', 'n-up', 'impose', 'booklet', 'sheet', 'pages', 'fold'],
+  },
+  {
     id: 'tool.files.rename',
     name: 'Batch Rename',
     navName: 'Rename',

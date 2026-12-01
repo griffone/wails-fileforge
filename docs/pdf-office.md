@@ -67,3 +67,51 @@ visual coordinate system, so the mark stays upright on the page as displayed.
   from each page's real dimensions; the scale is a fraction of the page width.
 - The image is limited to PNG/JPEG because pdfcpu decodes it with the Go image
   packages before embedding it.
+
+## PDF N-up
+
+**Home → PDF → N-up** places several pages on one sheet or imposes a folded
+booklet, writing `<name>_nup.pdf` next to the source. Inputs are capped at 2,000
+pages.
+
+| Option | Values |
+| --- | --- |
+| Pages per sheet | 2, 4, 6, 8, 9, 16 (booklet: 2, 4, 6, 8) |
+| Paper | A4, Letter, A3, A5 |
+| Orientation | Portrait or landscape |
+| Cut lines | Cell borders for grids; fold/cut guides for booklets |
+| Booklet | Reorders pages for a folded signature and pads with blanks |
+| Binding | Long or short edge |
+
+The output page count is `ceil(pages / perSheet)` for a grid and
+`2 × ceil(pages / (2 × perSheet))` for a booklet: a booklet consumes both sides
+of every sheet, so a 5-page 2-up booklet produces 4 output pages (blank padding
+included). The UI shows the expected count from the inspected page counts; the
+engine re-checks the real count and every output page size before publishing.
+
+### How it is imposed
+
+`api.NUpFile`/`api.BookletFile` receive a `model.NUp` built from
+`api.PDFNUpConfig` or `api.PDFBookletConfig` with `papersize:<paper><P|L>`.
+Booklet binding maps to `model.LongEdge`/`model.ShortEdge`; the cut-line toggle
+drives `Border` for grids and `BookletGuides` for booklets.
+
+A 3-page 2-up booklet on A4 portrait, long-edge binding, is imposed as:
+
+- sheet 1: [blank, page 1]
+- sheet 2: [page 3, page 2]
+
+The engine verifies both the page count and the paper dimensions; it does not
+rasterize the sheets to claim the content layout is correct.
+
+### Research notes
+
+- `api.NUpValues()` returns 2, 3, 4, 6, 8, 9, 12, 16; this tool exposes the
+  subset the UI offers and rejects anything else with `PDF_NUP_PER_SHEET_INVALID`.
+- `NUpValuesForBooklets()` is 2, 4, 6, 8; 6-up booklets with top-fold binding
+  are rejected by pdfcpu itself, so the engine maps that failure to
+  `PDF_NUP_FAILED` after validation.
+- `types.ParsePageFormat` accepts the `L`/`P` suffix, so orientation is applied
+  by the paper string rather than by rotating the source pages.
+- pdfcpu inserts blank pages at the end of a booklet signature automatically;
+  no separate padding pass is needed.

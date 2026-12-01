@@ -103,6 +103,10 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	"tool.pdf.stamp": {
 		"PDF_STAMP_FAILED": {},
 	},
+	// pdfcpu read/impose/write failures; grid, paper and binding validation stay out.
+	"tool.pdf.nup": {
+		"PDF_NUP_FAILED": {},
+	},
 	// pdfcpu read/remove/write failures; selection and all-pages codes are not.
 	"tool.pdf.remove_pages": {
 		"PDF_REMOVE_PAGES_FAILED": {},

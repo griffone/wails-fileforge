@@ -183,6 +183,11 @@ export const toolsEs = {
   'tools.tool.pdf.stamp.description':
     'Agrega números de página, numeración Bates, marcas de agua o un sello de imagen a las páginas del PDF.',
 
+  'tools.tool.pdf.nup.name': 'N-up de PDF',
+  'tools.tool.pdf.nup.navName': 'N-up',
+  'tools.tool.pdf.nup.description':
+    'Coloca varias páginas en una hoja o impone un folleto plegado.',
+
   'tools.system.status.name': 'Estado del sistema',
   'tools.system.status.navName': 'Estado',
   'tools.system.status.description':
