@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	imagefmt "fileforge-desktop/internal/image"
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/pdf"
 	"fileforge-desktop/internal/video/engine"
@@ -12,7 +13,8 @@ import (
 
 var allChecks = []string{
 	"pdftoppm", "tesseract", "pdftotext", "gs", "ffmpeg", "ffprobe",
-	"libvips", "cwebp", "pdf2docx", "rembg", "upscale", "whisper",
+	"libvips", "heif-read", "avif-read", "avif-write", "cwebp", "pdf2docx",
+	"rembg", "upscale", "whisper",
 }
 
 var allBinaries = []string{
@@ -86,6 +88,13 @@ func baseOptions(lookPath func(string) (string, error), ocr func(context.Context
 		OCR:      ocr,
 		Managed:  fakeManaged(managedReadyRuntime()),
 		Vips:     fakeVips("8.16.0", 8),
+		Formats:  fakeFormats(true, true, true),
+	}
+}
+
+func fakeFormats(heifRead, avifRead, avifWrite bool) func() imagefmt.FormatSupport {
+	return func() imagefmt.FormatSupport {
+		return imagefmt.FormatSupport{ReadHEIF: heifRead, ReadAVIF: avifRead, WriteAVIF: avifWrite}
 	}
 }
 

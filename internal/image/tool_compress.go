@@ -22,7 +22,7 @@ const ToolIDImageCompress = "tool.image.compress"
 
 const compressAnimatedWarning = "animated input: only the first frame is compressed"
 
-const compressPNGQualityWarning = "quality applies to JPEG and WebP; PNG uses palette quantisation"
+const compressPNGQualityWarning = "quality applies to JPEG, WebP and AVIF; PNG uses palette quantisation"
 
 type CompressTool struct{}
 
@@ -36,7 +36,10 @@ type compressRequest struct {
 	allowDownscale  bool
 	maxDimension    int
 	quality         int
+	avifQuality     int
+	hasAVIFQuality  bool
 	stripMetadata   bool
+	avifSpeed       int
 	backgroundHex   string
 }
 
@@ -49,6 +52,7 @@ type preparedCompress struct {
 	maxDimension    int
 	quality         int
 	stripMetadata   bool
+	avifSpeed       int
 	background      *bimg.Color
 }
 
@@ -81,14 +85,33 @@ func (t *CompressTool) Manifest() models.ToolManifest {
 		Version:          "1.0",
 		SupportsSingle:   true,
 		SupportsBatch:    true,
-		InputExtensions:  append([]string(nil), imageInputExtensions...),
-		OutputExtensions: []string{"jpeg", "png", "webp"},
+		InputExtensions:  append([]string(nil), extendedImageInputExtensions...),
+		OutputExtensions: []string{"jpeg", "png", "webp", "avif"},
 		RuntimeDeps:      []string{"libvips"},
 		Tags:             []string{"image", "compress", "target-size"},
 	}
 }
 
 func (t *CompressTool) RuntimeState(_ context.Context) models.ToolRuntimeState {
+	support := ImageFormatSupport()
+	missing := make([]string, 0, 3)
+	if !support.ReadHEIF {
+		missing = append(missing, "HEIC/HEIF read (libheif)")
+	}
+	if !support.ReadAVIF {
+		missing = append(missing, "AVIF read (libheif/libavif)")
+	}
+	if !support.WriteAVIF {
+		missing = append(missing, "AVIF write (AV1 encoder)")
+	}
+	if len(missing) > 0 {
+		return models.ToolRuntimeState{
+			Status:  "degraded",
+			Healthy: false,
+			Reason:  "This libvips build is missing: " + strings.Join(missing, ", ") + ". JPEG, PNG and WebP still work. Rebuild with libheif and an AV1 encoder, or check Settings → Tools & Models.",
+		}
+	}
+
 	return models.ToolRuntimeState{Status: "enabled", Healthy: true}
 }
 
@@ -119,7 +142,14 @@ func planParsedCompressRequest(parsed compressRequest) (models.PlanJobResponse, 
 		if inputErr := validateCompressInputPath(inputPath); inputErr != nil {
 			return planFailure(plan, inputErr)
 		}
-		formats = append(formats, resolveCompressOutputFormat(inputPath, parsed.format))
+		outputFormat := resolveCompressOutputFormat(inputPath, parsed.format)
+		formats = append(formats, outputFormat)
+		if parsed.format == imageAutoFormat {
+			extension := strings.ToLower(strings.TrimPrefix(filepath.Ext(inputPath), "."))
+			if warning := autoFormatFallbackWarning(extension, outputFormat); warning != "" {
+				inputWarnings = append(inputWarnings, fmt.Sprintf("%s: %s", filepath.Base(inputPath), warning))
+			}
+		}
 
 		if compressInputFrameCount(inputPath) > 1 {
 			inputWarnings = append(inputWarnings, fmt.Sprintf("%s: %s", filepath.Base(inputPath), compressAnimatedWarning))
@@ -339,8 +369,39 @@ func parseCompressRequest(req models.JobRequest) (compressRequest, *models.JobEr
 	if qualityErr != nil {
 		return compressRequest{}, qualityErr
 	}
-	if hasQuality && (quality < 40 || quality > 100) {
+	avifQuality, hasAVIFQuality, avifQualityErr := compressOptionalInt(req.Options, "avifQuality")
+	if avifQualityErr != nil {
+		return compressRequest{}, avifQualityErr
+	}
+	parsedAVIFQuality := AVIFDefaultQuality
+	if hasAVIFQuality {
+		if avifQuality < AVIFMinQuality || avifQuality > AVIFMaxQuality {
+			return compressRequest{}, models.NewCanonicalJobError("IMAGE_COMPRESS_OPTION_INVALID", fmt.Sprintf("options.avifQuality must be between %d and %d", AVIFMinQuality, AVIFMaxQuality), nil)
+		}
+		parsedAVIFQuality = avifQuality
+	}
+	if format == "avif" {
+		if hasAVIFQuality {
+			quality, hasQuality = avifQuality, true
+		}
+		if !hasQuality {
+			quality, hasQuality = AVIFDefaultQuality, true
+		}
+		if hasQuality && (quality < AVIFMinQuality || quality > AVIFMaxQuality) {
+			return compressRequest{}, models.NewCanonicalJobError("IMAGE_COMPRESS_OPTION_INVALID", fmt.Sprintf("options.quality must be between %d and %d for AVIF", AVIFMinQuality, AVIFMaxQuality), nil)
+		}
+	} else if hasQuality && (quality < 40 || quality > 100) {
 		return compressRequest{}, models.NewCanonicalJobError("IMAGE_COMPRESS_OPTION_INVALID", "options.quality must be between 40 and 100", nil)
+	}
+
+	avifSpeed := AVIFDefaultSpeed
+	if rawSpeed, hasSpeed, speedErr := compressOptionalInt(req.Options, "avifSpeed"); speedErr != nil {
+		return compressRequest{}, speedErr
+	} else if hasSpeed {
+		if rawSpeed < AVIFMinSpeed || rawSpeed > AVIFMaxSpeed {
+			return compressRequest{}, models.NewCanonicalJobError("IMAGE_COMPRESS_OPTION_INVALID", fmt.Sprintf("options.avifSpeed must be between %d and %d", AVIFMinSpeed, AVIFMaxSpeed), nil)
+		}
+		avifSpeed = rawSpeed
 	}
 
 	stripMetadata := true
@@ -377,7 +438,10 @@ func parseCompressRequest(req models.JobRequest) (compressRequest, *models.JobEr
 		allowDownscale:  allowDownscale,
 		maxDimension:    maxDimension,
 		quality:         quality,
+		avifQuality:     parsedAVIFQuality,
+		hasAVIFQuality:  hasAVIFQuality,
 		stripMetadata:   stripMetadata,
+		avifSpeed:       avifSpeed,
 		backgroundHex:   backgroundHex,
 	}, nil
 }
@@ -495,7 +559,7 @@ func compressRequestedFormat(options map[string]any) (string, *models.JobError) 
 
 	text, ok := raw.(string)
 	if !ok {
-		return "", models.NewCanonicalJobError("IMAGE_COMPRESS_FORMAT_INVALID", "format must be auto, jpeg, webp or png", nil)
+		return "", models.NewCanonicalJobError("IMAGE_COMPRESS_FORMAT_INVALID", "format must be auto, jpeg, webp, png or avif", nil)
 	}
 
 	format := normalizeFormatName(text)
@@ -504,10 +568,15 @@ func compressRequestedFormat(options map[string]any) (string, *models.JobError) 
 		return imageAutoFormat, nil
 	case imageAutoFormat, "original":
 		return imageAutoFormat, nil
-	case "jpeg", "webp", "png":
+	case "jpeg", "webp", "png", "avif":
+		if supportErr := CheckOutputFormatSupport(format); supportErr != nil {
+			return "", supportErr
+		}
 		return format, nil
+	case "heic", "heif":
+		return "", CheckOutputFormatSupport(format)
 	default:
-		return "", models.NewCanonicalJobError("IMAGE_COMPRESS_FORMAT_INVALID", fmt.Sprintf("format must be auto, jpeg, webp or png (got %q)", strings.TrimSpace(text)), nil)
+		return "", models.NewCanonicalJobError("IMAGE_COMPRESS_FORMAT_INVALID", fmt.Sprintf("format must be auto, jpeg, webp, png or avif (got %q)", strings.TrimSpace(text)), nil)
 	}
 }
 
@@ -563,10 +632,13 @@ func validateCompressInputPath(inputPath string) *models.JobError {
 	}
 
 	extension := strings.ToLower(strings.TrimPrefix(filepath.Ext(trimmed), "."))
+	if supportErr := CheckInputFormatSupport(extension); supportErr != nil {
+		return supportErr
+	}
 	if !compressSupportsInputExtension(extension) {
 		return models.NewCanonicalJobError(
 			"IMAGE_COMPRESS_INPUT_UNSUPPORTED",
-			fmt.Sprintf("%s is not a supported image. Use %s.", filepath.Base(trimmed), strings.Join(imageInputExtensions, ", ")),
+			fmt.Sprintf("%s is not a supported image. Use %s.", filepath.Base(trimmed), strings.Join(extendedImageInputExtensions, ", ")),
 			map[string]any{"inputPath": trimmed, "extension": extension},
 		)
 	}
@@ -575,7 +647,7 @@ func validateCompressInputPath(inputPath string) *models.JobError {
 }
 
 func compressSupportsInputExtension(extension string) bool {
-	for _, supported := range imageInputExtensions {
+	for _, supported := range extendedImageInputExtensions {
 		if supported == extension {
 			return true
 		}
@@ -690,12 +762,15 @@ func compressAutoFormat(inputPath string) string {
 	switch format := normalizeFormatName(strings.TrimPrefix(filepath.Ext(inputPath), ".")); format {
 	case "jpeg", "webp", "png":
 		return format
-	default:
-		if compressInputHasAlpha(inputPath) {
-			return "png"
+	case "avif":
+		if CanWriteAVIF() {
+			return "avif"
 		}
-		return "jpeg"
 	}
+	if compressInputHasAlpha(inputPath) {
+		return "png"
+	}
+	return "jpeg"
 }
 
 // compressInputHasAlpha reads just enough metadata to know whether the source
@@ -866,6 +941,15 @@ func compressEffectiveOptions(parsed compressRequest, formats []string) map[stri
 	// with the requested quality. PNG ignores it and quantises through the
 	// palette ladder; the plan warning explains that difference.
 	effective["quality"] = compressEffectiveQuality(parsed.quality)
+	if commonFormatsInclude(formats, "avif") {
+		avifQuality := parsed.avifQuality
+		if parsed.format == "avif" {
+			// The explicit AVIF path already resolved quality as the ceiling.
+			avifQuality = parsed.quality
+		}
+		effective["avifQuality"] = avifQuality
+		effective["avifSpeed"] = parsed.avifSpeed
+	}
 
 	return effective
 }
@@ -906,6 +990,15 @@ func preparedCompressFromPlan(planned models.PlannedOutput, effective map[string
 
 	maxDimension, _ := numericOption(effective, "maxDimension")
 	quality, _ := numericOption(effective, "quality")
+	if plannedOutputFormat(planned, effective) == "avif" {
+		if avifQuality, ok := numericOption(effective, "avifQuality"); ok && avifQuality >= AVIFMinQuality && avifQuality <= AVIFMaxQuality {
+			quality = avifQuality
+		}
+	}
+	avifSpeed, hasAVIFSpeed := numericOption(effective, "avifSpeed")
+	if !hasAVIFSpeed {
+		avifSpeed = AVIFDefaultSpeed
+	}
 
 	background, hasBackground, _ := backgroundOption(effective)
 	var backgroundPtr *bimg.Color
@@ -923,6 +1016,7 @@ func preparedCompressFromPlan(planned models.PlannedOutput, effective map[string
 		maxDimension:    maxDimension,
 		quality:         quality,
 		stripMetadata:   stripMetadata,
+		avifSpeed:       avifSpeed,
 		background:      backgroundPtr,
 	}
 }
@@ -1009,6 +1103,7 @@ func executeCompressToPath(ctx context.Context, prepared preparedCompress) (comp
 		AllowDownscale:  prepared.allowDownscale,
 		MaxDimension:    prepared.maxDimension,
 		Quality:         prepared.quality,
+		AVIFSpeed:       prepared.avifSpeed,
 		StripMetadata:   prepared.stripMetadata,
 		Background:      prepared.background,
 	})
@@ -1086,4 +1181,15 @@ func compressFormatBytes(size int64) string {
 
 	text := fmt.Sprintf("%.1f %s", value, unit)
 	return strings.Replace(text, ".0 ", " ", 1)
+}
+
+// commonFormatsInclude reports whether any planned output uses format.
+func commonFormatsInclude(formats []string, format string) bool {
+	for _, candidate := range formats {
+		if candidate == format {
+			return true
+		}
+	}
+
+	return false
 }

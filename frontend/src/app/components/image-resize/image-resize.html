@@ -273,8 +273,11 @@
                   type="button"
                   class="preset-card"
                   [class.is-active]="option === format()"
+                  [class.is-disabled]="formatDisabled(option)"
                   [attr.aria-pressed]="option === format()"
+                  [attr.aria-disabled]="formatDisabled(option) ? 'true' : null"
                   [attr.data-format]="option"
+                  [disabled]="formatDisabled(option)"
                   (click)="selectFormat(option)"
                 >
                   <span class="preset-label">{{ formatLabel(option) }}</span>
@@ -283,6 +286,37 @@
               }
             </div>
           </div>
+
+          @if (isAvif()) {
+            <div class="field">
+              <label class="label" for="image-resize-avif-quality">{{ i18n.t('imageResize.avifQuality.label') }}</label>
+              <input
+                id="image-resize-avif-quality"
+                class="input number-input"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                [value]="avifQuality()"
+                (input)="onAvifQualityInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('imageResize.avifQuality.help') }}</p>
+            </div>
+            <div class="field">
+              <label class="label" for="image-resize-avif-speed">{{ i18n.t('imageResize.avifSpeed.label') }}</label>
+              <input
+                id="image-resize-avif-speed"
+                class="input number-input"
+                type="number"
+                min="0"
+                max="8"
+                step="1"
+                [value]="avifSpeed()"
+                (input)="onAvifSpeedInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('imageResize.avifSpeed.help') }}</p>
+            </div>
+          }
 
           @if (showQuality()) {
             <div class="field">

@@ -953,6 +953,8 @@ func mapFormatToImageType(format string) bimg.ImageType {
 		return bimg.PNG
 	case "webp":
 		return bimg.WEBP
+	case "avif":
+		return bimg.AVIF
 	case "gif":
 		return bimg.GIF
 	case "tiff", "tif":

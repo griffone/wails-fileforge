@@ -32,6 +32,7 @@ const (
 	ResizeFormatPNG  = "png"
 	ResizeFormatJPEG = "jpeg"
 	ResizeFormatWebP = "webp"
+	ResizeFormatAVIF = "avif"
 
 	ResizeMetadataStrip    = "strip"
 	ResizeMetadataPreserve = "preserve"
@@ -101,6 +102,8 @@ type ResizeOptions struct {
 	AllowUpscale  bool
 	Format        string
 	Quality       int
+	AVIFQuality   int
+	AVIFSpeed     int
 	StripMetadata bool
 }
 
@@ -171,6 +174,8 @@ func NormalizeResizeOptions(options ResizeOptions) (ResizeOptions, *ResizeError)
 		AllowUpscale:  options.AllowUpscale,
 		Format:        normalizeFormatName(options.Format),
 		Quality:       options.Quality,
+		AVIFQuality:   options.AVIFQuality,
+		AVIFSpeed:     options.AVIFSpeed,
 		StripMetadata: options.StripMetadata,
 	}
 
@@ -204,11 +209,17 @@ func NormalizeResizeOptions(options ResizeOptions) (ResizeOptions, *ResizeError)
 		normalized.Format = ResizeFormatKeep
 	}
 	switch normalized.Format {
-	case ResizeFormatKeep, ResizeFormatPNG, ResizeFormatJPEG, ResizeFormatWebP:
+	case ResizeFormatKeep, ResizeFormatPNG, ResizeFormatJPEG, ResizeFormatWebP, ResizeFormatAVIF:
+	case "heic", "heif":
+		return ResizeOptions{}, resizeError(
+			ErrorCodeResizeFormatInvalid,
+			"HEIC/HEIF output is not available: it is decode-only and no HEVC encoder is bundled",
+			map[string]any{"format": options.Format},
+		)
 	default:
 		return ResizeOptions{}, resizeError(
 			ErrorCodeResizeFormatInvalid,
-			"format must be keep, png, jpeg or webp",
+			"format must be keep, png, jpeg, webp or avif",
 			map[string]any{"format": options.Format},
 		)
 	}
@@ -221,6 +232,20 @@ func NormalizeResizeOptions(options ResizeOptions) (ResizeOptions, *ResizeError)
 			ErrorCodeResizeQualityInvalid,
 			fmt.Sprintf("quality must be between %d and %d", ResizeMinQuality, ResizeMaxQuality),
 			map[string]any{"quality": options.Quality},
+		)
+	}
+	if normalized.AVIFQuality < AVIFMinQuality || normalized.AVIFQuality > AVIFMaxQuality {
+		return ResizeOptions{}, resizeError(
+			ErrorCodeResizeQualityInvalid,
+			fmt.Sprintf("avifQuality must be between %d and %d", AVIFMinQuality, AVIFMaxQuality),
+			map[string]any{"avifQuality": options.AVIFQuality},
+		)
+	}
+	if normalized.AVIFSpeed < AVIFMinSpeed || normalized.AVIFSpeed > AVIFMaxSpeed {
+		return ResizeOptions{}, resizeError(
+			ErrorCodeResizeQualityInvalid,
+			fmt.Sprintf("avifSpeed must be between %d and %d", AVIFMinSpeed, AVIFMaxSpeed),
+			map[string]any{"avifSpeed": options.AVIFSpeed},
 		)
 	}
 
@@ -394,13 +419,22 @@ func ResolveResizeOutputFormat(sourceFormat, requested string) (string, bool, *R
 	}
 
 	switch format {
-	case ResizeFormatPNG, ResizeFormatJPEG, ResizeFormatWebP:
+	case ResizeFormatPNG, ResizeFormatJPEG, ResizeFormatWebP, ResizeFormatAVIF:
+	case "heic", "heif":
+		return "", false, resizeError(
+			ErrorCodeResizeFormatInvalid,
+			"HEIC/HEIF output is not available: it is decode-only and no HEVC encoder is bundled",
+			map[string]any{"format": requested},
+		)
 	default:
 		return "", false, resizeError(
 			ErrorCodeResizeFormatInvalid,
-			"format must be keep, png, jpeg or webp",
+			"format must be keep, png, jpeg, webp or avif",
 			map[string]any{"format": requested},
 		)
+	}
+	if supportErr := CheckOutputFormatSupport(format); supportErr != nil {
+		return "", false, resizeError(ErrorCodeResizeFormatInvalid, supportErr.Message, supportErr.Details)
 	}
 	if !resizeCanSave(format) {
 		return "", false, resizeError(
@@ -414,6 +448,9 @@ func ResolveResizeOutputFormat(sourceFormat, requested string) (string, bool, *R
 }
 
 func resizeCanSave(format string) bool {
+	if normalizeFormatName(format) == ResizeFormatAVIF {
+		return CanWriteAVIF()
+	}
 	imageType := mapFormatToImageType(format)
 	if imageType == bimg.UNKNOWN {
 		return false
@@ -531,6 +568,14 @@ func resizeEncode(input []byte, plan ResizePlan, options ResizeOptions, resize b
 	}
 	if imageType == bimg.PNG {
 		bimgOptions.Compression = 9
+	}
+	if imageType == bimg.AVIF {
+		bimgOptions.Quality = options.AVIFQuality
+		if bimgOptions.Quality < AVIFMinEncodeQuality {
+			// bimg treats Quality 0 as "unset" and substitutes its default.
+			bimgOptions.Quality = AVIFMinEncodeQuality
+		}
+		bimgOptions.Speed = options.AVIFSpeed
 	}
 
 	if resize {

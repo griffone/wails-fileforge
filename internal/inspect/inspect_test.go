@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -598,5 +599,49 @@ func TestInspectFileSubtitlesAreDocuments(t *testing.T) {
 		if !info.Exists || info.SizeBytes <= 0 {
 			t.Fatalf("%s: expected a readable subtitle file, got %+v", testCase.name, info)
 		}
+	}
+}
+
+func TestKindAndMIMEForHEIFAndAVIF(t *testing.T) {
+	for _, extension := range []string{"heic", "heif", "avif"} {
+		if kind := kindFromExtension(extension); kind != kindImage {
+			t.Fatalf("%s kind = %q, want image", extension, kind)
+		}
+		if !supportsImageConfig(extension) {
+			t.Fatalf("%s must use the image config path", extension)
+		}
+	}
+	if got := mimeTypeFor("heic", kindImage); got != "image/heic" {
+		t.Fatalf("heic mime = %q", got)
+	}
+	if got := mimeTypeFor("heif", kindImage); got != "image/heif" {
+		t.Fatalf("heif mime = %q", got)
+	}
+	if got := mimeTypeFor("avif", kindImage); got != "image/avif" {
+		t.Fatalf("avif mime = %q", got)
+	}
+}
+
+func TestInspectAVIFDimensions(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "photo.avif")
+
+	source := image.NewNRGBA(image.Rect(0, 0, 32, 18))
+	source.Set(0, 0, color.NRGBA{R: 10, G: 20, B: 30, A: 255})
+	var buffer bytes.Buffer
+	if err := png.Encode(&buffer, source); err != nil {
+		t.Fatalf("encode source: %v", err)
+	}
+	encoded, err := bimg.NewImage(buffer.Bytes()).Process(bimg.Options{Type: bimg.AVIF, Quality: 50, Speed: 8})
+	if err != nil {
+		t.Skipf("this libvips build cannot write AVIF: %v", err)
+	}
+	if err := os.WriteFile(path, encoded, 0o644); err != nil {
+		t.Fatalf("write avif: %v", err)
+	}
+
+	info := InspectFile(path)
+	if !info.Exists || info.Kind != kindImage || info.Width != 32 || info.Height != 18 {
+		t.Fatalf("info = %+v", info)
 	}
 }

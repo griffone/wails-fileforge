@@ -9,6 +9,8 @@ import {
 import { ImageResize } from './image-resize';
 import { I18nService } from '../../services/i18n.service';
 import { PreferencesService } from '../../services/preferences.service';
+import { FormatSupportService } from '../../services/format-support.service';
+import { FakeFormatSupport, createFakeFormatSupport } from '../../../testing/format-support';
 import { clearToolStorage } from '../../../testing/tool-storage';
 import {
   FileInfo,
@@ -23,6 +25,7 @@ describe('ImageResize', () => {
   let fixture: ComponentFixture<ImageResize>;
   let component: ImageResize;
   let wailsSpy: jasmine.SpyObj<Wails>;
+  let formatSupport: FakeFormatSupport;
 
   function plannedImages(request: JobRequest): Record<string, unknown>[] {
     return request.inputPaths.map((inputPath, index) => ({
@@ -104,6 +107,7 @@ describe('ImageResize', () => {
   }
 
   beforeEach(async () => {
+    formatSupport = createFakeFormatSupport();
     localStorage.removeItem('ff-preferences');
     clearToolStorage();
 
@@ -162,7 +166,10 @@ describe('ImageResize', () => {
 
     await TestBed.configureTestingModule({
       imports: [ImageResize],
-      providers: [{ provide: Wails, useValue: wailsSpy }],
+      providers: [
+        { provide: Wails, useValue: wailsSpy },
+        { provide: FormatSupportService, useValue: formatSupport },
+      ],
     }).compileComponents();
 
     TestBed.inject(I18nService).setLocale('en');
@@ -390,5 +397,20 @@ describe('ImageResize', () => {
     );
     expect(element.textContent).toContain('Modo');
     expect(element.textContent).toContain('Lado mayor');
+  });
+
+  it('disables the AVIF format card and explains when it is unavailable', () => {
+    formatSupport.writeAVIF.set(false);
+    fixture.detectChanges();
+
+    const card = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-format="avif"]',
+    ) as HTMLButtonElement;
+    expect(card.disabled).toBeTrue();
+    expect(card.textContent).toContain('unavailable in this build');
+
+    formatSupport.writeAVIF.set(true);
+    fixture.detectChanges();
+    expect(card.disabled).toBeFalse();
   });
 });

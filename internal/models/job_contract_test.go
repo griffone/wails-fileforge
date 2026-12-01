@@ -76,6 +76,7 @@ func TestCanonicalErrorCodeClassifiesImageCodes(t *testing.T) {
 		"IMAGE_CROP_ROTATE_INVALID":                 ErrorCodeValidationInvalidInput,
 		"IMAGE_CROP_SINGLE_INPUT_COUNT":             ErrorCodeValidationInvalidInput,
 		"IMAGE_FORMAT_INVALID":                      ErrorCodeValidationInvalidInput,
+		"IMAGE_FORMAT_UNSUPPORTED":                  ErrorCodeValidationInvalidInput,
 		"IMAGE_INPUT_NOT_FOUND":                     ErrorCodeValidationInvalidInput,
 		"IMAGE_INPUT_REQUIRED":                      ErrorCodeValidationInvalidInput,
 		"IMAGE_MODE_INVALID":                        ErrorCodeValidationInvalidInput,

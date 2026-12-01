@@ -307,6 +307,9 @@ func TestExecuteExplicitTIFFAndAVIFFormats(t *testing.T) {
 			request := planImageRequest("single", []string{input}, map[string]any{"format": testCase.format})
 			item, execErr := adapter.ExecuteSingle(context.Background(), request)
 			if execErr != nil {
+				if testCase.format == "avif" && !CanWriteAVIF() {
+					t.Skipf("this libvips build cannot save %s: %v", testCase.format, execErr.Message)
+				}
 				if !bimg.IsTypeSupportedSave(testCase.imageType) {
 					t.Skipf("this libvips build cannot save %s: %v", testCase.format, execErr.Message)
 				}

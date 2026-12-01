@@ -167,7 +167,7 @@ describe('ToolRegistryService', () => {
     const resize = service.findByRoute('/image-resize');
     expect(resize?.id).toBe('tool.image.resize');
     expect(resize?.category).toBe('image');
-    expect(resize?.formats).toEqual(['PNG', 'JPG', 'WebP']);
+    expect(resize?.formats).toEqual(['PNG', 'JPG', 'WebP', 'AVIF', 'HEIC']);
   });
 
   it('registers the checksum tool under the Files group', () => {

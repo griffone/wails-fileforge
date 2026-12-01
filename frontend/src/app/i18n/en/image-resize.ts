@@ -104,4 +104,12 @@ export const imageResizeEn = {
   'imageResize.error.openFolder': "Couldn't reveal the file.",
 
   'imageResize.results.aria': 'Resized images',
+
+  'imageResize.format.avif.label': 'AVIF',
+  'imageResize.format.avif.hint': 'Royalty-free, very small',
+  'imageResize.format.unavailable': '(unavailable in this build)',
+  'imageResize.avifQuality.label': 'AVIF quality',
+  'imageResize.avifQuality.help': '1–100; the default is 60. AVIF 50–65 is comparable to JPEG 80–85.',
+  'imageResize.avifSpeed.label': 'AVIF speed',
+  'imageResize.avifSpeed.help': '0–8; higher is faster and larger. The default is 4.',
 } as const;

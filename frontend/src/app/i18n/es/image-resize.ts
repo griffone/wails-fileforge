@@ -105,4 +105,12 @@ export const imageResizeEs = {
   'imageResize.error.openFolder': 'No se pudo mostrar el archivo.',
 
   'imageResize.results.aria': 'Imágenes redimensionadas',
+
+  'imageResize.format.avif.label': 'AVIF',
+  'imageResize.format.avif.hint': 'Sin regalías, muy pequeño',
+  'imageResize.format.unavailable': '(no disponible en esta compilación)',
+  'imageResize.avifQuality.label': 'Calidad AVIF',
+  'imageResize.avifQuality.help': 'De 1 a 100; el valor predeterminado es 60. AVIF 50–65 equivale a JPEG 80–85.',
+  'imageResize.avifSpeed.label': 'Velocidad AVIF',
+  'imageResize.avifSpeed.help': 'De 0 a 8; más alto es más rápido y genera archivos más grandes. El valor predeterminado es 4.',
 };

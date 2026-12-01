@@ -36,6 +36,7 @@ import {
 } from '../../utils/format';
 import { createToolOptions } from '../../utils/tool-options';
 import { ToolRunController } from '../../utils/tool-run-controller';
+import { FormatSupportService } from '../../services/format-support.service';
 
 const IMAGE_RESIZE_TOOL_ID = 'tool.image.resize';
 const OPTIONS_SCHEMA_VERSION = 1;
@@ -64,11 +65,11 @@ const SUPPORTED_IMAGE_EXTENSIONS = new Set([
 
 type ResizeMode = 'longestEdge' | 'percent' | 'exact';
 type ResizeFit = 'contain' | 'cover' | 'stretch';
-type ResizeFormat = 'keep' | 'png' | 'jpeg' | 'webp';
+type ResizeFormat = 'keep' | 'png' | 'jpeg' | 'webp' | 'avif';
 
 const MODES: readonly ResizeMode[] = ['longestEdge', 'percent', 'exact'];
 const FITS: readonly ResizeFit[] = ['contain', 'cover', 'stretch'];
-const FORMATS: readonly ResizeFormat[] = ['keep', 'png', 'jpeg', 'webp'];
+const FORMATS: readonly ResizeFormat[] = ['keep', 'png', 'jpeg', 'webp', 'avif'];
 const LONGEST_EDGE_PRESETS = [1920, 1280, 800, 400] as const;
 const PERCENT_PRESETS = [25, 50, 75] as const;
 
@@ -95,6 +96,8 @@ type ResizeOptionsState = {
   dontUpscale: boolean;
   format: ResizeFormat;
   quality: number;
+  avifQuality: number;
+  avifSpeed: number;
   stripMetadata: boolean;
 };
 
@@ -118,6 +121,8 @@ function defaultOptions(): ResizeOptionsState {
     dontUpscale: true,
     format: 'keep',
     quality: DEFAULT_QUALITY,
+    avifQuality: 60,
+    avifSpeed: 4,
     stripMetadata: true,
   };
 }
@@ -157,6 +162,8 @@ function normalizeOptions(
   result.width = wholeNumber(stored['width'], 800);
   result.height = wholeNumber(stored['height'], 600);
   result.quality = wholeNumber(stored['quality'], DEFAULT_QUALITY);
+  result.avifQuality = wholeNumber(stored['avifQuality'], 60);
+  result.avifSpeed = wholeNumber(stored['avifSpeed'], 4);
   if (typeof stored['dontUpscale'] === 'boolean') {
     result.dontUpscale = stored['dontUpscale'];
   }
@@ -303,6 +310,7 @@ export class ImageResize implements OnDestroy, OnInit {
   private readonly lastRequests = inject(LastRequestService);
   private readonly dropIntake = inject(DropIntakeService);
   private readonly wailsService = inject(Wails);
+  readonly formatSupport = inject(FormatSupportService);
   readonly i18n = inject(I18nService);
 
   private readonly settings = createToolOptions<ResizeOptionsState>(
@@ -324,8 +332,7 @@ export class ImageResize implements OnDestroy, OnInit {
     lastRequests: this.lastRequests,
     initialOutputDir: this.preferences.defaultOutputDir(),
     buildRequest: () => this.buildRequest(),
-    acceptsPath: (path) =>
-      SUPPORTED_IMAGE_EXTENSIONS.has(fileExtension(path).toLowerCase()),
+    acceptsPath: (path) => this.acceptsImagePath(path),
     canPlan: () => this.selectedPaths().length > 0 && !this.optionsBlocked(),
     canRun: () => this.canRun(),
     describeFileInfo: (info) => this.describeFileInfo(info),
@@ -366,6 +373,8 @@ export class ImageResize implements OnDestroy, OnInit {
   readonly dontUpscale = signal(true);
   readonly format = signal<ResizeFormat>('keep');
   readonly quality = signal(DEFAULT_QUALITY);
+  readonly avifQuality = signal(60);
+  readonly avifSpeed = signal(4);
   readonly stripMetadata = signal(true);
 
   readonly selectedPaths = this.job.selectedPaths;
@@ -397,6 +406,7 @@ export class ImageResize implements OnDestroy, OnInit {
   readonly showQuality = computed(
     () => this.format() === 'jpeg' || this.format() === 'webp',
   );
+  readonly isAvif = computed(() => this.format() === 'avif');
 
   readonly planBlocked = computed(() => this.plan()?.success === false);
 
@@ -513,6 +523,7 @@ export class ImageResize implements OnDestroy, OnInit {
 
   ngOnInit(): void {
     this.restoreOptions();
+    void this.formatSupport.ensureLoaded();
     this.job.takePendingDrop('/image-resize');
     this.job.resume();
   }
@@ -542,7 +553,27 @@ export class ImageResize implements OnDestroy, OnInit {
   }
 
   formatHint(format: ResizeFormat): string {
-    return this.i18n.t(`imageResize.format.${format}.hint`);
+    const hint = this.i18n.t(`imageResize.format.${format}.hint`);
+    if (format === 'avif' && !this.formatSupport.writeAVIF()) {
+      return `${hint} ${this.i18n.t('imageResize.format.unavailable')}`;
+    }
+
+    return hint;
+  }
+
+  formatDisabled(format: ResizeFormat): boolean {
+    return format === 'avif' && !this.formatSupport.writeAVIF();
+  }
+
+  acceptsImagePath(path: string): boolean {
+    const extension = fileExtension(path).toLowerCase();
+    if (extension === 'heic' || extension === 'heif') {
+      return this.formatSupport.readHEIF();
+    }
+    if (extension === 'avif') {
+      return this.formatSupport.readAVIF();
+    }
+    return SUPPORTED_IMAGE_EXTENSIONS.has(extension);
   }
 
   fileCountLabel(): string {
@@ -651,10 +682,24 @@ export class ImageResize implements OnDestroy, OnInit {
   }
 
   selectFormat(format: ResizeFormat): void {
-    if (format === this.format()) {
+    if (format === this.format() || this.formatDisabled(format)) {
       return;
     }
     this.format.set(format);
+    this.actionMessage.set('');
+    this.schedulePlan();
+  }
+
+  onAvifQualityInput(event: Event): void {
+    const value = this.readNumber(event);
+    this.avifQuality.set(Math.min(100, Math.max(1, value || 1)));
+    this.actionMessage.set('');
+    this.schedulePlan();
+  }
+
+  onAvifSpeedInput(event: Event): void {
+    const value = this.readNumber(event);
+    this.avifSpeed.set(Math.min(8, Math.max(0, value || 0)));
     this.actionMessage.set('');
     this.schedulePlan();
   }
@@ -762,6 +807,8 @@ export class ImageResize implements OnDestroy, OnInit {
       dontUpscale: this.dontUpscale(),
       format: this.format(),
       quality: this.quality(),
+      avifQuality: this.avifQuality(),
+      avifSpeed: this.avifSpeed(),
       stripMetadata: this.stripMetadata(),
     };
   }
@@ -777,6 +824,8 @@ export class ImageResize implements OnDestroy, OnInit {
     this.dontUpscale.set(options.dontUpscale);
     this.format.set(options.format);
     this.quality.set(options.quality);
+    this.avifQuality.set(options.avifQuality);
+    this.avifSpeed.set(options.avifSpeed);
     this.stripMetadata.set(options.stripMetadata);
   }
 
@@ -794,9 +843,14 @@ export class ImageResize implements OnDestroy, OnInit {
       mode: this.mode(),
       allowUpscale: !this.dontUpscale(),
       format: this.format(),
-      quality: this.quality(),
       metadata: this.stripMetadata() ? 'strip' : 'preserve',
     };
+    if (this.isAvif()) {
+      options['avifQuality'] = this.avifQuality();
+      options['avifSpeed'] = this.avifSpeed();
+    } else {
+      options['quality'] = this.quality();
+    }
 
     switch (this.mode()) {
       case 'percent':

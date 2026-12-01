@@ -32,6 +32,7 @@ type CompressOptions struct {
 	AllowDownscale  bool
 	MaxDimension    int
 	Quality         int
+	AVIFSpeed       int
 	StripMetadata   bool
 	Background      *bimg.Color
 }
@@ -119,8 +120,17 @@ func CompressToTargetContext(ctx context.Context, input []byte, opts CompressOpt
 	copyEligible := inputFormat == format && inputSize <= opts.TargetSizeBytes
 
 	// Quality is a ceiling, never a floor: the search stops at or below it.
+	// AVIF accepts 0-100 (bimg reserves 0 for "unset", so the encode floor is
+	// 1); the other formats keep the JPEG-style 1-95 ceiling.
 	ceiling := opts.Quality
-	if ceiling <= 0 || ceiling > compressMaxQuality {
+	if imageType == bimg.AVIF {
+		if ceiling < AVIFMinEncodeQuality {
+			ceiling = AVIFMinEncodeQuality
+		}
+		if ceiling > AVIFMaxQuality {
+			ceiling = AVIFMaxQuality
+		}
+	} else if ceiling <= 0 || ceiling > compressMaxQuality {
 		ceiling = compressMaxQuality
 	}
 
@@ -246,13 +256,16 @@ func compressCheckContext(ctx context.Context) error {
 func compressImageType(format string) (string, bimg.ImageType, error) {
 	normalized := normalizeFormatName(format)
 	if normalized == "" {
-		return "", bimg.UNKNOWN, fmt.Errorf("output format is required: use jpeg, png or webp")
+		return "", bimg.UNKNOWN, fmt.Errorf("output format is required: use jpeg, png, webp or avif")
 	}
 
 	switch normalized {
-	case "jpeg", "png", "webp":
+	case "jpeg", "png", "webp", "avif":
 	default:
-		return "", bimg.UNKNOWN, fmt.Errorf("unsupported image format: %s (use jpeg, png or webp)", normalized)
+		return "", bimg.UNKNOWN, fmt.Errorf("unsupported image format: %s (use jpeg, png, webp or avif)", normalized)
+	}
+	if supportErr := CheckOutputFormatSupport(normalized); supportErr != nil {
+		return "", bimg.UNKNOWN, fmt.Errorf("%s", supportErr.Message)
 	}
 
 	imageType := mapFormatToImageType(normalized)
@@ -282,6 +295,11 @@ func compressSearchQuality(ctx context.Context, input []byte, imageType bimg.Ima
 	if imageType == bimg.WEBP {
 		low = compressWebPMinQuality
 	}
+	if imageType == bimg.AVIF {
+		// AVIF's quality scale is not JPEG's: 30 already looks good, and the
+		// target search needs room below it.
+		low = 20
+	}
 
 	high := ceiling
 	if high < low {
@@ -305,6 +323,7 @@ func compressSearchQuality(ctx context.Context, input []byte, imageType bimg.Ima
 			height:        height,
 			resize:        resize,
 			quality:       quality,
+			avifSpeed:     opts.AVIFSpeed,
 			stripMetadata: opts.StripMetadata,
 			background:    opts.Background,
 		})
@@ -387,6 +406,7 @@ type compressEncodeOptions struct {
 	height        int
 	resize        bool
 	quality       int
+	avifSpeed     int
 	palette       bool
 	stripMetadata bool
 	background    *bimg.Color
@@ -420,6 +440,14 @@ func compressEncode(input []byte, opts compressEncodeOptions) ([]byte, error) {
 			bimgOptions.Palette = true
 			// bimg maps Speed to the libvips effort (10 - speed).
 			bimgOptions.Speed = 3
+		}
+	case bimg.AVIF:
+		bimgOptions.Speed = opts.avifSpeed
+		if bimgOptions.Speed < AVIFMinSpeed || bimgOptions.Speed > AVIFMaxSpeed {
+			bimgOptions.Speed = AVIFDefaultSpeed
+		}
+		if opts.background != nil {
+			bimgOptions.Background = *opts.background
 		}
 	}
 

@@ -64,8 +64,8 @@ func (t *ResizeTool) Manifest() models.ToolManifest {
 		Version:          "1.0",
 		SupportsSingle:   true,
 		SupportsBatch:    true,
-		InputExtensions:  append([]string(nil), imageInputExtensions...),
-		OutputExtensions: []string{"png", "jpg", "webp"},
+		InputExtensions:  append([]string(nil), extendedImageInputExtensions...),
+		OutputExtensions: []string{"png", "jpg", "webp", "avif"},
 		RuntimeDeps:      []string{"libvips"},
 		Tags:             []string{"image", "resize", "scale", "presets"},
 		ResourceClass:    "cpu",
@@ -73,6 +73,25 @@ func (t *ResizeTool) Manifest() models.ToolManifest {
 }
 
 func (t *ResizeTool) RuntimeState(_ context.Context) models.ToolRuntimeState {
+	support := ImageFormatSupport()
+	missing := make([]string, 0, 3)
+	if !support.ReadHEIF {
+		missing = append(missing, "HEIC/HEIF read (libheif)")
+	}
+	if !support.ReadAVIF {
+		missing = append(missing, "AVIF read (libheif/libavif)")
+	}
+	if !support.WriteAVIF {
+		missing = append(missing, "AVIF write (AV1 encoder)")
+	}
+	if len(missing) > 0 {
+		return models.ToolRuntimeState{
+			Status:  "degraded",
+			Healthy: false,
+			Reason:  "This libvips build is missing: " + strings.Join(missing, ", ") + ". PNG, JPEG and WebP still work. Rebuild with libheif and an AV1 encoder, or check Settings → Tools & Models.",
+		}
+	}
+
 	return models.ToolRuntimeState{Status: "enabled", Healthy: true}
 }
 
@@ -462,8 +481,14 @@ func resizeOptionsFromRequest(raw map[string]any) (ResizeOptions, *models.JobErr
 		Fit:           convertOptionString(raw, resizeOptionFit),
 		Format:        convertOptionString(raw, resizeOptionFormat),
 		Quality:       ResizeDefaultQuality,
+		AVIFQuality:   AVIFDefaultQuality,
+		AVIFSpeed:     AVIFDefaultSpeed,
 		AllowUpscale:  false,
 		StripMetadata: true,
+	}
+
+	if supportErr := CheckOutputFormatSupport(options.Format); supportErr != nil {
+		return ResizeOptions{}, supportErr
 	}
 
 	for _, field := range []struct {
@@ -476,6 +501,8 @@ func resizeOptionsFromRequest(raw map[string]any) (ResizeOptions, *models.JobErr
 		{key: resizeOptionHeight, code: ErrorCodeResizeHeightBad, set: func(value int) { options.Height = value }},
 		{key: resizeOptionPercent, code: ErrorCodeResizePercentBad, set: func(value int) { options.Percent = value }},
 		{key: resizeOptionQuality, code: ErrorCodeResizeQualityInvalid, set: func(value int) { options.Quality = value }},
+		{key: "avifQuality", code: ErrorCodeResizeQualityInvalid, set: func(value int) { options.AVIFQuality = value }},
+		{key: "avifSpeed", code: ErrorCodeResizeQualityInvalid, set: func(value int) { options.AVIFSpeed = value }},
 	} {
 		value, supplied, valueErr := resizeOptionalInt(raw, field.key, field.code)
 		if valueErr != nil {
@@ -562,10 +589,13 @@ func validateResizeInputPath(inputPath string) *models.JobError {
 	}
 
 	extension := strings.ToLower(strings.TrimPrefix(filepath.Ext(inputPath), "."))
+	if supportErr := CheckInputFormatSupport(extension); supportErr != nil {
+		return supportErr
+	}
 	if !compressSupportsInputExtension(extension) {
 		return models.NewCanonicalJobError(
 			ErrorCodeResizeInputUnsupported,
-			fmt.Sprintf("%s is not a supported image. Use %s.", filepath.Base(inputPath), strings.Join(imageInputExtensions, ", ")),
+			fmt.Sprintf("%s is not a supported image. Use %s.", filepath.Base(inputPath), strings.Join(extendedImageInputExtensions, ", ")),
 			map[string]any{"inputPath": inputPath, "extension": extension},
 		)
 	}
@@ -602,6 +632,10 @@ func resizeEffectiveOptions(parsed resizeRequest, plannedImages []map[string]any
 		resizeOptionQuality:       parsed.options.Quality,
 		resizeOptionMetadata:      ResizeMetadataStrip,
 		resizeOptionPlannedImages: plannedImages,
+	}
+	if normalizeFormatName(parsed.options.Format) == ResizeFormatAVIF {
+		effective["avifQuality"] = parsed.options.AVIFQuality
+		effective["avifSpeed"] = parsed.options.AVIFSpeed
 	}
 	if !parsed.options.StripMetadata {
 		effective[resizeOptionMetadata] = ResizeMetadataPreserve

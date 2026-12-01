@@ -16,6 +16,16 @@ import (
 const (
 	DefaultFilePermissions = 0644
 	OperationCancelledMsg  = "operation cancelled: %w"
+
+	AVIFDefaultQuality = 60
+	AVIFMinQuality     = 0
+	AVIFMaxQuality     = 100
+	// AVIFMinEncodeQuality is the lowest quality bimg can express; it reserves
+	// Quality 0 for "unset" and substitutes its own default.
+	AVIFMinEncodeQuality = 1
+	AVIFDefaultSpeed     = 4
+	AVIFMinSpeed         = 0
+	AVIFMaxSpeed         = 8
 )
 
 type ImageConverter struct {
@@ -44,6 +54,9 @@ func (c *ImageConverter) Convert(input []byte, opts map[string]any) ([]byte, err
 	}
 
 	format = normalizeFormatName(format)
+	if supportErr := CheckOutputFormatSupport(format); supportErr != nil {
+		return nil, fmt.Errorf("%s", supportErr.Message)
+	}
 	imageType, exists := c.formats[format]
 	if !exists {
 		return nil, fmt.Errorf("unsupported image format: %s", format)
@@ -55,6 +68,30 @@ func (c *ImageConverter) Convert(input []byte, opts map[string]any) ([]byte, err
 
 	if quality, ok := numericOption(opts, "quality"); ok {
 		bimgOptions.Quality = quality
+	}
+
+	if format == "avif" {
+		// AVIF uses its own quality/speed surface. The generic quality stays a
+		// JPEG/WebP knob so a request can never silently change both.
+		bimgOptions.Quality = AVIFDefaultQuality
+		if quality, ok := numericOption(opts, "avifQuality"); ok {
+			if quality < AVIFMinQuality || quality > AVIFMaxQuality {
+				return nil, fmt.Errorf("avifQuality must be between %d and %d", AVIFMinQuality, AVIFMaxQuality)
+			}
+			bimgOptions.Quality = quality
+		}
+		bimgOptions.Speed = AVIFDefaultSpeed
+		if speed, ok := numericOption(opts, "avifSpeed"); ok {
+			if speed < AVIFMinSpeed || speed > AVIFMaxSpeed {
+				return nil, fmt.Errorf("avifSpeed must be between %d and %d", AVIFMinSpeed, AVIFMaxSpeed)
+			}
+			bimgOptions.Speed = speed
+		}
+		if bimgOptions.Quality < AVIFMinEncodeQuality {
+			// bimg treats Quality 0 as "unset" and substitutes its default, so
+			// the API floor is 1 even though the option range starts at 0.
+			bimgOptions.Quality = AVIFMinEncodeQuality
+		}
 	}
 
 	if rotate, ok := numericOption(opts, "rotate"); ok && rotate != 0 {
@@ -71,6 +108,11 @@ func (c *ImageConverter) Convert(input []byte, opts map[string]any) ([]byte, err
 	bimgOptions.Flip = boolOptionValue(opts, "flipH")
 	bimgOptions.Flop = boolOptionValue(opts, "flipV")
 	bimgOptions.StripMetadata = boolOptionValue(opts, "stripMetadata")
+	if format == "avif" && !optionSupplied(opts, "stripMetadata") {
+		// Phase 1 default for AVIF: strip EXIF unless the caller explicitly
+		// asked to preserve it.
+		bimgOptions.StripMetadata = true
+	}
 
 	// Background is only used when the alpha channel is flattened, which
 	// happens for formats without alpha such as JPEG; it is harmless for WebP.
@@ -208,7 +250,7 @@ func (c *ImageConverter) validateInputFile(inputPath string) error {
 	// Remove the dot from extension
 	ext = ext[1:]
 
-	// Supported input extensions stay aligned with imageInputExtensions.
+	// Supported input extensions stay aligned with extendedImageInputExtensions.
 	supportedInputExts := map[string]bool{
 		"jpg":  true,
 		"jpeg": true,
@@ -218,6 +260,13 @@ func (c *ImageConverter) validateInputFile(inputPath string) error {
 		"bmp":  true,
 		"tiff": true,
 		"tif":  true,
+		"heic": true,
+		"heif": true,
+		"avif": true,
+	}
+
+	if inputErr := CheckInputFormatSupport(ext); inputErr != nil {
+		return fmt.Errorf("%s", inputErr.Message)
 	}
 
 	if !supportedInputExts[ext] {
@@ -238,6 +287,10 @@ func (c *ImageConverter) validateOutputFormat(format string) error {
 	}
 
 	format = normalizeFormatName(format)
+
+	if supportErr := CheckOutputFormatSupport(format); supportErr != nil {
+		return fmt.Errorf("%s", supportErr.Message)
+	}
 
 	if _, exists := c.formats[format]; !exists {
 		return fmt.Errorf("unsupported output format '%s'. Supported formats: %v", format, c.SupportedFormats())

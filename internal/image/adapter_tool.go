@@ -30,6 +30,12 @@ const (
 
 var imageInputExtensions = []string{"jpg", "jpeg", "png", "gif", "webp", "bmp", "tiff", "tif"}
 
+// extendedImageInputExtensions is the static read set for the format-reach
+// tools (convert, resize, compress). The other image tools keep the base list
+// until their own coverage is verified. Every extension here is advertised in
+// the manifest; the runtime probe decides whether a chip is usable.
+var extendedImageInputExtensions = append(append([]string{}, imageInputExtensions...), "heic", "heif", "avif")
+
 type ImageToolAdapter struct {
 	converter *ImageConverter
 	// convertSingle is the conversion seam. Production always points at
@@ -63,7 +69,7 @@ func (t *ImageToolAdapter) Manifest() models.ToolManifest {
 		Version:          "1.0",
 		SupportsSingle:   true,
 		SupportsBatch:    true,
-		InputExtensions:  append([]string(nil), imageInputExtensions...),
+		InputExtensions:  append([]string(nil), extendedImageInputExtensions...),
 		OutputExtensions: t.converter.SupportedFormats(),
 		RuntimeDeps:      []string{"libvips"},
 		Tags:             []string{"image", "convert"},
@@ -71,6 +77,25 @@ func (t *ImageToolAdapter) Manifest() models.ToolManifest {
 }
 
 func (t *ImageToolAdapter) RuntimeState(_ context.Context) models.ToolRuntimeState {
+	support := ImageFormatSupport()
+	missing := make([]string, 0, 3)
+	if !support.ReadHEIF {
+		missing = append(missing, "HEIC/HEIF read (libheif)")
+	}
+	if !support.ReadAVIF {
+		missing = append(missing, "AVIF read (libheif/libavif)")
+	}
+	if !support.WriteAVIF {
+		missing = append(missing, "AVIF write (AV1 encoder)")
+	}
+	if len(missing) > 0 {
+		return models.ToolRuntimeState{
+			Status:  "degraded",
+			Healthy: false,
+			Reason:  "This libvips build is missing: " + strings.Join(missing, ", ") + ". JPEG, PNG, WebP, GIF and TIFF still work. Rebuild with libheif and an AV1 encoder, or check Settings → Tools & Models.",
+		}
+	}
+
 	return models.ToolRuntimeState{Status: "enabled", Healthy: true}
 }
 
@@ -101,6 +126,9 @@ func (t *ImageToolAdapter) Plan(_ context.Context, req models.JobRequest) (model
 
 	requestedFormat, autoFormat := t.resolveRequestedFormat(req.Options)
 	if !autoFormat {
+		if supportErr := CheckOutputFormatSupport(requestedFormat); supportErr != nil {
+			return planFailure(plan, supportErr)
+		}
 		if err := t.converter.validateOutputFormat(requestedFormat); err != nil {
 			return planFailure(plan, models.NewCanonicalJobError("IMAGE_FORMAT_INVALID", err.Error(), nil))
 		}
@@ -118,8 +146,18 @@ func (t *ImageToolAdapter) Plan(_ context.Context, req models.JobRequest) (model
 	outputs := make([]models.PlannedOutput, 0, len(req.InputPaths))
 	warnings := make([]string, 0)
 	for index, inputPath := range req.InputPaths {
+		extension := strings.ToLower(strings.TrimPrefix(filepath.Ext(inputPath), "."))
+		if supportErr := CheckInputFormatSupport(extension); supportErr != nil {
+			return planFailure(plan, supportErr)
+		}
+
 		allowExplicit := req.Mode == "single" && index == 0
 		outputFormat := t.inputOutputFormat(inputPath, requestedFormat, autoFormat)
+		if autoFormat {
+			if warning := autoFormatFallbackWarning(extension, outputFormat); warning != "" {
+				warnings = append(warnings, fmt.Sprintf("%s: %s", filepath.Base(inputPath), warning))
+			}
+		}
 		planned, planErr := t.planOutput(inputPath, outputDir, explicitOutput, outputFormat, allowExplicit, used)
 		if planErr != nil {
 			if planned.OutputPath != "" {
@@ -411,6 +449,9 @@ func (t *ImageToolAdapter) inputOutputFormat(inputPath, requestedFormat string, 
 	}
 
 	if format, ok := t.converter.sourceFormat(inputPath); ok {
+		if format == "avif" && !CanWriteAVIF() {
+			return imageFallbackFormat
+		}
 		return format
 	}
 
@@ -419,7 +460,7 @@ func (t *ImageToolAdapter) inputOutputFormat(inputPath, requestedFormat string, 
 
 func (t *ImageToolAdapter) supportsInputExtension(extension string) bool {
 	normalized := strings.ToLower(strings.TrimSpace(extension))
-	for _, supported := range imageInputExtensions {
+	for _, supported := range extendedImageInputExtensions {
 		if supported == normalized {
 			return true
 		}
@@ -449,6 +490,11 @@ func (t *ImageToolAdapter) effectiveOptions(options map[string]any, requestedFor
 
 	if value, ok := numericOption(options, "quality"); ok {
 		effective["quality"] = value
+	}
+
+	if normalizeFormatName(requestedFormat) == "avif" && !autoFormat {
+		effective["avifQuality"] = avifQualityOption(options)
+		effective["avifSpeed"] = avifSpeedOption(options)
 	}
 
 	if value, ok := numericOption(options, "rotate"); ok {
@@ -714,4 +760,55 @@ func optionSupplied(options map[string]any, key string) bool {
 
 	value, ok := options[key]
 	return ok && value != nil
+}
+
+// autoFormatFallbackWarning explains the only auto-format changes that matter
+// for the new decode-only inputs.
+func autoFormatFallbackWarning(extension, outputFormat string) string {
+	switch extension {
+	case "heic", "heif":
+		if outputFormat != extension {
+			return fmt.Sprintf("HEIC/HEIF is decode-only; saving as %s. No HEVC encoder is bundled.", strings.ToUpper(outputFormat))
+		}
+	case "avif":
+		if outputFormat != "avif" {
+			return fmt.Sprintf("AVIF output is unavailable in this libvips build; saving as %s.", strings.ToUpper(outputFormat))
+		}
+	}
+
+	return ""
+}
+
+// avifQualityOption returns the documented default when the option is absent
+// and rejects an out-of-range value.
+func avifQualityOption(options map[string]any) int {
+	value, ok := numericOption(options, "avifQuality")
+	if !ok {
+		return AVIFDefaultQuality
+	}
+	if value < AVIFMinQuality {
+		return AVIFMinQuality
+	}
+	if value > AVIFMaxQuality {
+		return AVIFMaxQuality
+	}
+
+	return value
+}
+
+// avifSpeedOption returns the documented default when the option is absent and
+// rejects an out-of-range value.
+func avifSpeedOption(options map[string]any) int {
+	value, ok := numericOption(options, "avifSpeed")
+	if !ok {
+		return AVIFDefaultSpeed
+	}
+	if value < AVIFMinSpeed {
+		return AVIFMinSpeed
+	}
+	if value > AVIFMaxSpeed {
+		return AVIFMaxSpeed
+	}
+
+	return value
 }

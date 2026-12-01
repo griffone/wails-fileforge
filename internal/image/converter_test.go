@@ -433,6 +433,9 @@ func TestConvertExplicitTIFFAndAVIFFormats(t *testing.T) {
 		t.Run(testCase.format, func(t *testing.T) {
 			output, err := NewImageConverter().Convert(inputBytes, map[string]any{"format": testCase.format})
 			if err != nil {
+				if testCase.format == "avif" && !CanWriteAVIF() {
+					t.Skipf("this libvips build cannot save %s: %v", testCase.format, err)
+				}
 				if !bimg.IsTypeSupportedSave(testCase.imageType) {
 					t.Skipf("this libvips build cannot save %s: %v", testCase.format, err)
 				}

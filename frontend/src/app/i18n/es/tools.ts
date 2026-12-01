@@ -11,7 +11,7 @@ export const toolsEs = {
   'tools.tool.image.convert.name': 'Convertir imagen',
   'tools.tool.image.convert.navName': 'Convertir',
   'tools.tool.image.convert.description':
-    'Convierte imágenes PNG, JPG, WebP y GIF en modo individual o por lotes.',
+    'Convierte imágenes PNG, JPG, WebP, AVIF y GIF; lee HEIC/HEIF en modo individual o por lotes.',
 
   'tools.tool.image.crop.name': 'Recortar imagen',
   'tools.tool.image.crop.navName': 'Recortar',
@@ -26,7 +26,7 @@ export const toolsEs = {
   'tools.tool.image.compress.name': 'Comprimir imagen',
   'tools.tool.image.compress.navName': 'Comprimir',
   'tools.tool.image.compress.description':
-    'Comprime imágenes a un tamaño de archivo objetivo con reducción de escala opcional.',
+    'Comprime imágenes a un tamaño de archivo objetivo con reducción de escala opcional, incluida la salida AVIF y la entrada HEIC.',
 
   'tools.tool.image.watermark.name': 'Marca de agua',
   'tools.tool.image.watermark.navName': 'Marca de agua',
@@ -46,7 +46,7 @@ export const toolsEs = {
   'tools.tool.image.resize.name': 'Cambiar tamaño',
   'tools.tool.image.resize.navName': 'Tamaño',
   'tools.tool.image.resize.description':
-    'Cambia el tamaño de las imágenes a un valor predefinido, un porcentaje o un tamaño exacto',
+    'Cambia el tamaño de las imágenes a un valor predefinido, un porcentaje o un tamaño exacto, incluida la salida AVIF y la entrada HEIC.',
 
   'tools.tool.image.upscale.name': 'Ampliar imagen',
   'tools.tool.image.upscale.navName': 'Ampliar',

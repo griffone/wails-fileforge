@@ -11,6 +11,7 @@ import (
 
 	"github.com/h2non/bimg"
 
+	imagefmt "fileforge-desktop/internal/image"
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/pdf"
 	"fileforge-desktop/internal/toolchain"
@@ -27,6 +28,9 @@ type Options struct {
 	OCR      func(context.Context) models.OCRCapabilitiesResponse
 	Managed  func() ManagedRuntime
 	Vips     func() (version string, formats int)
+	// Formats overrides the HEIF/AVIF probe. Nil reads the cached libvips
+	// probe in internal/image.
+	Formats func() imagefmt.FormatSupport
 }
 
 // ManagedRuntime is the managed-toolchain snapshot rendered by the capability
@@ -79,6 +83,10 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 	if vips == nil {
 		vips = linkedVipsRuntime
 	}
+	formats := opts.Formats
+	if formats == nil {
+		formats = imagefmt.ImageFormatSupport
+	}
 
 	ocrCapabilities := ocr(ctx)
 	languages := ocrCapabilities.Languages
@@ -120,6 +128,17 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 	if vipsAvailable {
 		vipsDetail = fmt.Sprintf("libvips %s, %d formats", strings.TrimSpace(vipsVersion), vipsFormats)
 	}
+
+	formatSupport := formats()
+	heifRead := formatSupport.ReadHEIF
+	heifReadDetail := "Reads iPhone HEIC/HEIF photos (decode only; no HEVC encoder is bundled)"
+	heifReadSuggestion := suggestion(heifRead, "Rebuild libvips with libheif (libde265/ffmpeg HEVC decoder) to read HEIC/HEIF.")
+	avifRead := formatSupport.ReadAVIF
+	avifReadDetail := "Reads AVIF images"
+	avifReadSuggestion := suggestion(avifRead, "Rebuild libvips with libheif and an AV1 decoder (dav1d, aom or ffmpeg).")
+	avifWrite := formatSupport.WriteAVIF
+	avifWriteDetail := "Writes AVIF images"
+	avifWriteSuggestion := suggestion(avifWrite, "Rebuild libvips with libheif and an AV1 encoder (aom, rav1e or SVT-AV1) to write AVIF.")
 
 	managedState := managed()
 
@@ -238,6 +257,30 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 			Required:   true,
 			Detail:     vipsDetail,
 			Suggestion: suggestion(vipsAvailable, "Rebuild FileForge against libvips (8.5 or newer) with its image loaders; every image tool needs it."),
+		},
+		{
+			ID:         "heif-read",
+			Label:      "HEIC/HEIF read",
+			Available:  heifRead,
+			Required:   false,
+			Detail:     heifReadDetail,
+			Suggestion: heifReadSuggestion,
+		},
+		{
+			ID:         "avif-read",
+			Label:      "AVIF read",
+			Available:  avifRead,
+			Required:   false,
+			Detail:     avifReadDetail,
+			Suggestion: avifReadSuggestion,
+		},
+		{
+			ID:         "avif-write",
+			Label:      "AVIF write",
+			Available:  avifWrite,
+			Required:   false,
+			Detail:     avifWriteDetail,
+			Suggestion: avifWriteSuggestion,
 		},
 		{
 			ID:         "cwebp",

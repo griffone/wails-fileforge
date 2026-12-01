@@ -13,7 +13,7 @@ export const toolsEn = {
   'tools.tool.image.convert.name': 'Image Convert',
   'tools.tool.image.convert.navName': 'Convert',
   'tools.tool.image.convert.description':
-    'Convert PNG, JPG, WebP and GIF images in single or batch mode.',
+    'Convert PNG, JPG, WebP, AVIF and GIF images; read HEIC/HEIF in single or batch mode.',
 
   'tools.tool.image.crop.name': 'Image Crop',
   'tools.tool.image.crop.navName': 'Crop',
@@ -28,7 +28,7 @@ export const toolsEn = {
   'tools.tool.image.compress.name': 'Image Compress',
   'tools.tool.image.compress.navName': 'Compress',
   'tools.tool.image.compress.description':
-    'Compress images to a target file size with optional downscaling.',
+    'Compress images to a target file size with optional downscaling, including AVIF output and HEIC input.',
 
   'tools.tool.image.watermark.name': 'Image Watermark',
   'tools.tool.image.watermark.navName': 'Watermark',
@@ -48,7 +48,7 @@ export const toolsEn = {
   'tools.tool.image.resize.name': 'Image Resize',
   'tools.tool.image.resize.navName': 'Resize',
   'tools.tool.image.resize.description':
-    'Resize images to a preset, a percentage or an exact size',
+    'Resize images to a preset, a percentage or an exact size, including AVIF output and HEIC input.',
 
   'tools.tool.image.upscale.name': 'Upscale Image',
   'tools.tool.image.upscale.navName': 'Upscale',

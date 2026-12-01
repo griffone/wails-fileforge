@@ -32,15 +32,15 @@ var toolKeys = map[string][]string{
 	"tool.doc.md_to_pdf":      {"pageSize", "orientation", "margins", "header", "footer", "outputPath"},
 	"tool.doc.docx_to_pdf":    {"pageSelection", "pdfa", "outputPath"},
 
-	"tool.image.convert":    {"format", "longestEdge", "width", "height", "quality", "rotate", "stripMetadata", "flipH", "flipV", "background", "outputPath"},
+	"tool.image.convert":    {"format", "longestEdge", "width", "height", "quality", "avifQuality", "avifSpeed", "rotate", "stripMetadata", "flipH", "flipV", "background", "outputPath"},
 	"tool.image.crop":       {"x", "y", "width", "height", "ratioPreset", "outputWidth", "outputHeight", "rotate", "flipH", "flipV", "format", "outputPath"},
 	"tool.image.annotate":   {"operations", "format", "outputPath"},
-	"tool.image.compress":   {"targetSizeBytes", "format", "quality", "maxDimension", "allowDownscale", "stripMetadata", "background", "outputPath"},
+	"tool.image.compress":   {"targetSizeBytes", "format", "quality", "avifQuality", "avifSpeed", "maxDimension", "allowDownscale", "stripMetadata", "background", "outputPath"},
 	"tool.image.watermark":  {"kind", "text", "logoPath", "anchor", "color", "opacity", "bold", "tile", "scalePercent", "rotationDegrees", "marginPercent", "quality", "format", "outputPath"},
 	"tool.image.ocr":        {"language", "dpi", "writePdf"},
 	"tool.image.background": {"backgroundColor"},
 	"tool.image.upscale":    {"scale", "model", "modelPath", "tileSize", "format", "quality"},
-	"tool.image.resize":     {"mode", "longestEdge", "width", "height", "percent", "fit", "allowUpscale", "format", "quality", "metadata"},
+	"tool.image.resize":     {"mode", "longestEdge", "width", "height", "percent", "fit", "allowUpscale", "format", "quality", "avifQuality", "avifSpeed", "metadata"},
 
 	"tool.video.convert":       {"targetFormat", "qualityPreset", "resolution", "bitrateKbps", "removeAudio", "targetSizeBytes", "outputPath"},
 	"tool.video.trim":          {"startTime", "endTime", "trimMode", "targetFormat", "qualityPreset", "targetSizeBytes", "outputPath"},

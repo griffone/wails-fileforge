@@ -19,6 +19,7 @@ import (
 
 	"fileforge-desktop/internal/models"
 
+	"github.com/h2non/bimg"
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	_ "golang.org/x/image/webp"
 )
@@ -302,16 +303,44 @@ func decodeImageConfig(path string) (int, int, error) {
 	}()
 
 	config, _, err := image.DecodeConfig(file)
-	if err != nil {
-		return 0, 0, err
+	if err == nil {
+		return config.Width, config.Height, nil
 	}
 
-	return config.Width, config.Height, nil
+	extension := strings.ToLower(strings.TrimPrefix(filepath.Ext(path), "."))
+	switch extension {
+	case "heic", "heif", "avif":
+		return decodeImageConfigWithVips(path, err)
+	default:
+		return 0, 0, err
+	}
+}
+
+// decodeImageConfigWithVips reads the dimensions of formats the Go standard
+// library cannot decode (HEIC/HEIF/AVIF). bimg is already the image pipeline;
+// a libvips panic or failure keeps the original decode error.
+func decodeImageConfigWithVips(path string, original error) (width, height int, err error) {
+	defer func() {
+		if recover() != nil {
+			width, height, err = 0, 0, original
+		}
+	}()
+
+	data, readErr := os.ReadFile(path)
+	if readErr != nil {
+		return 0, 0, original
+	}
+	metadata, metaErr := bimg.Metadata(data)
+	if metaErr != nil || metadata.Size.Width < 1 || metadata.Size.Height < 1 {
+		return 0, 0, original
+	}
+
+	return metadata.Size.Width, metadata.Size.Height, nil
 }
 
 func supportsImageConfig(extension string) bool {
 	switch extension {
-	case "jpg", "jpeg", "png", "gif", "webp":
+	case "jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "avif":
 		return true
 	default:
 		return false
@@ -320,7 +349,7 @@ func supportsImageConfig(extension string) bool {
 
 func kindFromExtension(extension string) string {
 	switch extension {
-	case "jpg", "jpeg", "png", "gif", "webp", "bmp", "tiff", "tif":
+	case "jpg", "jpeg", "png", "gif", "webp", "bmp", "tiff", "tif", "heic", "heif", "avif":
 		return kindImage
 	case "pdf":
 		return kindPDF
@@ -351,6 +380,12 @@ func mimeTypeFor(extension, kind string) string {
 		return "application/x-subrip"
 	case "vtt":
 		return "text/vtt"
+	case "heic":
+		return "image/heic"
+	case "heif":
+		return "image/heif"
+	case "avif":
+		return "image/avif"
 	}
 
 	if extension != "" {

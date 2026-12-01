@@ -322,12 +322,16 @@
       "webp",
       "bmp",
       "tiff",
-      "tif"
+      "tif",
+      "heic",
+      "heif",
+      "avif"
     ],
     "outputExtensions": [
       "jpeg",
       "png",
-      "webp"
+      "webp",
+      "avif"
     ],
     "runtimeDependencies": [
       "libvips"
@@ -355,7 +359,10 @@
       "webp",
       "bmp",
       "tiff",
-      "tif"
+      "tif",
+      "heic",
+      "heif",
+      "avif"
     ],
     "outputExtensions": [
       "avif",
@@ -459,12 +466,16 @@
       "webp",
       "bmp",
       "tiff",
-      "tif"
+      "tif",
+      "heic",
+      "heif",
+      "avif"
     ],
     "outputExtensions": [
       "png",
       "jpg",
-      "webp"
+      "webp",
+      "avif"
     ],
     "runtimeDependencies": [
       "libvips"
