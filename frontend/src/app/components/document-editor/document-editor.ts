@@ -30,6 +30,7 @@ import {
   FileText,
   FileType,
   FolderOpen,
+  Import,
   LucideAngularModule,
   Save,
   SaveAll,
@@ -45,18 +46,23 @@ import { I18nService } from '../../services/i18n.service';
 import { Wails } from '../../services/wails';
 import { DocumentPageSetup } from './document-page-setup';
 import { DocumentToolbar } from './document-toolbar';
+import { Footnote } from './footnote';
 import { PageBreak } from './page-break';
+import { ParagraphStyle } from './paragraph-style';
 import {
+  DEFAULT_TOC_MAX_LEVEL,
   DOCUMENT_DRAFT_KEY,
   DOCUMENT_VERSION,
   DRAFT_MAX_BYTES,
   ZOOM_STEP,
+  type DocumentHeading,
   type DocumentJson,
   type DocumentSettings,
   clampZoom,
   countCharacters,
   countWords,
   defaultSettings,
+  documentHeadings,
   documentText,
   emptyDocument,
   mmToPx,
@@ -133,6 +139,8 @@ export function createDocumentExtensions(): Extensions {
       textCounter: countCharacters,
       wordCounter: countWords,
     }),
+    ParagraphStyle,
+    Footnote,
     PageBreak,
   ];
 }
@@ -163,11 +171,16 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     viewChild<ElementRef<HTMLElement>>('unsavedDialog');
   private readonly unsavedCancelButton =
     viewChild<ElementRef<HTMLButtonElement>>('unsavedCancel');
+  private readonly warningsDialog =
+    viewChild<ElementRef<HTMLElement>>('warningsDialog');
+  private readonly warningsCloseButton =
+    viewChild<ElementRef<HTMLButtonElement>>('warningsClose');
 
   readonly settings = signal<DocumentSettings>(defaultSettings());
   readonly zoom = signal(100);
   readonly words = signal(0);
   readonly characters = signal(0);
+  readonly headings = signal<readonly DocumentHeading[]>([]);
   readonly dirty = signal(false);
   readonly draftRestored = signal(false);
   readonly draftSavedAt = signal<number | null>(null);
@@ -178,6 +191,9 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   readonly busy = signal(false);
   readonly notice = signal<DocumentNotice | null>(null);
   readonly exportMenuOpen = signal(false);
+  readonly importMenuOpen = signal(false);
+  readonly warningsOpen = signal(false);
+  readonly importWarnings = signal<readonly string[]>([]);
   readonly lastExport = signal<DocumentExportResult | null>(null);
   readonly unsavedOpen = signal(false);
 
@@ -199,11 +215,20 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   readonly footerPreview = computed(() =>
     previewPlaceholders(this.settings().footerText, this.settings()),
   );
+  readonly tocTitle = computed(() => this.settings().tableOfContents.title);
+  /** Headings the table-of-contents preview lists, honouring `maxLevel`. */
+  readonly tocEntries = computed(() => {
+    const maxLevel = Math.min(
+      this.settings().tableOfContents.maxLevel,
+      DEFAULT_TOC_MAX_LEVEL,
+    );
+    return this.headings().filter((heading) => heading.level <= maxLevel);
+  });
   readonly zoomLabel = computed(() => `${this.zoom()}%`);
   readonly paperStyle = computed<Record<string, string>>(() => {
     const settings = this.settings();
     const size = paperSizePx(settings);
-    const margins = settings.marginsMm;
+    const margins = settings.margins;
     return {
       '--paper-width': `${size.width}px`,
       '--paper-height': `${size.height}px`,
@@ -212,7 +237,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
       '--margin-bottom': `${mmToPx(margins.bottom)}px`,
       '--margin-left': `${mmToPx(margins.left)}px`,
       '--doc-font-family': FONT_STACKS[settings.fontFamily],
-      '--doc-font-size': `${settings.fontSizePt}pt`,
+      '--doc-font-size': `${settings.fontSizePT}pt`,
       '--doc-line-height': `${settings.lineHeight}`,
       '--doc-zoom': `${this.zoom() / 100}`,
     };
@@ -223,6 +248,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     saveAs: SaveAll,
     open: FolderOpen,
     export: FileDown,
+    import: Import,
     newDocument: FilePlus,
     shield: ShieldCheck,
     alert: TriangleAlert,
@@ -284,6 +310,19 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   handleDocumentKeydown(event: KeyboardEvent): void {
+    if (this.warningsOpen()) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeWarnings();
+        return;
+      }
+      if (event.key === 'Tab') {
+        this.trapFocusWithin(this.warningsDialog()?.nativeElement, event);
+      }
+      return;
+    }
+
     if (this.unsavedOpen()) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -292,7 +331,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
         return;
       }
       if (event.key === 'Tab') {
-        this.trapFocus(event);
+        this.trapFocusWithin(this.unsavedDialog()?.nativeElement, event);
       }
       return;
     }
@@ -314,12 +353,12 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
 
   @HostListener('document:pointerdown', ['$event'])
   handleDocumentPointerDown(event: PointerEvent): void {
-    if (!this.exportMenuOpen()) {
-      return;
-    }
     const target = event.target as HTMLElement | null;
-    if (!target?.closest('.doc-export-wrap')) {
+    if (this.exportMenuOpen() && !target?.closest('.doc-export-wrap')) {
       this.exportMenuOpen.set(false);
+    }
+    if (this.importMenuOpen() && !target?.closest('.doc-import-wrap')) {
+      this.importMenuOpen.set(false);
     }
   }
 
@@ -454,7 +493,28 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   toggleExportMenu(): void {
+    this.importMenuOpen.set(false);
     this.exportMenuOpen.update((open) => !open);
+  }
+
+  toggleImportMenu(): void {
+    this.exportMenuOpen.set(false);
+    this.importMenuOpen.update((open) => !open);
+  }
+
+  /** Import menu: Markdown. Replaces the document and keeps it dirty. */
+  importMarkdown(): Promise<void> {
+    return this.importDocument('markdown');
+  }
+
+  /** Import menu: Word package. Replaces the document and keeps it dirty. */
+  importDocx(): Promise<void> {
+    return this.importDocument('docx');
+  }
+
+  closeWarnings(): void {
+    this.warningsOpen.set(false);
+    this.importWarnings.set([]);
   }
 
   /** Export menu items. An empty output path asks the backend for a dialog. */
@@ -665,6 +725,90 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
     }
   }
 
+  /**
+   * One import flow for both formats. A cancelled dialog changes nothing; a
+   * successful import replaces the document, drops the file path and keeps the
+   * result dirty so the user must choose where to save it.
+   */
+  private async importDocument(kind: 'markdown' | 'docx'): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+
+    this.importMenuOpen.set(false);
+    this.busy.set(true);
+    try {
+      const response =
+        kind === 'docx'
+          ? await this.wails.importDOCXDocument()
+          : await this.wails.importMarkdownDocument();
+      if (response.canceled) {
+        return;
+      }
+      if (!response.success) {
+        this.showError(
+          response.message,
+          this.i18n.t('documentEditor.notice.importFailed'),
+        );
+        return;
+      }
+
+      let payload: unknown;
+      try {
+        payload = JSON.parse(response.content);
+      } catch {
+        this.showError(
+          '',
+          this.i18n.t('documentEditor.notice.invalidDocument'),
+        );
+        return;
+      }
+
+      this.replaceDocument(payload);
+      this.notice.set({
+        tone: 'success',
+        text: this.i18n.t('documentEditor.notice.imported', {
+          name: baseName(response.path) || this.fileName(),
+        }),
+      });
+
+      const warnings = (response.warnings ?? [])
+        .map((warning) => warning.trim())
+        .filter((warning) => warning.length > 0);
+      if (warnings.length > 0) {
+        this.importWarnings.set(warnings);
+        this.warningsOpen.set(true);
+        void Promise.resolve().then(() =>
+          this.warningsCloseButton()?.nativeElement.focus(),
+        );
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Applies an imported payload as a dirty, path-less document. */
+  private replaceDocument(payload: unknown): void {
+    const restored = documentFromJson(payload);
+    this.settings.set(restored.settings);
+    this.settingsChanged.emit(restored.settings);
+    this.lastExport.set(null);
+    this.notice.set(null);
+    const editor = this.editor();
+    if (editor) {
+      this.applyContent(restored.content);
+    } else {
+      this.pendingContent = restored.content;
+      this.headings.set(documentHeadings(restored.content));
+    }
+    this.filePath.set('');
+    this.clearDraft();
+    this.draftRestored.set(false);
+    this.draftSavedAt.set(null);
+    this.setDirty(true);
+    this.scheduleAutosave();
+  }
+
   private markSaved(): void {
     this.clearDraft();
     this.draftRestored.set(false);
@@ -705,8 +849,10 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   /** Escape cancels the dialog and Tab stays inside it. */
-  private trapFocus(event: KeyboardEvent): void {
-    const dialog = this.unsavedDialog()?.nativeElement;
+  private trapFocusWithin(
+    dialog: HTMLElement | undefined,
+    event: KeyboardEvent,
+  ): void {
     if (!dialog) {
       return;
     }
@@ -749,6 +895,7 @@ export class DocumentEditor implements AfterViewInit, OnDestroy {
   }
 
   private refreshCounters(editor: Editor): void {
+    this.headings.set(documentHeadings(editor.getJSON()));
     const counter = editor.storage.characterCount;
     if (counter) {
       this.words.set(counter.words());

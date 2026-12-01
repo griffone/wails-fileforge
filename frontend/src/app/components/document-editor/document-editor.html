@@ -73,6 +73,52 @@
           <kbd class="save-kbd">Ctrl S</kbd>
         </button>
 
+        <div class="doc-import-wrap">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            data-action="import-menu"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="importMenuOpen()"
+            [attr.aria-label]="i18n.t('documentEditor.import.menuLabel')"
+            [disabled]="busy()"
+            (click)="toggleImportMenu()"
+          >
+            <lucide-icon [img]="icons.import" [size]="15" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+            {{ i18n.t('documentEditor.import.menuLabel') }}
+            <lucide-icon [img]="icons.chevron" [size]="13" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+          </button>
+
+          @if (importMenuOpen()) {
+            <div
+              class="doc-export-menu"
+              role="menu"
+              [attr.aria-label]="i18n.t('documentEditor.import.menuLabel')"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                class="doc-export-item"
+                data-action="import-markdown"
+                (click)="importMarkdown()"
+              >
+                <lucide-icon [img]="icons.markdown" [size]="14" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+                {{ i18n.t('documentEditor.import.markdown') }}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                class="doc-export-item"
+                data-action="import-docx"
+                (click)="importDocx()"
+              >
+                <lucide-icon [img]="icons.docx" [size]="14" [strokeWidth]="1.8" aria-hidden="true"></lucide-icon>
+                {{ i18n.t('documentEditor.import.docx') }}
+              </button>
+            </div>
+          }
+        </div>
+
         <div class="doc-export-wrap">
           <button
             type="button"
@@ -214,6 +260,50 @@
           @if (headerPreview()) {
             <div class="paper-band paper-header" data-testid="paper-header">{{ headerPreview() }}</div>
           }
+          @if (settings().cover.enabled) {
+            <section
+              class="paper-front paper-cover"
+              data-testid="cover-preview"
+              [attr.aria-label]="i18n.t('documentEditor.preview.coverLabel')"
+            >
+              @if (settings().cover.date) {
+                <p class="cover-kicker">{{ settings().cover.date }}</p>
+              }
+              <h2 class="cover-title">{{ settings().cover.title }}</h2>
+              @if (settings().cover.subtitle) {
+                <p class="cover-subtitle">{{ settings().cover.subtitle }}</p>
+              }
+              @if (settings().cover.author) {
+                <p class="cover-author">{{ settings().cover.author }}</p>
+              }
+            </section>
+          }
+          @if (settings().tableOfContents.enabled) {
+            <section
+              class="paper-front paper-toc"
+              data-testid="toc-preview"
+              [attr.aria-label]="i18n.t('documentEditor.preview.tocLabel')"
+            >
+              <p class="toc-heading">{{ tocTitle() }}</p>
+              @if (tocEntries().length > 0) {
+                <ol class="toc-list">
+                  @for (entry of tocEntries(); track $index) {
+                    <li
+                      class="toc-item"
+                      [attr.data-level]="entry.level"
+                      [style.paddingLeft.px]="(entry.level - 1) * 18"
+                    >
+                      <span class="toc-label">{{ entry.text }}</span>
+                      <span class="toc-leader" aria-hidden="true"></span>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p class="toc-empty">{{ i18n.t('documentEditor.preview.noHeadings') }}</p>
+              }
+              <p class="toc-badge">{{ i18n.t('documentEditor.preview.tocBadge') }}</p>
+            </section>
+          }
           <div #editorHost class="doc-editor"></div>
           @if (footerPreview()) {
             <div class="paper-band paper-footer" data-testid="paper-footer">{{ footerPreview() }}</div>
@@ -327,6 +417,42 @@
           (click)="confirmSaveAndContinue()"
         >
           {{ i18n.t('documentEditor.unsaved.save') }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (warningsOpen()) {
+    <div class="doc-modal-backdrop" aria-hidden="true"></div>
+    <div
+      #warningsDialog
+      class="doc-modal doc-modal-wide"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="doc-warnings-title"
+      aria-describedby="doc-warnings-body"
+      data-testid="warnings-dialog"
+    >
+      <h2 id="doc-warnings-title" class="doc-modal-title">
+        {{ i18n.t('documentEditor.import.warningsTitle') }}
+      </h2>
+      <p id="doc-warnings-body" class="doc-modal-body">
+        {{ i18n.t('documentEditor.import.warningsBody') }}
+      </p>
+      <ul class="doc-warning-list" data-testid="warnings-list">
+        @for (warning of importWarnings(); track $index) {
+          <li class="doc-warning-item">{{ warning }}</li>
+        }
+      </ul>
+      <div class="doc-modal-actions">
+        <button
+          #warningsClose
+          type="button"
+          class="btn btn-primary btn-sm"
+          data-action="close-warnings"
+          (click)="closeWarnings()"
+        >
+          {{ i18n.t('documentEditor.import.warningsClose') }}
         </button>
       </div>
     </div>
