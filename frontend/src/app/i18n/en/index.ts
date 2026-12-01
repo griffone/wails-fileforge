@@ -39,6 +39,7 @@ import { pdfToDocxEn } from './pdf-to-docx';
 import { pdfToImagesEn } from './pdf-to-images';
 import { recipeRunEn } from './recipe-run';
 import { recipesEn } from './recipes';
+import { renameEn } from './rename';
 import { resultCardEn } from './result-card';
 import { settingsEn } from './settings';
 import { shellEn } from './shell';
@@ -72,6 +73,7 @@ export const en = {
   ...settingsEn,
   ...categoriesEn,
   ...checksumEn,
+  ...renameEn,
   ...toolsEn,
   ...paletteEn,
   ...homeEn,

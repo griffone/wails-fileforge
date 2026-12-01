@@ -13,7 +13,7 @@ Insights, the dashboard in the navigation rail, reads a bounded local aggregate 
 | Image | Convert (PNG/JPG/WebP/GIF), Crop, Annotate (text, arrow, box, blur, redact), Compress to target size, Resize (presets, percent, exact), Watermark (text/logo), OCR, Remove background, Upscale 2x/4x — single and batch |
 | PDF | Merge (explicit order), Split (pages, ranges, page count or bookmarks), Crop (presets or margins), Optimize (compression + metadata), OCR (searchable PDF + text sidecar), Images → PDF, PDF → DOCX, Pages → PNG/JPEG (72–600 DPI) |
 | Documents | Markdown → PDF (optional header/footer, single and batch), DOCX → PDF (bundled pure-Go renderer, single and batch) |
-| Files | Checksums (SHA-256, SHA-1, MD5: write `sha256sum`-compatible sidecars or verify files against them) |
+| Files | Checksums (SHA-256, SHA-1, MD5: write `sha256sum`-compatible sidecars or verify files against them), Batch rename (template + counter + metadata tokens, in-place with preview and undo) |
 | Video | Convert, Trim, Merge, Transcribe (Whisper), Audio in Video (replace or section-based sync) |
 | Audio | Extract (with optional time range), Convert, Normalize (EBU R128) |
 | Web | Download (links → MP4 at a real available resolution, or MP3 at a chosen bitrate) |

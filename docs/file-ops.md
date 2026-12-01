@@ -292,3 +292,84 @@ handles the residual. The tool therefore computes every target size and calls
 it, and an output size the plan already promised. PowerToys' Fill / Fit /
 Stretch vocabulary maps to `cover` / `contain` / `stretch`, and the 500-input,
 20000 px and 100 MP caps bound the worst case.
+
+## Batch rename
+
+`tool.files.rename` renames files **in place** from a template. It is the only
+tool that edits an input path, so the whole design is built around a preview
+that the server re-validates before a single file moves.
+
+### Tokens
+
+| Token | Value | Fallback |
+| --- | --- | --- |
+| `{name}` | Original file name without the extension | — |
+| `{ext}` | Original extension **including the dot** (`.jpg`); empty when there is none | — |
+| `{counter}` | `start + index × step`, zero-padded to `pad` digits | — |
+| `{date}` | File modification date, `YYYY-MM-DD` | — |
+| `{time}` | File modification time, `HH-MM-SS` | — |
+| `{exifDate}` | EXIF capture date, `YYYY-MM-DD` | Modification date + a per-item warning |
+| `{exifModel}` | EXIF camera model, cleaned for a file name | Empty + a per-item warning |
+| `{width}` | Image width in pixels | `0` + a per-item warning |
+| `{height}` | Image height in pixels | `0` + a per-item warning |
+| `{hash8}` | First 8 hex characters of the SHA-256 digest | The item fails if the file cannot be read |
+
+`{ext}` keeps the dot on purpose: `{name}{ext}` rebuilds the original name.
+Literal text stays as typed. An unknown token, an unclosed brace or a rendered
+name that cannot be a file name is a plan error with the byte position, and no
+file is touched.
+
+Options: `template` (required), `start` (default 1), `step` (default 1), `pad`
+(default 3, max 12), `case` (`keep`, `lower`, `upper`), `normalize` (`NFC`
+default, `NFD`, `none`) and `scope` (`files` only in this phase).
+
+### Safety rules
+
+- **One folder.** Every input must live in the same directory; rename never
+  moves a file to another folder.
+- **Never overwrite.** A target that already exists is a plan collision. Target
+  names are compared case-insensitively and NFC-normalized, so a folder later
+  opened on Windows or macOS cannot collide.
+- **Bounded names.** Empty names, path separators, `..`, control characters,
+  trailing dots or spaces, names longer than 255 bytes and the reserved Windows
+  device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`) are refused with
+  a typed code.
+- **Duplicates are errors.** Two inputs that render the same name, or the same
+  file added twice, fail the plan.
+- **No-op is a warning.** A file whose rendered name equals its current name is
+  skipped and reported as `changed: false`; it never becomes a planned output.
+- **Two-phase moves.** A permutation (`a → b` and `b → a`) and a case-only or
+  normalization-only rename pass through a temporary name in the same folder.
+  Cancellation is only observed while no file is parked, and every failure path
+  returns a parked file to its name.
+- **Confirmed plan.** `Plan` returns the full old → new mapping plus a SHA-256
+  hash of the directory, options and file fingerprints. `ExecutePlan` refuses
+  an empty or mismatched `confirmPlan`, and each file is re-checked against its
+  planned size and modification time before it moves.
+- **Partial success.** A failed item is reported and the rest of the batch still
+  renames; the successful files keep their new names.
+
+### Undo contract
+
+A successful job records a `rename` history entry with each old → new pair and
+the fingerprint of the new file. Undo from Settings → Trash and history renames
+the files back **in place**; it never moves them to the trash. Undo is
+all-or-nothing: it verifies every fingerprint and every original name first,
+then parks the current names at temporary names and renames them back. If any
+file changed since the rename, or an original name was reused, the whole undo is
+refused and the response names the files that blocked it. Restore (from trash)
+does not apply to rename entries; there is nothing in the trash to restore.
+
+### Verification
+
+The tool renames the file and then runs the `renamed` check in
+`internal/verify`: the new name exists with the recorded size and modification
+time, and the old name is gone (a case-insensitive filesystem alias counts as
+gone). A failure rolls the file back when its old name is free and reports
+`RENAME_VERIFY_FAILED`; a successful rename is never reported as a failure.
+
+### MCP
+
+`tool.files.*` is outside the current MCP prefix allowlist. Batch rename is
+deliberately invisible to MCP in this phase because it is destructive; widening
+the allowlist is a separate decision.

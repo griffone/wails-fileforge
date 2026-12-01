@@ -198,6 +198,11 @@ export const toolsEs = {
   'tools.tool.files.checksum.description':
     'Escribe archivos SHA-256, SHA-1 o MD5 y verifica tus archivos contra ellos.',
 
+  'tools.tool.files.rename.name': 'Renombrado por lotes',
+  'tools.tool.files.rename.navName': 'Renombrar',
+  'tools.tool.files.rename.description':
+    'Renombra archivos en el lugar con una plantilla, contadores y tokens de metadatos.',
+
   'tools.tool.pdf.to_images.name': 'PDF a imágenes',
   'tools.tool.pdf.to_images.navName': 'A imágenes',
   'tools.tool.pdf.to_images.description':

@@ -26,6 +26,7 @@ import {
   JobError,
   JobRequest,
   JobResult,
+  JobResultItem,
   PlanJobResponse,
   RunJobResponse,
   UndoResult,
@@ -80,6 +81,8 @@ export interface ResultOutputRow {
   name: string;
   meta: string;
   grouped?: boolean;
+  /** Present for in-place renames: the name the file had before. */
+  renameFrom?: string;
 }
 
 export interface ResultFailedRow {
@@ -938,6 +941,8 @@ export class ResultCard implements DoCheck {
             ? [item.outputPath]
             : [];
 
+      const renameFrom = paths.length === 1 ? this.renameSource(item) : '';
+
       for (const path of paths) {
         if (!path || seen.has(path)) {
           continue;
@@ -948,17 +953,35 @@ export class ResultCard implements DoCheck {
           outputs.length === 0 &&
           path === item.outputPath &&
           (item.outputCount ?? 0) > 0;
-        rows.push({
+        const row: ResultOutputRow = {
           path,
           name: fileName(path),
           meta: isDirectorySummary
             ? formatCount(item.outputCount ?? 0, nouns.one, nouns.many)
             : this.sizeLabel(path),
-        });
+        };
+        if (renameFrom && renameFrom !== row.name) {
+          row.renameFrom = renameFrom;
+        }
+        rows.push(row);
       }
     }
 
     return rows;
+  }
+
+  /** Original name for an in-place rename item, or an empty string. */
+  private renameSource(item: JobResultItem): string {
+    const details = item.details;
+    const oldName =
+      typeof details?.['oldName'] === 'string' ? details['oldName'] : '';
+    const newName =
+      typeof details?.['newName'] === 'string' ? details['newName'] : '';
+    if (!oldName || !newName || oldName === newName) {
+      return '';
+    }
+
+    return oldName;
   }
 
   /** Total output count used by the "show all" toggle label. */

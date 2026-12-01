@@ -487,9 +487,39 @@ func (s *ToolingService) recordTerminalJob(job models.JobResult) {
 		return
 	}
 
+	// An in-place rename records old→new pairs so undo renames the files back
+	// instead of trashing them (D5). Any other tool records new outputs.
+	if job.ToolID == jobhistory.RenameToolID {
+		if moves := renamedJobMoves(job); len(moves) > 0 {
+			s.history.RecordMoves(job.JobID, job.ToolID, moves)
+			log.Printf("tooling.history.renamed jobId=%s toolId=%s files=%d", job.JobID, job.ToolID, len(moves))
+			return
+		}
+	}
+
 	targetBytes := s.requestedTargetBytes(job.JobID)
 	s.history.RecordJobWithTarget(job, targetBytes)
 	log.Printf("tooling.history.completed jobId=%s toolId=%s status=%s", job.JobID, job.ToolID, job.Status)
+}
+
+// renamedJobMoves turns the successful items of a rename job into history move
+// records. The tool reports restorePath on each renamed item; a partial batch
+// records only the files it actually moved.
+func renamedJobMoves(job models.JobResult) []jobhistory.MoveRecord {
+	moves := make([]jobhistory.MoveRecord, 0, len(job.Items))
+	for _, item := range job.Items {
+		if !item.Success {
+			continue
+		}
+		restorePath, _ := item.Details["restorePath"].(string)
+		restorePath = strings.TrimSpace(restorePath)
+		if restorePath == "" || strings.TrimSpace(item.OutputPath) == "" {
+			continue
+		}
+		moves = append(moves, jobhistory.MoveRecord{Source: restorePath, Destination: item.OutputPath})
+	}
+
+	return moves
 }
 
 // recordJobMetric builds and stores the aggregate measurement for one terminal

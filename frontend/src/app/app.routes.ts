@@ -253,6 +253,11 @@ export const routes: Routes = [
       import('./components/checksum/checksum').then((m) => m.Checksum),
   },
   {
+    path: 'rename',
+    loadComponent: () =>
+      import('./components/rename/rename').then((m) => m.Rename),
+  },
+  {
     path: 'recipe/email-pdf',
     loadComponent: () =>
       import('./components/recipe-run/recipe-run').then((m) => m.RecipeRun),

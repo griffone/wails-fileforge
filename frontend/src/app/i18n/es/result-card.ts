@@ -69,6 +69,7 @@ export const resultCardEs = {
   'resultCard.verb.verified': 'verificados',
   'resultCard.verb.rendered': 'convertidos',
   'resultCard.verb.resized': 'redimensionados',
+  'resultCard.verb.renamed': 'renombrados',
   'resultCard.runAgain': 'Ejecutar de nuevo',
   'resultCard.runAgain.aria':
     'Ejecutar este trabajo otra vez con las mismas entradas y opciones',

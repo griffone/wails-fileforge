@@ -5,6 +5,7 @@
   "tool.doc.docx_to_pdf",
   "tool.doc.md_to_pdf",
   "tool.files.checksum",
+  "tool.files.rename",
   "tool.image.annotate",
   "tool.image.background",
   "tool.image.compress",

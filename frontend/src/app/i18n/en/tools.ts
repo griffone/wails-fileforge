@@ -200,6 +200,11 @@ export const toolsEn = {
   'tools.tool.files.checksum.description':
     'Write SHA-256, SHA-1 or MD5 sidecars and verify files against them.',
 
+  'tools.tool.files.rename.name': 'Batch Rename',
+  'tools.tool.files.rename.navName': 'Rename',
+  'tools.tool.files.rename.description':
+    'Rename files in place with a template, counters and metadata tokens.',
+
   'tools.tool.pdf.to_images.name': 'PDF to Images',
   'tools.tool.pdf.to_images.navName': 'To images',
   'tools.tool.pdf.to_images.description':

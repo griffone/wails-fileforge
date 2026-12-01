@@ -77,6 +77,7 @@ var toolWindowRoutes = map[string]string{
 	"/audio-convert":      "tool.audio.convert",
 	"/audio-normalize":    "tool.audio.normalize",
 	"/checksum":           "tool.files.checksum",
+	"/rename":             "tool.files.rename",
 }
 
 // toolWindowSpec is everything the opener needs to create one window.

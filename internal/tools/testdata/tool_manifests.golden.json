@@ -210,6 +210,31 @@
     "resourceClass": "io"
   },
   {
+    "toolId": "tool.files.rename",
+    "name": "Batch Rename",
+    "description": "Rename files with a template, counters and metadata tokens",
+    "domain": "files",
+    "capability": "tool.files.rename",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "*"
+    ],
+    "outputExtensions": [
+      "*"
+    ],
+    "runtimeDependencies": [],
+    "tags": [
+      "rename",
+      "files",
+      "template",
+      "counter",
+      "batch"
+    ],
+    "resourceClass": "io"
+  },
+  {
     "toolId": "tool.image.annotate",
     "name": "Image Annotate",
     "description": "Annotate images with text, arrows, rectangles, blur and redact",

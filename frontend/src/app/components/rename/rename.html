@@ -1,0 +1,369 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('rename.eyebrow') }}</p>
+        <h1 class="page-title">
+          {{ i18n.t('rename.titleLead') }}
+          <em>{{ i18n.t('rename.titleTail') }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t('rename.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('rename.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel" aria-labelledby="rename-input-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="rename-input-title" class="panel-title">{{ i18n.t('rename.intake.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('rename.intake.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            accept="*/*"
+            [title]="i18n.t('rename.intake.dropTitle')"
+            [hint]="i18n.t('rename.intake.dropHint')"
+            [ariaLabel]="i18n.t('rename.intake.dropAria')"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('rename.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('rename.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('rename.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel options-panel" aria-labelledby="rename-options-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="rename-options-title" class="panel-title">{{ i18n.t('rename.options.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('rename.options.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">
+            <lucide-icon [img]="typeIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+            {{ i18n.t('rename.options.badge') }}
+          </span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <label class="label" for="rename-template">{{ i18n.t('rename.template.label') }}</label>
+            <input
+              #templateInput
+              id="rename-template"
+              class="input mono"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              [value]="template()"
+              [attr.placeholder]="i18n.t('rename.template.placeholder')"
+              [attr.aria-describedby]="'rename-template-help'"
+              (input)="onTemplateInput($event)"
+            />
+            <p id="rename-template-help" class="field-help">{{ i18n.t('rename.template.help') }}</p>
+          </div>
+
+          <div class="field">
+            <span class="label" id="rename-tokens-label">{{ i18n.t('rename.tokens.label') }}</span>
+            <div class="token-grid" role="group" aria-labelledby="rename-tokens-label">
+              @for (token of tokens; track token.token) {
+                <button
+                  type="button"
+                  class="token-chip"
+                  [attr.data-token]="token.token"
+                  [attr.title]="i18n.t(token.hintKey)"
+                  [attr.aria-label]="i18n.t('rename.tokens.insert', { token: token.token })"
+                  (click)="insertToken(token.token)"
+                >
+                  <span class="mono">{{ i18n.t(token.labelKey) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('rename.tokens.help') }}</p>
+          </div>
+
+          <div class="field-grid counter-grid">
+            <div class="field">
+              <label class="label" for="rename-start">{{ i18n.t('rename.counter.start') }}</label>
+              <input
+                id="rename-start"
+                class="input"
+                type="number"
+                min="0"
+                step="1"
+                [value]="start()"
+                (input)="onCounterInput('start', $event)"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="rename-step">{{ i18n.t('rename.counter.step') }}</label>
+              <input
+                id="rename-step"
+                class="input"
+                type="number"
+                min="1"
+                step="1"
+                [value]="step()"
+                (input)="onCounterInput('step', $event)"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="rename-pad">{{ i18n.t('rename.counter.pad') }}</label>
+              <input
+                id="rename-pad"
+                class="input"
+                type="number"
+                min="1"
+                max="12"
+                step="1"
+                [value]="pad()"
+                (input)="onCounterInput('pad', $event)"
+              />
+            </div>
+          </div>
+          <p class="field-help">{{ i18n.t('rename.counter.help') }}</p>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="label" for="rename-case">{{ i18n.t('rename.case.label') }}</label>
+              <select
+                id="rename-case"
+                class="select"
+                [value]="caseMode()"
+                (change)="selectCase($any($event.target).value)"
+              >
+                @for (option of cases; track option) {
+                  <option [value]="option">{{ caseLabel(option) }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="rename-normalize">{{ i18n.t('rename.normalize.label') }}</label>
+              <select
+                id="rename-normalize"
+                class="select"
+                [value]="normalize()"
+                (change)="selectNormalize($any($event.target).value)"
+              >
+                @for (option of normalizations; track option) {
+                  <option [value]="option">{{ normalizeLabel(option) }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <p class="field-help">{{ i18n.t('rename.normalize.help') }}</p>
+
+          @if (planErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (helperText(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="requestRun()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('rename.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel preview-panel" aria-labelledby="rename-preview-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="rename-preview-title" class="panel-title">{{ i18n.t('rename.preview.title') }}</h2>
+          <p class="panel-sub">{{ i18n.t('rename.preview.sub') }}</p>
+        </div>
+        <div class="preview-badges">
+          @if (collisions() > 0) {
+            <span class="badge badge-danger">
+              <lucide-icon [img]="alertIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+              {{ collisionLabel() }}
+            </span>
+          } @else if (changedCount() > 0) {
+            <span class="badge badge-info">{{ changedLabel() }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="panel-body">
+        @if (planLoading()) {
+          <p class="preview-status" role="status">{{ i18n.t('rename.preview.loading') }}</p>
+        } @else if (rows().length === 0) {
+          <p class="preview-status">{{ i18n.t('rename.preview.empty') }}</p>
+        } @else {
+          <ul class="rename-list" [attr.aria-label]="i18n.t('rename.preview.aria')">
+            @for (row of rows(); track row.key) {
+              <li
+                class="rename-row"
+                [attr.data-state]="row.problem ? 'error' : row.changed ? 'changed' : 'unchanged'"
+              >
+                <div class="rename-names">
+                  <span class="rename-old mono" [title]="row.source">{{ row.sourceName }}</span>
+                  <lucide-icon
+                    class="rename-arrow"
+                    [img]="arrowIcon"
+                    [size]="14"
+                    [strokeWidth]="1.75"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  <span class="rename-new mono" [title]="row.target">{{ row.targetName }}</span>
+                </div>
+                <div class="rename-meta">
+                  @if (row.problem) {
+                    <span class="badge badge-danger">{{ problemText(row) }}</span>
+                  } @else if (row.changed) {
+                    <span class="badge badge-info">{{ i18n.t('rename.preview.changed') }}</span>
+                  } @else {
+                    <span class="badge badge-neutral">{{ i18n.t('rename.preview.unchanged') }}</span>
+                  }
+                  @if (row.needsHop) {
+                    <span class="badge badge-neutral">{{ i18n.t('rename.preview.caseOnly') }}</span>
+                  }
+                  @for (warning of row.warnings; track warning) {
+                    <span class="rename-warning">{{ warning }}</span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('rename.results.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="file"
+        verbPast="renamed"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>
+
+@if (confirmOpen()) {
+  <div class="confirm-backdrop" aria-hidden="true"></div>
+  <div
+    #confirmDialog
+    class="confirm-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rename-confirm-title"
+    aria-describedby="rename-confirm-body"
+    (keydown.escape)="cancelConfirm()"
+    tabindex="-1"
+  >
+    <h2 id="rename-confirm-title" class="confirm-title">
+      {{ i18n.t('rename.confirm.title') }}
+    </h2>
+    <p id="rename-confirm-body" class="confirm-body">
+      {{ confirmBody() }}
+    </p>
+    <div class="banner banner-warning confirm-warning" role="note">
+      <lucide-icon [img]="infoIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+      <span>{{ i18n.t('rename.confirm.inPlace') }}</span>
+    </div>
+    <div class="confirm-actions">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="cancelConfirm()">
+        {{ i18n.t('rename.confirm.cancel') }}
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="confirmRun()">
+        {{ i18n.t('rename.confirm.run', { files: changedLabel() }) }}
+      </button>
+    </div>
+  </div>
+}

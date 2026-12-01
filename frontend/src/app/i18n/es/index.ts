@@ -42,6 +42,7 @@ import { pdfToDocxEs } from './pdf-to-docx';
 import { pdfToImagesEs } from './pdf-to-images';
 import { recipeRunEs } from './recipe-run';
 import { recipesEs } from './recipes';
+import { renameEs } from './rename';
 import { resultCardEs } from './result-card';
 import { settingsEs } from './settings';
 import { shellEs } from './shell';
@@ -75,6 +76,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...settingsEs,
   ...categoriesEs,
   ...checksumEs,
+  ...renameEs,
   ...toolsEs,
   ...paletteEs,
   ...homeEs,

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"fileforge-desktop/internal/inspect"
@@ -16,6 +17,10 @@ import (
 // CheckKindChecksum is the check key of a digest comparison. Callers that need
 // to read the verdict of a checksum expectation look it up by this key.
 const CheckKindChecksum = "checksum"
+
+// CheckKindRenamed is the check key of an in-place rename. It proves the new
+// name exists, the old name is gone and the file kept its fingerprint.
+const CheckKindRenamed = "renamed"
 
 const (
 	checkPath        = "path"
@@ -39,6 +44,20 @@ const (
 	kindAudio = "audio"
 )
 
+// RenameExpectation is the state an in-place rename must leave behind: the old
+// path no longer exists and the new path carries the same size and modification
+// time. SourcePath is where the file was before the rename.
+type RenameExpectation struct {
+	SourcePath string
+	SizeBytes  int64
+	ModifiedAt int64
+	// SourceReused says another rename in the same batch legitimately takes the
+	// source name (a permutation such as a->b and b->a). The check then accepts
+	// a different file at the old path, but still rejects the renamed file
+	// itself resolving under both names.
+	SourceReused bool
+}
+
 // ChecksumExpectation is the digest one file must produce. Verification
 // recomputes the digest from the file itself; the supplied value is only the
 // claim being checked, never trusted as a measurement.
@@ -49,14 +68,14 @@ type ChecksumExpectation struct {
 
 // VerifyPaths verifies every path without a size target.
 func VerifyPaths(paths []string) models.VerificationReport {
-	return verifyPaths(paths, 0, nil)
+	return verifyPaths(paths, 0, nil, nil)
 }
 
 // VerifyPathsWithTarget verifies every output and, when targetBytes is
 // positive, adds a target_size check per output. One bad output never hides
 // the others: every path produces its own checks and warnings.
 func VerifyPathsWithTarget(paths []string, targetBytes int64) models.VerificationReport {
-	return verifyPaths(paths, targetBytes, nil)
+	return verifyPaths(paths, targetBytes, nil, nil)
 }
 
 // VerifyPathsWithExpectations verifies every path and adds a `checksum` check
@@ -64,10 +83,18 @@ func VerifyPathsWithTarget(paths []string, targetBytes int64) models.Verificatio
 // the file, so a tool that reports a digest is still proven by the verifier.
 // A mismatch is a regular, non-advisory failure.
 func VerifyPathsWithExpectations(paths []string, expectations map[string]ChecksumExpectation) models.VerificationReport {
-	return verifyPaths(paths, 0, expectations)
+	return verifyPaths(paths, 0, expectations, nil)
 }
 
-func verifyPaths(paths []string, targetBytes int64, expectations map[string]ChecksumExpectation) models.VerificationReport {
+// VerifyPathsWithRenames verifies every path and adds a `renamed` check for
+// each path that has an expectation, proving the target exists, the source is
+// gone and size/mtime were preserved. It is the inverse-side proof a rename
+// needs; the checksum and rename expectations never combine in one call.
+func VerifyPathsWithRenames(paths []string, expectations map[string]RenameExpectation) models.VerificationReport {
+	return verifyPaths(paths, 0, nil, expectations)
+}
+
+func verifyPaths(paths []string, targetBytes int64, expectations map[string]ChecksumExpectation, renames map[string]RenameExpectation) models.VerificationReport {
 	report := models.VerificationReport{
 		Success: true,
 		Outputs: make([]models.VerifiedOutput, 0, len(paths)),
@@ -87,7 +114,12 @@ func verifyPaths(paths []string, targetBytes int64, expectations map[string]Chec
 			expectation = &value
 		}
 
-		output := verifyOutput(path, targetBytes, expectation)
+		var rename *RenameExpectation
+		if value, ok := renames[strings.TrimSpace(path)]; ok {
+			rename = &value
+		}
+
+		output := verifyOutput(path, targetBytes, expectation, rename)
 		report.Outputs = append(report.Outputs, output)
 		report.Warnings = append(report.Warnings, output.Warnings...)
 
@@ -117,7 +149,7 @@ func verifyPaths(paths []string, targetBytes int64, expectations map[string]Chec
 	return report
 }
 
-func verifyOutput(path string, targetBytes int64, expectation *ChecksumExpectation) models.VerifiedOutput {
+func verifyOutput(path string, targetBytes int64, expectation *ChecksumExpectation, rename *RenameExpectation) models.VerifiedOutput {
 	trimmed := strings.TrimSpace(path)
 	info := inspect.InspectFile(trimmed)
 	output := models.VerifiedOutput{
@@ -135,6 +167,10 @@ func verifyOutput(path string, targetBytes int64, expectation *ChecksumExpectati
 		Value:  trimmed,
 		Detail: checkDetail(trimmed == "", "path is empty"),
 	})
+
+	if rename != nil {
+		output.Checks = append(output.Checks, renameCheck(trimmed, info, *rename))
+	}
 
 	if !info.Exists {
 		output.Checks = append(output.Checks, failedCheck(checkExists, "Exists", info.Error))
@@ -213,6 +249,54 @@ func verifyOutput(path string, targetBytes int64, expectation *ChecksumExpectati
 	}
 
 	return output
+}
+
+// renameCheck proves an in-place rename: the new path is a regular file with
+// the recorded size and modification time, and the old path no longer exists.
+func renameCheck(target string, info models.FileInfo, expectation RenameExpectation) models.VerificationCheck {
+	check := models.VerificationCheck{
+		Key:   CheckKindRenamed,
+		Label: "Renamed",
+		Value: fmt.Sprintf("%s → %s", filepath.Base(strings.TrimSpace(expectation.SourcePath)), filepath.Base(target)),
+	}
+
+	problems := make([]string, 0, 4)
+	if !info.Exists {
+		problems = append(problems, "the new name does not exist")
+	} else if info.SizeBytes != expectation.SizeBytes {
+		problems = append(problems, fmt.Sprintf("size changed: expected %d bytes, got %d", expectation.SizeBytes, info.SizeBytes))
+	}
+	if info.Exists && info.ModifiedAt != expectation.ModifiedAt {
+		problems = append(problems, "modification time changed")
+	}
+
+	source := strings.TrimSpace(expectation.SourcePath)
+	if source != "" {
+		if _, err := os.Lstat(source); err == nil {
+			sameFile := fsx.SameFile(source, target)
+			switch {
+			case expectation.SourceReused && sameFile:
+				problems = append(problems, "the original name still resolves to the renamed file")
+			case expectation.SourceReused:
+				// A permutation intentionally gives the old name to another
+				// planned file; the target fingerprint is the proof.
+			case sameFile:
+				// On a case-insensitive filesystem the old spelling still
+				// resolves to the renamed file; that is an alias, not a copy.
+			default:
+				problems = append(problems, "the original name still exists")
+			}
+		} else if !errors.Is(err, os.ErrNotExist) {
+			problems = append(problems, "the original name cannot be checked")
+		}
+	}
+
+	check.Passed = len(problems) == 0
+	if !check.Passed {
+		check.Detail = strings.Join(problems, "; ")
+	}
+
+	return check
 }
 
 // checksumCheck recomputes the digest of path and compares it with the

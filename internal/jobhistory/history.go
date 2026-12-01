@@ -152,6 +152,13 @@ func (s *Store) RecordOutputs(jobID, toolID string, outputs []string) {
 	s.record(jobID, toolID, outputs, time.Now().UnixMilli(), 0)
 }
 
+// RenameToolID is the in-place batch rename tool. Its history entries carry a
+// RestorePath on every output and are undone by renaming the file back, never
+// by moving it to the trash (D5): trashing a file the user just renamed would
+// break the folder they are working in. The id is the only discriminator the
+// persisted history needs, so the public history JSON keeps its shape.
+const RenameToolID = "tool.files.rename"
+
 // MoveRecord is one file an operation moved without producing a new output,
 // such as an organize rule. Destination is where the file is now; Source is
 // where it must go back on restore.
@@ -288,6 +295,228 @@ func (s *Store) Get(jobID string) (models.JobHistoryEntry, bool) {
 	return cloneEntry(s.entries[index]), true
 }
 
+// renameUndoItem is one file an undo must move from its current name back to
+// its original name.
+type renameUndoItem struct {
+	current  string
+	original string
+}
+
+// undoRenames reverses an in-place rename set. It is all-or-nothing: every
+// current file must still match its recorded fingerprint, otherwise nothing is
+// touched and the changed files are reported. A successful undo parks every
+// file at a temporary name and then renames it back, which keeps permutations
+// (a→b and b→a) safe; no file ever enters the trash.
+func (s *Store) undoRenames(entry models.JobHistoryEntry) models.UndoResult {
+	result := newUndoResult()
+
+	items := make([]renameUndoItem, 0, len(entry.Outputs))
+	total := 0
+	for _, output := range entry.Outputs {
+		if output.Undone {
+			continue
+		}
+		total++
+		original := strings.TrimSpace(output.RestorePath)
+		if original == "" {
+			result.Skipped = append(result.Skipped, models.UndoSkipped{Path: output.Path, Reason: "the entry has no original name"})
+			continue
+		}
+		items = append(items, renameUndoItem{current: output.Path, original: original})
+	}
+
+	if len(result.Skipped) > 0 {
+		result.Message = renameUndoRefusal(result.Skipped, total)
+		return result
+	}
+	if len(items) == 0 {
+		result.Success = true
+		result.Message = "job is already undone"
+		return result
+	}
+
+	currentKeys := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		currentKeys[fsx.HostPathKey(item.current)] = struct{}{}
+	}
+
+	for _, item := range items {
+		index := findOutputIndex(&entry, item.current)
+		if index < 0 {
+			result.Skipped = append(result.Skipped, models.UndoSkipped{Path: item.current, Reason: "the entry does not match the recorded rename"})
+			continue
+		}
+		output := entry.Outputs[index]
+
+		info, err := os.Stat(item.current)
+		if err != nil {
+			reason := reasonMissing
+			if !errors.Is(err, os.ErrNotExist) {
+				reason = fmt.Sprintf("file cannot be accessed: %v", err)
+			}
+			result.Skipped = append(result.Skipped, models.UndoSkipped{Path: item.original, Reason: reason})
+			continue
+		}
+		if !info.Mode().IsRegular() {
+			result.Skipped = append(result.Skipped, models.UndoSkipped{Path: item.original, Reason: "path is not a regular file"})
+			continue
+		}
+		if !matchesFingerprint(info, output) {
+			result.Skipped = append(result.Skipped, models.UndoSkipped{Path: item.original, Reason: reasonModified})
+			continue
+		}
+		if _, err := os.Lstat(item.original); err == nil {
+			if fsx.SameFile(item.original, item.current) {
+				continue
+			}
+			if _, movesToo := currentKeys[fsx.HostPathKey(item.original)]; movesToo {
+				continue
+			}
+			result.Skipped = append(result.Skipped, models.UndoSkipped{Path: item.original, Reason: "the original name is taken"})
+		} else if !errors.Is(err, os.ErrNotExist) {
+			result.Skipped = append(result.Skipped, models.UndoSkipped{Path: item.original, Reason: fmt.Sprintf("the original name cannot be checked: %v", err)})
+		}
+	}
+
+	if len(result.Skipped) > 0 {
+		result.Message = renameUndoRefusal(result.Skipped, total)
+		return result
+	}
+
+	// Phase 1: park every file at a temporary name so every original name is
+	// free. Phase 2: move each parked file to its original name.
+	tempPaths := make([]string, len(items))
+	restored := make([]bool, len(items))
+	for index, item := range items {
+		tempPath, err := reserveRenameUndoTemp(filepath.Dir(item.current))
+		if err != nil {
+			renameUndoRollback(s, items, tempPaths, restored)
+			result.Skipped = append(result.Skipped, models.UndoSkipped{
+				Path:   item.original,
+				Reason: fmt.Sprintf("could not reserve a temporary name: %v", err),
+			})
+			result.Message = renameUndoRefusal(result.Skipped, total)
+			return result
+		}
+		if err := s.rename(item.current, tempPath); err != nil {
+			_ = os.Remove(tempPath)
+			renameUndoRollback(s, items, tempPaths, restored)
+			result.Skipped = append(result.Skipped, models.UndoSkipped{
+				Path:   item.original,
+				Reason: fmt.Sprintf("could not park the file: %v", err),
+			})
+			result.Message = renameUndoRefusal(result.Skipped, total)
+			return result
+		}
+		tempPaths[index] = tempPath
+	}
+
+	for index, item := range items {
+		if err := s.rename(tempPaths[index], item.original); err != nil {
+			renameUndoRollback(s, items, tempPaths, restored)
+			result.Skipped = append(result.Skipped, models.UndoSkipped{
+				Path:   item.original,
+				Reason: fmt.Sprintf("could not rename the file back: %v", err),
+			})
+			result.Message = renameUndoRefusal(result.Skipped, total)
+			return result
+		}
+		restored[index] = true
+		result.Moved = append(result.Moved, item.original)
+	}
+
+	s.mu.Lock()
+	liveIndex := s.findIndexLocked(entry.JobID)
+	if liveIndex < 0 {
+		s.mu.Unlock()
+		result.Message = fmt.Sprintf("job '%s' is not in history", entry.JobID)
+		return result
+	}
+	liveEntry := &s.entries[liveIndex]
+	for _, item := range items {
+		targetIndex := findOutputIndex(liveEntry, item.current)
+		if targetIndex < 0 {
+			continue
+		}
+		liveEntry.Outputs[targetIndex].Undone = true
+	}
+	liveEntry.Undone = allUndone(liveEntry.Outputs)
+	snapshot := s.snapshotEntriesLocked()
+	s.mu.Unlock()
+
+	result.Success = true
+	if err := s.saveSnapshot(snapshot); err != nil {
+		result.Success = false
+		result.Message = fmt.Sprintf("renamed %d files back, but the history could not be saved: %v", len(items), err)
+		return result
+	}
+
+	result.Message = fmt.Sprintf("renamed %d %s back", len(items), pluralize("file", len(items)))
+
+	return result
+}
+
+// renameUndoRollback returns every file to the name it had before the undo
+// started. Restored files are parked again first, so no rename can ever land on
+// an occupied name; it is best effort, and a path that cannot be moved is left
+// where it is instead of risking an overwrite.
+func renameUndoRollback(s *Store, items []renameUndoItem, tempPaths []string, restored []bool) {
+	for index := range items {
+		if !restored[index] || tempPaths[index] == "" {
+			continue
+		}
+		if err := s.rename(items[index].original, tempPaths[index]); err != nil {
+			tempPaths[index] = ""
+			continue
+		}
+		restored[index] = false
+	}
+
+	for index := len(items) - 1; index >= 0; index-- {
+		location := tempPaths[index]
+		if location == "" {
+			continue
+		}
+		// Never overwrite a file that appeared while the undo was running.
+		if _, err := os.Lstat(items[index].current); err == nil && !fsx.SameFile(items[index].current, location) {
+			continue
+		}
+		_ = s.rename(location, items[index].current)
+	}
+}
+
+func renameUndoRefusal(skipped []models.UndoSkipped, total int) string {
+	names := make([]string, 0, 3)
+	for _, item := range skipped {
+		if len(names) == 3 {
+			break
+		}
+		names = append(names, filepath.Base(item.Path))
+	}
+	if len(names) == 0 {
+		return "rename undo refused; nothing was changed"
+	}
+
+	return fmt.Sprintf("rename undo refused: %d of %d file(s) cannot be renamed back (%s); nothing was changed", len(skipped), total, strings.Join(names, ", "))
+}
+
+func reserveRenameUndoTemp(dir string) (string, error) {
+	file, err := os.CreateTemp(dir, ".fileforge-undo-*"+".tmp")
+	if err != nil {
+		return "", err
+	}
+	name := file.Name()
+	if err := file.Close(); err != nil {
+		_ = os.Remove(name)
+		return "", err
+	}
+	if err := os.Remove(name); err != nil {
+		return "", err
+	}
+
+	return name, nil
+}
+
 // Undo moves every untouched output of a recorded job to the app trash.
 // Outputs that are missing, are not regular files, or no longer match their
 // recorded size and modification time are skipped and reported, never moved.
@@ -324,6 +553,10 @@ func (s *Store) Undo(jobID string) models.UndoResult {
 	if len(entry.Outputs) == 0 {
 		result.Message = "job has no recorded outputs"
 		return result
+	}
+
+	if entry.ToolID == RenameToolID {
+		return s.undoRenames(entry)
 	}
 
 	pending := 0

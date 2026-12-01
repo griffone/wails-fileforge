@@ -18,12 +18,12 @@ describe('ToolRegistryService', () => {
     localStorage.removeItem(PREFERENCES_STORAGE_KEY);
   });
 
-  it('exposes the thirty-three conversion tools', () => {
-    expect(service.tools.length).toBe(33);
+  it('exposes the thirty-four conversion tools', () => {
+    expect(service.tools.length).toBe(34);
   });
 
-  it('exposes forty navigation entries', () => {
-    expect(service.navigation.length).toBe(40);
+  it('exposes forty-one navigation entries', () => {
+    expect(service.navigation.length).toBe(41);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -118,7 +118,7 @@ describe('ToolRegistryService', () => {
     ).toBe(6);
     expect(
       service.navGroups.find((group) => group.id === 'files')?.items.length,
-    ).toBe(1);
+    ).toBe(2);
     expect(
       service.navGroups.find((group) => group.id === 'image')?.items.length,
     ).toBe(9);
@@ -174,8 +174,14 @@ describe('ToolRegistryService', () => {
     const filesGroup = service.navGroups.find((group) => group.id === 'files');
     expect(filesGroup?.label).toBe('Files');
     expect(filesGroup?.items.map((item) => item.id)).toEqual([
+      'tool.files.rename',
       'tool.files.checksum',
     ]);
+
+    const rename = service.findByRoute('/rename');
+    expect(rename?.id).toBe('tool.files.rename');
+    expect(rename?.category).toBe('files');
+    expect(rename?.formats).toEqual(['{name}', '{counter}', '{date}', '{ext}']);
 
     const checksum = service.findByRoute('/checksum');
     expect(checksum?.id).toBe('tool.files.checksum');
@@ -249,8 +255,8 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(40);
-    expect(service.tools.length).toBe(33);
+    expect(service.navigation.length).toBe(41);
+    expect(service.tools.length).toBe(34);
   });
 
   it('resolves recipes by route', () => {

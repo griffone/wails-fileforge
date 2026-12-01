@@ -55,6 +55,7 @@ var toolKeys = map[string][]string{
 	"tool.web.download": {"kind", "maxHeight", "audioBitrateKbps", "items", "outputPath"},
 
 	"tool.files.checksum": {"algorithms", "mode", "writeSidecar", "sidecarPath"},
+	"tool.files.rename":   {"template", "start", "step", "pad", "case", "normalize", "scope", "confirmPlan"},
 }
 
 // KnownKeys returns the sorted allowed keys for a tool. found is false for a

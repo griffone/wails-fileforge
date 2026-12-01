@@ -736,6 +736,27 @@ export const TOOLS: readonly ToolDefinition[] = [
     keywords: ['pdf', 'docx', 'word', 'layout', 'fidelity', 'editable'],
   },
   {
+    id: 'tool.files.rename',
+    name: 'Batch Rename',
+    navName: 'Rename',
+    description:
+      'Rename files in place with a template, counters and metadata tokens.',
+    route: '/rename',
+    category: 'files',
+    icon: FilePen,
+    formats: ['{name}', '{counter}', '{date}', '{ext}'],
+    keywords: [
+      'rename',
+      'batch',
+      'template',
+      'counter',
+      'sequence',
+      'exif',
+      'bulk',
+      'filename',
+    ],
+  },
+  {
     id: 'tool.files.checksum',
     name: 'Checksum',
     navName: 'Checksum',
@@ -759,7 +780,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 40-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 41-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,
