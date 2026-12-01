@@ -47,6 +47,7 @@ var toolKeys = map[string][]string{
 	"tool.video.merge":      {"mergeMode", "transition", "transitionDuration", "targetFormat", "qualityPreset", "removeAudio", "targetSizeBytes", "outputPath"},
 	"tool.video.transcribe": {"language", "whisperPath", "modelPath", "formats"},
 	"tool.video.audio_sync": {"mode", "sourcePath", "offsetSeconds", "sourceStartSeconds", "segments", "originalAudio", "originalGainDb", "sourceGainDb", "audioBitrateKbps", "normalize", "outputPath"},
+	"tool.video.gif":        {"start", "duration", "fps", "width", "dither", "loop"},
 
 	"tool.audio.extract":   {"format", "bitrateKbps", "startTime", "endTime", "outputPath"},
 	"tool.audio.convert":   {"format", "bitrateKbps", "outputPath"},

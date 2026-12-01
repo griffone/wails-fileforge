@@ -1,0 +1,290 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('videoGif.page.eyebrow') }}</p>
+        <h1 class="page-title">
+          {{ i18n.t('videoGif.page.titleLead') }}
+          <em>{{ i18n.t('videoGif.page.titleTail') }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t('videoGif.page.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('videoGif.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('videoGif.intake.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('videoGif.intake.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.mp4,.mov,.mkv,.webm"
+            [title]="i18n.t('videoGif.intake.dropTitle')"
+            [hint]="i18n.t('videoGif.intake.dropHint')"
+            [ariaLabel]="i18n.t('videoGif.intake.dropAria')"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('videoGif.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('videoGif.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('videoGif.intake.clear') }}
+            </button>
+          </div>
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel options-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('videoGif.options.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('videoGif.options.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ i18n.t('videoGif.options.badge') }}</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field-grid">
+            <div class="field">
+              <label class="label" for="video-gif-start">{{ i18n.t('videoGif.time.start') }}</label>
+              <input
+                id="video-gif-start"
+                class="input mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="startInput()"
+                [attr.aria-invalid]="startError() ? 'true' : null"
+                (input)="onStartInput($event)"
+              />
+              @if (startError(); as error) {
+                <p class="field-help field-help-error" role="alert">{{ error }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label" for="video-gif-duration">{{ i18n.t('videoGif.time.duration') }}</label>
+              <input
+                id="video-gif-duration"
+                class="input mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="durationInput()"
+                [attr.aria-invalid]="durationError() ? 'true' : null"
+                (input)="onDurationInput($event)"
+              />
+              @if (durationError(); as error) {
+                <p class="field-help field-help-error" role="alert">{{ error }}</p>
+              }
+            </div>
+          </div>
+          <p class="field-help">{{ i18n.t('videoGif.time.help') }}</p>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="label" for="video-gif-fps">{{ i18n.t('videoGif.fps.label') }}</label>
+              <input
+                id="video-gif-fps"
+                class="input"
+                type="number"
+                min="5"
+                max="30"
+                step="1"
+                [value]="fps()"
+                (input)="onFPSInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('videoGif.fps.help') }}</p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="video-gif-width">{{ i18n.t('videoGif.width.label') }}</label>
+              <input
+                id="video-gif-width"
+                class="input"
+                type="number"
+                min="160"
+                max="1280"
+                step="1"
+                [value]="width()"
+                (input)="onWidthInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('videoGif.width.help') }}</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" id="video-gif-dither-label">{{ i18n.t('videoGif.dither.label') }}</span>
+            <div class="dither-grid" role="group" aria-labelledby="video-gif-dither-label">
+              @for (option of dithers; track option) {
+                <button
+                  type="button"
+                  class="preset-card dither-card"
+                  [class.is-active]="option === dither()"
+                  [attr.aria-pressed]="option === dither()"
+                  [attr.data-dither]="option"
+                  (click)="selectDither(option)"
+                >
+                  <span class="preset-label">{{ ditherLabel(option) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('videoGif.dither.help') }}</p>
+          </div>
+
+          <div class="field">
+            <label class="label" for="video-gif-loop">{{ i18n.t('videoGif.loop.label') }}</label>
+            <input
+              id="video-gif-loop"
+              class="input"
+              type="number"
+              min="0"
+              step="1"
+              [value]="loop()"
+              (input)="onLoopInput($event)"
+            />
+            <p class="field-help">{{ i18n.t('videoGif.loop.help') }}</p>
+          </div>
+
+          <div class="cap-row" role="note" [attr.aria-label]="i18n.t('videoGif.caps.aria')">
+            <span class="badge badge-neutral">{{ i18n.t('videoGif.caps.duration') }}</span>
+            <span class="badge badge-neutral">{{ i18n.t('videoGif.caps.fps') }}</span>
+            <span class="badge badge-neutral">{{ i18n.t('videoGif.caps.width') }}</span>
+          </div>
+
+          <div class="estimate-row" role="status">
+            <span class="label">{{ i18n.t('videoGif.caps.estimate') }}</span>
+            <span class="estimate-value mono video-gif-estimate">
+              {{ estimatedSizeLabel() || i18n.t('videoGif.caps.estimateUnknown') }}
+            </span>
+            @if (longClip()) {
+              <span class="badge badge-warning">{{ i18n.t('videoGif.caps.longClip') }}</span>
+            }
+          </div>
+          <p class="field-help">{{ i18n.t('videoGif.caps.note') }}</p>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="i18n.t('videoGif.output.destination')"
+            [isDefaultDestination]="true"
+          ></app-output-plan-card>
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (helperText(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('videoGif.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (selectedPaths().length === 1) {
+      <section class="panel clip-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('videoGif.clip.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('videoGif.clip.sub') }}</p>
+          </div>
+          @if (sourceDuration(); as duration) {
+            <span class="badge badge-neutral">{{ duration.toFixed(1) }} s</span>
+          }
+        </div>
+        <div class="panel-body">
+          <app-video-clip-picker
+            [path]="selectedPaths()[0]"
+            [start]="startSeconds()"
+            [end]="selectionEnd()"
+            (selectionChange)="onClipSelection($event)"
+            (durationChange)="onClipDurationChange($event)"
+          ></app-video-clip-picker>
+        </div>
+      </section>
+    }
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('videoGif.results.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="image"
+        verbPast="exported"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

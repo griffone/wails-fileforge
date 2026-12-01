@@ -953,12 +953,15 @@ export class ResultCard implements DoCheck {
           outputs.length === 0 &&
           path === item.outputPath &&
           (item.outputCount ?? 0) > 0;
+        const meta = isDirectorySummary
+          ? formatCount(item.outputCount ?? 0, nouns.one, nouns.many)
+          : [this.dimensionsLabel(item), this.sizeLabel(path)]
+              .filter((part) => part.length > 0)
+              .join(' · ');
         const row: ResultOutputRow = {
           path,
           name: fileName(path),
-          meta: isDirectorySummary
-            ? formatCount(item.outputCount ?? 0, nouns.one, nouns.many)
-            : this.sizeLabel(path),
+          meta,
         };
         if (renameFrom && renameFrom !== row.name) {
           row.renameFrom = renameFrom;
@@ -968,6 +971,22 @@ export class ResultCard implements DoCheck {
     }
 
     return rows;
+  }
+
+  /** Pixel dimensions from item details, when the tool reported them. */
+  private dimensionsLabel(item: JobResultItem): string {
+    const width = item.details?.['width'];
+    const height = item.details?.['height'];
+    if (
+      typeof width !== 'number' ||
+      typeof height !== 'number' ||
+      width <= 0 ||
+      height <= 0
+    ) {
+      return '';
+    }
+
+    return `${Math.round(width)} × ${Math.round(height)} px`;
   }
 
   /** Original name for an in-place rename item, or an empty string. */

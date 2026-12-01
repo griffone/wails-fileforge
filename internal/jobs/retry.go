@@ -160,6 +160,11 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	"tool.video.audio_sync": {
 		"VIDEO_AUDIO_SYNC_EXECUTION_FAILED": {}, // ffmpeg process failure
 	},
+	// GIF and contact-sheet exports are a single ffmpeg encode; only a process
+	// failure is retried. A verify mismatch is deterministic and stays out.
+	"tool.video.gif": {
+		"VIDEO_GIF_EXECUTION_FAILED": {},
+	},
 	// Audio extraction, Whisper execution and subtitle writing are the
 	// transient stages. Runtime, model and validation codes are excluded.
 	"tool.video.transcribe": {

@@ -1,0 +1,131 @@
+<div
+  class="preview-editor"
+  tabindex="0"
+  role="group"
+  [attr.aria-label]="text('videoClip.groupAria')"
+>
+  <div class="video-stage">
+    <video
+      #videoPreview
+      class="video-element"
+      [class.is-hidden]="!mediaUrl() || !!videoError()"
+      [src]="mediaUrl()"
+      preload="metadata"
+      playsinline
+      (loadedmetadata)="onVideoMetadata($event)"
+      (timeupdate)="onTimeUpdate($event)"
+      (ended)="onVideoEnded()"
+      (play)="onVideoPlay()"
+      (pause)="onVideoPause()"
+      (error)="onVideoError()"
+    ></video>
+
+    @if (!mediaUrl() || videoError()) {
+      <div class="video-fallback">
+        <lucide-icon
+          [img]="videoOffIcon"
+          [size]="20"
+          [strokeWidth]="1.5"
+          aria-hidden="true"
+        ></lucide-icon>
+        <span>{{ videoError() || text('videoClip.unavailable') }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="transport">
+    <button
+      type="button"
+      class="btn btn-secondary transport-play"
+      [attr.aria-label]="isPlaying() ? text('videoClip.pauseAria') : text('videoClip.playAria')"
+      [disabled]="!mediaUrl() || !!videoError()"
+      (click)="togglePlay()"
+    >
+      <lucide-icon
+        [img]="isPlaying() ? pauseIcon : playIcon"
+        [size]="15"
+        [strokeWidth]="2"
+        aria-hidden="true"
+      ></lucide-icon>
+    </button>
+
+    <span class="time-readout mono">
+      {{ formatClock(currentTime()) }} / {{ formatClock(duration()) }}
+    </span>
+
+    <div class="transport-actions">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        [disabled]="!mediaUrl() || !!videoError() || duration() <= 0"
+        (click)="playSelection()"
+      >
+        {{ text('videoClip.playSelection') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        [disabled]="!videoReady()"
+        (click)="setStartHere()"
+      >
+        {{ text('videoClip.setStart') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        [disabled]="!videoReady()"
+        (click)="setEndHere()"
+      >
+        {{ text('videoClip.setEnd') }}
+      </button>
+    </div>
+  </div>
+
+  <div
+    #timelineTrack
+    class="timeline"
+    (pointerdown)="onTimelinePointerDown($event)"
+  >
+    <div class="timeline-track">
+      <div
+        class="timeline-selection"
+        [style.left.%]="selectionStartPercent()"
+        [style.width.%]="selectionWidthPercent()"
+      ></div>
+      <div
+        class="timeline-playhead"
+        [style.left.%]="playheadPercent()"
+      ></div>
+    </div>
+
+    <button
+      type="button"
+      class="timeline-handle handle-start"
+      role="slider"
+      [attr.aria-label]="text('videoClip.startAria')"
+      [attr.aria-valuemin]="0"
+      [attr.aria-valuemax]="duration()"
+      [attr.aria-valuenow]="start"
+      [attr.aria-valuetext]="formatClock(start)"
+      [style.left.%]="selectionStartPercent()"
+      (pointerdown)="onHandlePointerDown($event, 'start')"
+      (keydown)="onHandleKeydown($event, 'start')"
+    ></button>
+
+    <button
+      type="button"
+      class="timeline-handle handle-end"
+      role="slider"
+      [attr.aria-label]="text('videoClip.endAria')"
+      [attr.aria-valuemin]="0"
+      [attr.aria-valuemax]="duration()"
+      [attr.aria-valuenow]="effectiveEnd()"
+      [attr.aria-valuetext]="formatClock(effectiveEnd())"
+      [style.left.%]="selectionEndPercent()"
+      (pointerdown)="onHandlePointerDown($event, 'end')"
+      (keydown)="onHandleKeydown($event, 'end')"
+    ></button>
+  </div>
+
+  <p class="transport-hint">{{ text('videoClip.hint') }}</p>
+</div>

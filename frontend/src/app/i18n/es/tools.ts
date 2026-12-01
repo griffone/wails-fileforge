@@ -143,6 +143,11 @@ export const toolsEs = {
   'tools.tool.web.download.description':
     'Descarga un enlace como video MP4 o como pista de audio MP3.',
 
+  'tools.tool.video.gif.name': 'Exportar GIF',
+  'tools.tool.video.gif.navName': 'GIF',
+  'tools.tool.video.gif.description':
+    'Exporta un fragmento como GIF animado con paleta en dos pasadas.',
+
   'tools.tool.audio.extract.name': 'Extraer audio',
   'tools.tool.audio.extract.navName': 'Extraer',
   'tools.tool.audio.extract.description':

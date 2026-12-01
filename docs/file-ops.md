@@ -373,3 +373,63 @@ gone). A failure rolls the file back when its old name is free and reports
 `tool.files.*` is outside the current MCP prefix allowlist. Batch rename is
 deliberately invisible to MCP in this phase because it is destructive; widening
 the allowlist is a separate decision.
+
+## GIF export
+
+`tool.video.gif` turns one clip into an animated GIF. GIF has no inter-frame
+codec, so it is always a re-encode; the plan says so and the UI never implies a
+lossless or stream-copied result.
+
+### Filter chain
+
+```
+fps=<fps>,scale=<width>:-2:flags=lanczos,split[s0][s1];
+[s0]palettegen=max_colors=256:stats_mode=diff[p];
+[s1][p]paletteuse=dither=<sierra2_4a|bayer|none>:diff_mode=rectangle
+```
+
+- `fps` runs before the palette so the palette is built from the frames that
+  actually ship. `scale=width:-2` keeps the aspect ratio and rounds the height
+  to an even number.
+- `split` feeds the same scaled stream to `palettegen` and `paletteuse` in one
+  ffmpeg process: the canonical single-command two-pass palette pipeline.
+- `stats_mode=diff` weights the palette toward moving pixels, which is the
+  right default for clips with a static background. `diff_mode=rectangle`
+  restricts dithering to changed areas, reducing size without touching static
+  regions.
+- `sierra2_4a` is the default dither: error diffusion keeps gradients smooth.
+  `bayer` is a fixed pattern that compresses better; `none` is best for flat
+  art. `max_colors=256` (with ffmpeg's default transparency reservation, 255
+  visible colours) is the GIF limit.
+
+The alternative two-process recipe (write a palette PNG, then encode) was
+rejected: it needs a temporary palette file and two ffmpeg runs, and the
+single-graph form produces the same palette from the same frames.
+
+### Limits and size
+
+- 120 s hard cap; >30 s adds a plan warning with an estimated size.
+- `fps` 5–30 and `width` 160–1280; out-of-range values are plan errors, not
+  silent clamps.
+- The estimate assumes a dithered GIF (`0.12` bytes per pixel per frame, about
+  one eighth of raw RGB). Real size depends on motion and colours; the warning
+  is guidance, not a promise.
+- Output is `<stem>_clip.gif` next to the input (or in `outputDir`) through
+  `outputplan`; an existing file is never overwritten.
+
+### Why not gifski?
+
+gifski's per-frame palettes and temporal dithering usually beat ffmpeg's
+palette per byte on gradients, but it is a new managed binary and this phase
+forbids new dependencies. ffmpeg's palette chain is already installed, runs
+faster, and is good enough for short clips; users who need gifski-grade output
+can still export an MP4/WebM with Video Convert (smaller for the same quality,
+though not universally embeddable like GIF).
+
+### Verification
+
+The written file is read back: the width must equal the plan, the height must
+match the aspect-ratio height within one pixel (ffmpeg rounds to even), and the
+shared verifier adds `image_dimensions`. The duration is compared with the
+planned clip length within one frame period plus 0.1 s as an advisory warning;
+container timing is not treated as a guarantee.

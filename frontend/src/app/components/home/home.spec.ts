@@ -304,7 +304,7 @@ describe('Home', () => {
   it('renders every workbench tool by default', () => {
     fixture.detectChanges();
 
-    expect(cardNames().length).toBe(34);
+    expect(cardNames().length).toBe(35);
     expect(filterChip('All').getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -362,10 +362,10 @@ describe('Home', () => {
     ]);
   });
 
-  it('shows the six video tools under the Video category', () => {
+  it('shows the seven video tools under the Video category', () => {
     fixture.detectChanges();
 
-    expect(component.categoryCounts()['video']).toBe(6);
+    expect(component.categoryCounts()['video']).toBe(7);
 
     filterChip('Video').click();
     fixture.detectChanges();
@@ -377,6 +377,7 @@ describe('Home', () => {
       'Video Transcribe',
       'Audio in Video',
       'Download Media',
+      'GIF Export',
     ]);
   });
 
@@ -418,7 +419,7 @@ describe('Home', () => {
     (fixture.nativeElement.querySelector('.empty-state-action') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(cardNames().length).toBe(34);
+    expect(cardNames().length).toBe(35);
     expect(searchInput().value).toBe('');
     expect(filterChip('All').getAttribute('aria-pressed')).toBe('true');
   });
@@ -484,7 +485,7 @@ describe('Home', () => {
     expect(query<HTMLElement>('.home-recipes')?.textContent).toContain(
       'Outcomes, not one tool at a time.',
     );
-    expect(cardNames().length).toBe(34);
+    expect(cardNames().length).toBe(35);
   });
 
   it('hides recipes while a search query is active', () => {
@@ -576,7 +577,7 @@ describe('Home', () => {
       'The weekly summary is unavailable right now.',
     );
     expect(query('#home-tool-search')).not.toBeNull();
-    expect(cardNames().length).toBe(34);
+    expect(cardNames().length).toBe(35);
   });
 
   it('shows a skeleton while the week loads', () => {
@@ -609,7 +610,7 @@ describe('Home', () => {
     expect(section?.querySelector('a')?.getAttribute('href')).toBe(
       '/automations',
     );
-    expect(cardNames().length).toBe(34);
+    expect(cardNames().length).toBe(35);
   });
 
   it('hides the folder-rule card when there are no rules', async () => {

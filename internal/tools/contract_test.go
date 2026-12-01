@@ -55,6 +55,7 @@ var toolIDs = []string{
 	video.ToolIDVideoMerge,
 	video.ToolIDVideoTranscribe,
 	video.ToolIDVideoAudioSync,
+	video.ToolIDVideoGIF,
 	audio.ToolIDAudioExtract,
 	audio.ToolIDAudioConvert,
 	audio.ToolIDAudioNormalize,
@@ -73,8 +74,8 @@ func TestToolRegistryContract(t *testing.T) {
 	}
 
 	catalog := reg.ListTools(context.Background())
-	if len(catalog) != 34 {
-		t.Fatalf("registered tools = %d, want 34", len(catalog))
+	if len(catalog) != 35 {
+		t.Fatalf("registered tools = %d, want 35", len(catalog))
 	}
 
 	seen := make(map[string]struct{}, len(catalog))

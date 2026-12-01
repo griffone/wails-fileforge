@@ -943,6 +943,38 @@
     "maxWorkers": 1
   },
   {
+    "toolId": "tool.video.gif",
+    "name": "GIF Export",
+    "description": "Export a clip as an animated GIF with a two-pass palette",
+    "domain": "video",
+    "capability": "tool.video.gif",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "mp4",
+      "mov",
+      "mkv",
+      "webm"
+    ],
+    "outputExtensions": [
+      "gif"
+    ],
+    "runtimeDependencies": [
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "tags": [
+      "video",
+      "gif",
+      "animation",
+      "clip",
+      "ffmpeg"
+    ],
+    "resourceClass": "external",
+    "maxWorkers": 1
+  },
+  {
     "toolId": "tool.video.merge",
     "name": "Video Merge",
     "description": "Merge multiple videos in input order into one mp4 or webm output",

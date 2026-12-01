@@ -140,6 +140,12 @@ export const toolsEn = {
   'tools.tool.video.audio_sync.description':
     'Replace or repair a video audio track with a separately recorded source and keep the video untouched.',
 
+  'tools.tool.video.gif.name': 'GIF Export',
+  'tools.tool.video.gif.navName': 'GIF',
+  'tools.tool.video.gif.description':
+    'Export a clip as an animated GIF with a two-pass palette.',
+
+
   'tools.tool.web.download.name': 'Download Media',
   'tools.tool.web.download.navName': 'Download',
   'tools.tool.web.download.description':

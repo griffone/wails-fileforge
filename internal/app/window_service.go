@@ -72,6 +72,7 @@ var toolWindowRoutes = map[string]string{
 	"/video-merge":        "tool.video.merge",
 	"/video-transcribe":   "tool.video.transcribe",
 	"/video-audio-sync":   "tool.video.audio_sync",
+	"/video-gif":          "tool.video.gif",
 	"/web-download":       "tool.web.download",
 	"/audio-extract":      "tool.audio.extract",
 	"/audio-convert":      "tool.audio.convert",

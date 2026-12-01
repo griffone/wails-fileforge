@@ -643,6 +643,17 @@ export const TOOLS: readonly ToolDefinition[] = [
     keywords: ['download', 'url', 'link', 'youtube', 'video', 'audio', 'mp3', 'mp4'],
   },
   {
+    id: 'tool.video.gif',
+    name: 'GIF Export',
+    navName: 'GIF',
+    description: 'Export a clip as an animated GIF with a two-pass palette.',
+    route: '/video-gif',
+    category: 'video',
+    icon: FileImage,
+    formats: ['GIF'],
+    keywords: ['gif', 'clip', 'animation', 'palette', 'loop', 'ffmpeg'],
+  },
+  {
     id: 'tool.audio.extract',
     name: 'Extract Audio',
     navName: 'Extract',
@@ -780,7 +791,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 41-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 42-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,

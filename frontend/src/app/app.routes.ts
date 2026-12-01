@@ -224,6 +224,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'video-gif',
+    loadComponent: () =>
+      import('./components/video-gif/video-gif').then((m) => m.VideoGif),
+  },
+  {
     path: 'web-download',
     loadComponent: () =>
       import('./components/web-download/web-download').then(

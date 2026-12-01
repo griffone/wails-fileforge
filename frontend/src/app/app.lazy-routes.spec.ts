@@ -29,6 +29,13 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
   { path: '/pdf-merge', tag: 'app-pdf-merge', selector: 'h1.page-title' },
   { path: '/video-trim', tag: 'app-video-trim', selector: 'h1.page-title' },
   {
+    path: '/video-gif',
+    tag: 'app-video-gif',
+    selector: '#video-gif-duration',
+    expectText: false,
+  },
+
+  {
     path: '/doc-md-to-pdf',
     tag: 'app-doc-md-to-pdf',
     selector: 'h1.page-title',
