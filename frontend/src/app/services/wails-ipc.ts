@@ -7,6 +7,7 @@ import {
   InsightsService,
   MediaService,
   PreviewService,
+  PrivacyService,
   RecipeService,
   SystemService,
   ToolService,
@@ -56,6 +57,18 @@ export class WailsIpc {
 
   listJobs(limit: number): Promise<Models.JobListResponse> {
     return ToolService.ListJobs(limit);
+  }
+
+  getPrivacyState(): Promise<Models.PrivacyState> {
+    return PrivacyService.GetPrivacyState();
+  }
+
+  setOffline(enabled: boolean): Promise<Models.PrivacyState> {
+    return PrivacyService.SetOffline(enabled);
+  }
+
+  clearEgressLog(): Promise<Models.PrivacyState> {
+    return PrivacyService.ClearEgressLog();
   }
 
   verifyJob(jobId: string): Promise<Models.VerificationReport> {

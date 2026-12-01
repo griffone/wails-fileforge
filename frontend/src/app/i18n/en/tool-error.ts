@@ -11,6 +11,8 @@ export const toolErrorEn = {
   'toolError.formatUnsupported.title': "That format isn't supported.",
   'toolError.formatUnsupported.description':
     'Choose a supported format or a different file.',
+  'toolError.offline.title': 'Offline mode blocked this action.',
+  'toolError.offline.description': 'Turn off Offline mode in Settings → Privacy to allow the request.',
   'toolError.dependencyMissing.title': 'A required tool is missing.',
   'toolError.dependencyMissing.description':
     'Install the missing dependency and try again.',

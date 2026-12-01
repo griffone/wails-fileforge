@@ -17,6 +17,15 @@
           }
         </div>
       </div>
+      @if (networkBadge(currentJob); as badge) {
+        <span
+          class="badge network-badge"
+          [class.badge-neutral]="badge.tone === 'neutral'"
+          [class.badge-info]="badge.tone === 'info'"
+          [title]="badge.title"
+          [attr.aria-label]="badge.title"
+        >{{ badge.text }}</span>
+      }
     </div>
 
     <div class="result-body">

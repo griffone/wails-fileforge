@@ -41,6 +41,7 @@ func main() {
 			application.NewService(bundle.Media),
 			application.NewService(bundle.Insights),
 			application.NewService(bundle.Document),
+			application.NewService(bundle.Privacy),
 		},
 		Assets: application.AssetOptions{
 			// The SPA fallback turns an extension-less navigation such as

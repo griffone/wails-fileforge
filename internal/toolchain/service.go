@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/netguard"
 	"fileforge-desktop/internal/platform/fsx"
 )
 
@@ -597,7 +598,7 @@ func (s *Service) installEnvironment(ctx context.Context, force bool) error {
 		"MAMBA_ROOT_PREFIX": mambaRootDir(s.root),
 	})
 
-	if _, err := s.runner.Run(ctx, micromamba, args, environment); err != nil {
+	if _, err := s.runRegistryCommand(ctx, condaRegistryHost, micromamba, args, environment); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
@@ -638,7 +639,7 @@ func (s *Service) installDownloader(ctx context.Context, force bool) error {
 
 	s.progress(PhaseDownloader, downloaderStartPercent, "Installing the media downloader…", false)
 	pipArgs := append([]string{"-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check", "--upgrade"}, downloaderPins...)
-	if _, err := s.runner.Run(ctx, basePython, pipArgs, environment); err != nil {
+	if _, err := s.runRegistryCommand(ctx, pypiRegistryHost, basePython, pipArgs, environment); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
@@ -876,7 +877,7 @@ func (s *Service) installPdf2Docx(ctx context.Context, force bool) error {
 
 	s.progress(PhasePdf2Docx, pdf2docxInstallPercent, "Installing the PDF to DOCX engine…", false)
 	pipArgs := append([]string{"-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check"}, pdf2docxPins...)
-	if _, err := s.runner.Run(ctx, venvPython, pipArgs, environment); err != nil {
+	if _, err := s.runRegistryCommand(ctx, pypiRegistryHost, venvPython, pipArgs, environment); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
@@ -996,7 +997,7 @@ func (s *Service) ensureONNXVenv(ctx context.Context, force bool) error {
 
 	s.progress(PhaseONNX, onnxVenvInstallPercent, "Installing the shared ONNX engine…", false)
 	pipArgs := append([]string{"-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check"}, rembgPins...)
-	if _, err := s.runner.Run(ctx, venvPython, pipArgs, environment); err != nil {
+	if _, err := s.runRegistryCommand(ctx, pypiRegistryHost, venvPython, pipArgs, environment); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
@@ -1848,4 +1849,25 @@ func readManifest(path string) (manifest, error) {
 	}
 
 	return record, nil
+}
+
+const (
+	// condaRegistryHost and pypiRegistryHost are the package indexes the
+	// installer children contact. Their CDNs (anaconda.org, files.pythonhosted.org)
+	// may serve the bytes; FileForge can only attribute the index it asked the
+	// child to use, not the child's actual byte stream.
+	condaRegistryHost = "conda.anaconda.org"
+	pypiRegistryHost  = "pypi.org"
+)
+
+// runRegistryCommand gates and records a package installation child. Offline
+// mode refuses it before the process starts; an allowed install is recorded as
+// an attributed child-process operation, never with a byte count.
+func (s *Service) runRegistryCommand(ctx context.Context, registryHost, name string, args []string, environment []string) ([]byte, error) {
+	if offlineErr := netguard.EnsureOnline("tool-install", registryHost); offlineErr != nil {
+		return nil, offlineErr
+	}
+	netguard.RecordChildProcess(ctx, "https://"+registryHost, netguard.PurposeToolDownload)
+
+	return s.runner.Run(ctx, name, args, environment)
 }

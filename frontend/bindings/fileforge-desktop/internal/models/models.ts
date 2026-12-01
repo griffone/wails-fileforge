@@ -782,6 +782,17 @@ export interface JobListResponse {
 }
 
 /**
+ * JobNetwork is the per-job network receipt. Every terminal job carries one.
+ * A job that never dialed reports Used=false; a child process that makes its
+ * own requests (the downloader) reports Used=true with AttributedOnly=true.
+ */
+export interface JobNetwork {
+    "used": boolean;
+    "operations": number;
+    "attributedOnly": boolean;
+}
+
+/**
  * JobOutputRecord records one output file produced by a terminal job. The
  * size and modification time are the fingerprint used by undo: a file whose
  * fingerprint no longer matches is never moved.
@@ -841,6 +852,12 @@ export interface JobResult {
     "error"?: JobError | null;
     "startedAt": number;
     "endedAt"?: number;
+
+    /**
+     * Network is the per-job network receipt. It is set when the job reaches a
+     * terminal state; a job that never dialed reports Used=false.
+     */
+    "network"?: JobNetwork | null;
 }
 
 export interface JobResultItem {
@@ -1143,6 +1160,35 @@ export interface PlannedOutput {
     "exists": boolean;
     "adjusted": boolean;
     "warnings"?: string[] | null;
+}
+
+/**
+ * PrivacyEntry is one line of the local egress log. It intentionally has no
+ * URL, path, query string, file name or user name: only the host, why the
+ * request was made, how many bytes FileForge itself counted, when, and whether
+ * FileForge or a child process made the request.
+ */
+export interface PrivacyEntry {
+    "host": string;
+    "purpose": string;
+
+    /**
+     * Bytes is the response size FileForge counted. It is zero for attributed
+     * child-process entries because that traffic cannot be measured here.
+     */
+    "bytes": number;
+    "at": number;
+    "source": string;
+}
+
+/**
+ * PrivacyState is the Settings → Privacy snapshot.
+ */
+export interface PrivacyState {
+    "offline": boolean;
+    "retentionDays": number;
+    "entries": PrivacyEntry[] | null;
+    "queuedDownloads": number;
 }
 
 /**

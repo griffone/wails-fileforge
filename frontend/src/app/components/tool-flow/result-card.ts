@@ -878,6 +878,59 @@ export class ResultCard implements DoCheck {
     }
   }
 
+  networkBadge(job: JobResult): {
+    text: string;
+    title: string;
+    tone: 'neutral' | 'info';
+  } | null {
+    const network = job.network;
+    if (!network) {
+      return null;
+    }
+    if (!network.used) {
+      return {
+        text: this.i18n.t('resultCard.network.none'),
+        title: this.i18n.t('resultCard.network.noneTitle'),
+        tone: 'neutral',
+      };
+    }
+    if (network.attributedOnly) {
+      const host = this.networkHost(job);
+      if (host) {
+        return {
+          text: this.i18n.t('resultCard.network.attributed', { host }),
+          title: this.i18n.t('resultCard.network.attributedTitle', { host }),
+          tone: 'info',
+        };
+      }
+    }
+
+    return {
+      text: this.i18n.t('resultCard.network.used'),
+      title: this.i18n.t('resultCard.network.usedTitle'),
+      tone: 'info',
+    };
+  }
+
+  private networkHost(job: JobResult): string {
+    for (const item of job.items ?? []) {
+      const raw = (item.inputPath ?? '').trim();
+      if (!raw) {
+        continue;
+      }
+      try {
+        const parsed = new URL(raw);
+        if (parsed.hostname) {
+          return parsed.hostname;
+        }
+      } catch {
+        // Not a URL input; try the next item.
+      }
+    }
+
+    return '';
+  }
+
   statusLabel(job: JobResult): string {
     const key = jobStatusDefinition(job.status)?.labels.resultCard;
     return key ? this.i18n.t(key) : job.status;

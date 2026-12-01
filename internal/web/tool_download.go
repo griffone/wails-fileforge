@@ -12,6 +12,7 @@ import (
 	"unicode"
 
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/netguard"
 	"fileforge-desktop/internal/outputplan"
 	"fileforge-desktop/internal/web/engine"
 )
@@ -126,6 +127,13 @@ func (t *DownloadTool) Validate(ctx context.Context, req models.JobRequest) *mod
 // caller was shown.
 func (t *DownloadTool) Plan(ctx context.Context, req models.JobRequest) (models.PlanJobResponse, *models.JobError) {
 	plan := models.PlanJobResponse{Outputs: []models.PlannedOutput{}}
+
+	// Offline mode fails the plan before the engine queues the job, so no
+	// child process can start. The executor checks again for a toggle that
+	// flips between planning and running.
+	if hosts := downloadHosts(req.InputPaths); netguard.Offline() && len(hosts) > 0 {
+		return planFailure(plan, offlineDownloadError(hosts))
+	}
 
 	if runtimeErr := t.checkRuntime(ctx); runtimeErr != nil {
 		return planFailure(plan, runtimeErr)
@@ -368,6 +376,16 @@ func (t *DownloadTool) ExecutePlan(ctx context.Context, req models.JobRequest, p
 				Stage:   webDownloadStage,
 				Message: downloadProgressMessage(index, total, overall),
 			})
+		}
+
+		hosts := []string{netguard.HostFromURL(item.url)}
+		if offlineErr := netguard.EnsureOnline(netguard.PurposeWebDownload, hosts[0]); offlineErr != nil {
+			jobErr := offlineDownloadError(hosts)
+			if firstErr == nil {
+				firstErr = jobErr
+			}
+			items = append(items, webPlanFailureItem(planned.InputPath, planned.OutputPath, jobErr))
+			continue
 		}
 
 		producedPath, downloadErr := engine.Download(ctx, t.runner, downloadRequest, itemProgress)
@@ -980,4 +998,37 @@ func pluralizeWeb(word string, count int) string {
 	}
 
 	return word + "s"
+}
+
+// downloadHosts returns the distinct hosts of the links, never the URLs.
+func downloadHosts(paths []string) []string {
+	seen := make(map[string]struct{}, len(paths))
+	hosts := make([]string, 0, len(paths))
+	for _, raw := range paths {
+		host := netguard.HostFromURL(raw)
+		if host == "" {
+			continue
+		}
+		if _, exists := seen[host]; exists {
+			continue
+		}
+		seen[host] = struct{}{}
+		hosts = append(hosts, host)
+	}
+
+	return hosts
+}
+
+// offlineDownloadError is the typed NETWORK_OFFLINE failure. It names the host
+// so the user can tell exactly which action Offline mode blocked.
+func offlineDownloadError(hosts []string) *models.JobError {
+	message := "Offline mode is on, so the download was blocked. Turn off Offline mode in Settings → Privacy to allow it."
+	if len(hosts) > 0 {
+		message = fmt.Sprintf("Offline mode is on, so the download from %s was blocked. Turn off Offline mode in Settings → Privacy to allow it.", hosts[0])
+	}
+
+	return models.NewCanonicalJobError(netguard.CodeOffline, message, map[string]any{
+		"hosts":  hosts,
+		"action": "download",
+	})
 }

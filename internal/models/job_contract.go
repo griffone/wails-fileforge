@@ -660,6 +660,9 @@ var canonicalSystemCodes = canonicalCodeFamilies{
 		"MCP_PATH_NOT_ALLOWED",
 		"MCP_OUTPUT_NOT_ALLOWED",
 		"MCP_INPUT_LIMIT_EXCEEDED",
+		// Offline mode is a user setting: the request is refused
+		// deterministically before it can dial or spawn.
+		"NETWORK_OFFLINE",
 	},
 	runtime: []string{
 		"RUNTIME_DEP_MISSING",

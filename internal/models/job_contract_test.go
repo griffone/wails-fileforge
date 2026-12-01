@@ -645,3 +645,9 @@ func TestNewCanonicalJobErrorUsesClassifiedCode(t *testing.T) {
 		t.Fatalf("unknown code = %q, want %q", unknown.Code, ErrorCodeUnclassified)
 	}
 }
+
+func TestCanonicalErrorCodeClassifiesNetworkOffline(t *testing.T) {
+	assertCanonicalCodes(t, map[string]string{
+		"NETWORK_OFFLINE": ErrorCodeValidationInvalidInput,
+	})
+}

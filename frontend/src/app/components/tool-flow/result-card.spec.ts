@@ -1342,4 +1342,66 @@ describe('ResultCard', () => {
       ]);
     });
   });
+
+  describe('network badge', () => {
+    it('shows No network with the exact D9 sentence as its title', () => {
+      component.job = job({
+        network: { used: false, operations: 0, attributedOnly: false },
+        items: [
+          {
+            inputPath: '/tmp/notes.txt',
+            outputPath: '/tmp/notes.txt.sha256',
+            success: true,
+            message: 'ok',
+          },
+        ],
+      });
+      fixture.detectChanges();
+
+      const badge = fixture.nativeElement.querySelector(
+        '.network-badge',
+      ) as HTMLElement | null;
+      expect(badge?.textContent).toContain('No network');
+      expect(badge?.getAttribute('title')).toBe(
+        'FileForge made no network request during this job.',
+      );
+    });
+
+    it('names the downloader host for an attributed job', () => {
+      component.job = job({
+        toolId: 'tool.web.download',
+        network: { used: true, operations: 1, attributedOnly: true },
+        items: [
+          {
+            inputPath: 'https://www.youtube.com/watch?v=abc&t=5',
+            outputPath: '/tmp/out.mp4',
+            success: true,
+            message: 'ok',
+          },
+        ],
+      });
+      fixture.detectChanges();
+
+      const badge = fixture.nativeElement.querySelector(
+        '.network-badge',
+      ) as HTMLElement | null;
+      expect(badge?.textContent).toContain('Downloaded from www.youtube.com');
+      expect(badge?.getAttribute('title')).toBe(
+        'The downloader contacted www.youtube.com on your behalf.',
+      );
+      expect(fixture.nativeElement.textContent).not.toContain('watch?v=');
+    });
+
+    it('shows Used network for a Go-side fetch', () => {
+      component.job = job({
+        network: { used: true, operations: 1, attributedOnly: false },
+      });
+      fixture.detectChanges();
+
+      const badge = fixture.nativeElement.querySelector(
+        '.network-badge',
+      ) as HTMLElement | null;
+      expect(badge?.textContent).toContain('Used network');
+    });
+  });
 });

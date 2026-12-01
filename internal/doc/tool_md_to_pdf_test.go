@@ -2,6 +2,7 @@ package doc
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/netguard"
 )
 
 func writeDocFixture(t *testing.T, path, content string) {
@@ -664,5 +666,20 @@ func TestMDExecutePlanFailedRenderLeavesNoOutput(t *testing.T) {
 	}
 	if len(entries) != 0 {
 		t.Fatalf("expected no leftover files in %s, got %v", dir, entries)
+	}
+}
+
+func TestMDOfflineJobErrorKeepsTheTypedCode(t *testing.T) {
+	wrapped := fmt.Errorf("remote image download failed: %w", &netguard.OfflineError{
+		Host:    "images.example.com",
+		Purpose: "remote-image",
+	})
+
+	jobErr := mdOfflineJobError(wrapped)
+	if jobErr == nil || jobErr.DetailCode != netguard.CodeOffline {
+		t.Fatalf("expected %s, got %#v", netguard.CodeOffline, jobErr)
+	}
+	if jobErr.Details["host"] != "images.example.com" {
+		t.Fatalf("details = %#v", jobErr.Details)
 	}
 }

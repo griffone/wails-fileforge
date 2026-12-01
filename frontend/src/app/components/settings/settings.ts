@@ -42,6 +42,7 @@ import {
 } from '../../services/wails';
 import { formatBytes } from '../../utils/format';
 import { SettingsUpdates } from './settings-updates/settings-updates';
+import { SettingsPrivacy } from './privacy/privacy';
 import { TrashHistory } from './trash-history/trash-history';
 
 /** Shared with the Home onboarding strip. */
@@ -68,7 +69,7 @@ const INSIGHTS_RANGES: ReadonlyArray<{
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, TrashHistory, SettingsUpdates],
+  imports: [RouterLink, LucideAngularModule, TrashHistory, SettingsUpdates, SettingsPrivacy],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })

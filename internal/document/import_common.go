@@ -4,9 +4,10 @@ package document
 import (
 	"encoding/base64"
 	"fmt"
-	"net/http"
 	"reflect"
 	"strings"
+
+	"fileforge-desktop/internal/platform/mimetype"
 )
 
 // appendTextNode appends text to a block's inline content. Adjacent text with
@@ -65,7 +66,7 @@ func imageDataURL(data []byte) (string, bool) {
 		return "", false
 	}
 
-	mime := http.DetectContentType(data)
+	mime := mimetype.Detect(data)
 	switch mime {
 	case "image/png", "image/jpeg", "image/gif", "image/webp":
 	default:

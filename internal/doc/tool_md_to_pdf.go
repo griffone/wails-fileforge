@@ -2,6 +2,7 @@ package doc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"fileforge-desktop/internal/doc/engine"
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/netguard"
 	"fileforge-desktop/internal/outputplan"
 	"fileforge-desktop/internal/platform/fsx"
 	"fileforge-desktop/internal/utils"
@@ -183,7 +185,10 @@ func (t *MDToPDFTool) ExecutePlan(ctx context.Context, req models.JobRequest, pl
 		config := renderOptions.renderConfig(planned.InputPath, planned.OutputPath)
 
 		if err := engine.RenderMarkdownToPDF(ctx, config); err != nil {
-			jobErr := models.NewCanonicalJobError("DOC_MD_TO_PDF_RENDER_FAILED", err.Error(), map[string]any{"inputPath": planned.InputPath})
+			jobErr := mdOfflineJobError(err)
+			if jobErr == nil {
+				jobErr = models.NewCanonicalJobError("DOC_MD_TO_PDF_RENDER_FAILED", err.Error(), map[string]any{"inputPath": planned.InputPath})
+			}
 			items[index] = mdFailureItem(planned.InputPath, planned.OutputPath, jobErr)
 		} else {
 			items[index] = models.JobResultItem{
@@ -806,4 +811,19 @@ func firstPath(paths []string) string {
 		return ""
 	}
 	return strings.TrimSpace(paths[0])
+}
+
+// mdOfflineJobError maps an Offline-mode block onto the stable NETWORK_OFFLINE
+// code instead of a generic render failure, so the UI can explain the toggle.
+func mdOfflineJobError(err error) *models.JobError {
+	var offline *netguard.OfflineError
+	if !errors.As(err, &offline) {
+		return nil
+	}
+
+	return models.NewCanonicalJobError(
+		netguard.CodeOffline,
+		offline.Error(),
+		map[string]any{"host": offline.Host, "purpose": offline.Purpose},
+	)
 }

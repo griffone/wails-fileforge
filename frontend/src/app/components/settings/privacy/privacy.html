@@ -1,0 +1,112 @@
+<section class="panel settings-panel" aria-labelledby="settings-privacy-title">
+  <div class="panel-head">
+    <div class="privacy-head-copy">
+      <h2 id="settings-privacy-title" class="panel-title">
+        {{ i18n.t('settings.privacy.title') }}
+      </h2>
+      <p class="panel-sub">{{ i18n.t('settings.privacy.sub') }}</p>
+    </div>
+    <span class="badge badge-neutral">
+      <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+      {{ i18n.t('settings.privacy.retention', { days: retentionDays() }) }}
+    </span>
+  </div>
+
+  <div class="panel-body">
+    <p class="privacy-explanation">{{ i18n.t('settings.privacy.explanation') }}</p>
+
+    <div class="privacy-toggle">
+      <label class="check-row" for="settings-privacy-offline">
+        <input
+          #offlineToggle
+          id="settings-privacy-offline"
+          type="checkbox"
+          [checked]="offline()"
+          [disabled]="saving() || loading()"
+          (change)="onOfflineChange($event)"
+        />
+        {{ i18n.t('settings.privacy.offline.label') }}
+      </label>
+      <p class="field-help">{{ i18n.t('settings.privacy.offline.help') }}</p>
+    </div>
+
+    @if (actionMessage(); as message) {
+      <div class="banner banner-warning privacy-banner" role="alert">
+        <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+        <span>{{ message }}</span>
+      </div>
+    }
+
+    <div class="privacy-log-head">
+      <h3 class="privacy-log-title">{{ i18n.t('settings.privacy.log.title') }}</h3>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm privacy-clear"
+        [disabled]="entries().length === 0"
+        (click)="clearLog()"
+      >
+        {{ i18n.t('settings.privacy.log.clear') }}
+      </button>
+    </div>
+
+    @if (loading()) {
+      <p class="field-help" role="status">{{ i18n.t('settings.privacy.log.loading') }}</p>
+    } @else if (entries().length === 0) {
+      <p class="field-help privacy-empty">{{ i18n.t('settings.privacy.log.empty') }}</p>
+    } @else {
+      <ul class="privacy-log" [attr.aria-label]="i18n.t('settings.privacy.log.aria')">
+        @for (entry of entries(); track entry.at + entry.host + entry.purpose + $index) {
+          <li class="privacy-entry">
+            <span class="privacy-host mono" [title]="entry.host">{{ entry.host }}</span>
+            <span class="privacy-meta">
+              {{ purposeLabel(entry.purpose) }} · {{ formatDate(entry.at) }} ·
+              {{ sourceLabel(entry.source) }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
+
+    <p class="field-help">
+      {{ i18n.t('settings.privacy.log.retention', { days: retentionDays() }) }}
+    </p>
+    <p class="field-help privacy-limits">{{ i18n.t('settings.privacy.limits') }}</p>
+  </div>
+</section>
+
+@if (confirmOpen()) {
+  <div class="privacy-dialog-backdrop" aria-hidden="true"></div>
+  <div
+    class="privacy-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-privacy-confirm-title"
+    aria-describedby="settings-privacy-confirm-body"
+    (keydown.escape)="cancelConfirm()"
+    tabindex="-1"
+  >
+    <h2 id="settings-privacy-confirm-title" class="privacy-dialog-title">
+      {{ i18n.t('settings.privacy.offline.confirmTitle') }}
+    </h2>
+    <p id="settings-privacy-confirm-body" class="privacy-dialog-body">
+      {{ i18n.t('settings.privacy.offline.confirmBody', { count: queuedDownloads() }) }}
+    </p>
+    <div class="privacy-dialog-actions">
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        (click)="cancelConfirm()"
+      >
+        {{ i18n.t('settings.privacy.offline.confirmCancel') }}
+      </button>
+      <button
+        #confirmOfflineButton
+        type="button"
+        class="btn btn-primary btn-sm"
+        (click)="confirmOffline()"
+      >
+        {{ i18n.t('settings.privacy.offline.confirmEnable') }}
+      </button>
+    </div>
+  </div>
+}

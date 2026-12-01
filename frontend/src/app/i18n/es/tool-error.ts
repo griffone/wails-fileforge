@@ -11,6 +11,8 @@ export const toolErrorEs = {
   'toolError.formatUnsupported.title': 'Ese formato no es compatible.',
   'toolError.formatUnsupported.description':
     'Elige un formato compatible o un archivo distinto.',
+  'toolError.offline.title': 'El modo sin conexión bloqueó esta acción.',
+  'toolError.offline.description': 'Desactiva el modo sin conexión en Ajustes → Privacidad para permitir la solicitud.',
   'toolError.dependencyMissing.title': 'Falta una herramienta necesaria.',
   'toolError.dependencyMissing.description':
     'Instala la dependencia que falta y vuelve a intentarlo.',

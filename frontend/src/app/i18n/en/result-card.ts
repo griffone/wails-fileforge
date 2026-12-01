@@ -1,4 +1,10 @@
 export const resultCardEn = {
+  'resultCard.network.none': 'No network',
+  'resultCard.network.noneTitle': 'FileForge made no network request during this job.',
+  'resultCard.network.attributed': 'Downloaded from {host}',
+  'resultCard.network.attributedTitle': 'The downloader contacted {host} on your behalf.',
+  'resultCard.network.used': 'Used network',
+  'resultCard.network.usedTitle': 'This job contacted the network. Settings → Privacy lists the hosts.',
   'resultCard.convertedAria': 'Converted files',
   'resultCard.failedAria': 'Files that failed',
   'resultCard.showInFolder': 'Show in folder',

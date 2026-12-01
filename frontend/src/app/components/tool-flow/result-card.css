@@ -491,3 +491,8 @@
 .result-run-again-dismiss {
   align-self: flex-start;
 }
+
+.network-badge {
+  flex: none;
+  margin-left: auto;
+}

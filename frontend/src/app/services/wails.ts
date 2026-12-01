@@ -94,6 +94,9 @@ export type JobResultItem = Models.JobResultItem;
 
 /** The backend owns the status vocabulary; the UI renders it as a string. */
 export type JobResult = Models.JobResult;
+export type JobNetwork = Models.JobNetwork;
+export type PrivacyEntry = Models.PrivacyEntry;
+export type PrivacyState = Models.PrivacyState;
 
 export interface PlanJobResponse extends Models.PlanJobResponse {
   outputs: PlannedOutput[];
@@ -1769,6 +1772,54 @@ export class Wails {
     } catch (error) {
       return this.updateFallback();
     }
+  }
+
+  // Settings → Privacy. A missing runtime (browser preview) returns an empty
+  // local state so the section still renders its explanation and toggle.
+  async getPrivacyState(): Promise<PrivacyState> {
+    try {
+      return this.normalizePrivacyState(await this.ipc.getPrivacyState());
+    } catch {
+      return this.emptyPrivacyState();
+    }
+  }
+
+  async setOffline(enabled: boolean): Promise<PrivacyState> {
+    try {
+      return this.normalizePrivacyState(await this.ipc.setOffline(enabled));
+    } catch {
+      return { ...this.emptyPrivacyState(), offline: enabled };
+    }
+  }
+
+  async clearEgressLog(): Promise<PrivacyState> {
+    try {
+      return this.normalizePrivacyState(await this.ipc.clearEgressLog());
+    } catch {
+      return this.emptyPrivacyState();
+    }
+  }
+
+  private emptyPrivacyState(): PrivacyState {
+    return {
+      offline: false,
+      retentionDays: 90,
+      entries: [],
+      queuedDownloads: 0,
+    };
+  }
+
+  private normalizePrivacyState(state: PrivacyState): PrivacyState {
+    return {
+      offline: state.offline === true,
+      retentionDays:
+        typeof state.retentionDays === 'number' && state.retentionDays > 0
+          ? state.retentionDays
+          : 90,
+      entries: state.entries ?? [],
+      queuedDownloads:
+        typeof state.queuedDownloads === 'number' ? state.queuedDownloads : 0,
+    };
   }
 
   async getToolchainStatus(): Promise<ToolchainStatus> {

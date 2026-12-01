@@ -19,6 +19,7 @@ export type ToolErrorKind =
   | 'noBookmarks'
   | 'protectedInput'
   | 'checksumMismatch'
+  | 'offline'
   | 'sidecarMissing'
   | 'sidecarInvalid'
   | 'unclassified'
@@ -98,6 +99,13 @@ const PROTECTED_INPUT: ToolErrorSeed = {
  * bytes the checksum file describes. Retrying the same input cannot fix it, so
  * the copy offers no retry action.
  */
+const OFFLINE: ToolErrorSeed = {
+  kind: 'offline',
+  title: 'Offline mode blocked this action.',
+  description: 'Turn off Offline mode in Settings → Privacy to allow the request.',
+  action: 'none',
+};
+
 const CHECKSUM_MISMATCH: ToolErrorSeed = {
   kind: 'checksumMismatch',
   title: 'Checksum mismatch.',
@@ -207,6 +215,9 @@ function matchesAny(value: string, patterns: string[]): boolean {
 }
 
 function seedForCode(code: string): ToolErrorSeed | null {
+  if (matchesAny(code, ['NETWORK_OFFLINE'])) {
+    return OFFLINE;
+  }
   if (matchesAny(code, CHECKSUM_MISMATCH_CODES)) {
     return CHECKSUM_MISMATCH;
   }

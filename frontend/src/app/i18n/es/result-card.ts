@@ -1,4 +1,10 @@
 export const resultCardEs = {
+  'resultCard.network.none': 'Sin red',
+  'resultCard.network.noneTitle': 'FileForge no hizo ninguna solicitud de red durante este trabajo.',
+  'resultCard.network.attributed': 'Descargado desde {host}',
+  'resultCard.network.attributedTitle': 'El descargador contactó {host} en tu nombre.',
+  'resultCard.network.used': 'Usó la red',
+  'resultCard.network.usedTitle': 'Este trabajo contactó la red. Ajustes → Privacidad lista los hosts.',
   'resultCard.convertedAria': 'Archivos convertidos',
   'resultCard.failedAria': 'Archivos con error',
   'resultCard.showInFolder': 'Mostrar en la carpeta',
