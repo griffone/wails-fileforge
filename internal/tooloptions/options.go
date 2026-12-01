@@ -40,6 +40,7 @@ var toolKeys = map[string][]string{
 	"tool.image.ocr":        {"language", "dpi", "writePdf"},
 	"tool.image.background": {"backgroundColor"},
 	"tool.image.upscale":    {"scale", "model", "modelPath", "tileSize", "format", "quality"},
+	"tool.image.resize":     {"mode", "longestEdge", "width", "height", "percent", "fit", "allowUpscale", "format", "quality", "metadata"},
 
 	"tool.video.convert":    {"targetFormat", "qualityPreset", "resolution", "bitrateKbps", "removeAudio", "targetSizeBytes", "outputPath"},
 	"tool.video.trim":       {"startTime", "endTime", "trimMode", "targetFormat", "qualityPreset", "targetSizeBytes", "outputPath"},

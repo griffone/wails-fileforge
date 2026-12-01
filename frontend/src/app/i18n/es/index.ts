@@ -19,6 +19,7 @@ import { globalDropEs } from './global-drop';
 import { homeEs } from './home';
 import { imageAnnotateEs } from './image-annotate';
 import { imageBackgroundEs } from './image-background';
+import { imageResizeEs } from './image-resize';
 import { imageUpscaleEs } from './image-upscale';
 import { imageCompressEs } from './image-compress';
 import { imageConverterEs } from './image-converter';
@@ -86,6 +87,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...imageOcrEs,
   ...imageBackgroundEs,
   ...imageUpscaleEs,
+  ...imageResizeEs,
   ...pdfMergeEs,
   ...pdfSplitEs,
   ...pdfCropEs,

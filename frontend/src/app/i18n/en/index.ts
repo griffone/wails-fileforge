@@ -16,6 +16,7 @@ import { globalDropEn } from './global-drop';
 import { homeEn } from './home';
 import { imageAnnotateEn } from './image-annotate';
 import { imageBackgroundEn } from './image-background';
+import { imageResizeEn } from './image-resize';
 import { imageUpscaleEn } from './image-upscale';
 import { imageCompressEn } from './image-compress';
 import { imageConverterEn } from './image-converter';
@@ -83,6 +84,7 @@ export const en = {
   ...imageOcrEn,
   ...imageBackgroundEn,
   ...imageUpscaleEn,
+  ...imageResizeEn,
   ...pdfMergeEn,
   ...pdfSplitEn,
   ...pdfCropEn,

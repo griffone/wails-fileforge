@@ -14,6 +14,7 @@ func init() {
 	ocrTool := NewImageOCRTool()
 	rembgTool := NewBackgroundRemoveTool()
 	upscaleTool := NewUpscaleTool()
+	resizeTool := NewResizeTool()
 
 	registry.GetGlobalRegistry().SafeRegisterTool(adapter)
 	registry.GetGlobalRegistry().SafeRegisterTool(cropTool)
@@ -23,6 +24,7 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(ocrTool)
 	registry.GetGlobalRegistry().SafeRegisterTool(rembgTool)
 	registry.GetGlobalRegistry().SafeRegisterTool(upscaleTool)
+	registry.GetGlobalRegistry().SafeRegisterTool(resizeTool)
 
 	// Optionally log any initialization errors (non-blocking)
 	go func() {

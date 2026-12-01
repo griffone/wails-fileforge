@@ -214,3 +214,81 @@ Splash background is flat white, so unpainted areas become transparent.
 Content that was antialiased against white keeps a light fringe, and the setting
 costs an extra decode/encode pass per page. JPEG output is always RGB, so
 DeviceCMYK documents are converted by poppler and never come out inverted.
+
+## Resize
+
+`tool.image.resize` scales images to a longest-edge preset, a percentage or an
+exact box, in single or batch mode. It uses the same libvips (bimg) pipeline as
+the other image tools, so no new engine or binary is involved.
+
+### Modes
+
+| Mode | Input | Result |
+| --- | --- | --- |
+| Longest edge | 1920 / 1280 / 800 / 400 or any value 16–20000 | The longer side becomes that size; the other side keeps the aspect ratio. |
+| Percent | 1–400 (default 50) | Both sides scale by that percentage, rounded to whole pixels. |
+| Exact | width × height, 1–20000 each | `contain` fits the image inside the box, `cover` fills and centre-crops it, `stretch` forces the box. |
+
+Exact `contain` reports the size the image actually gets (a 1000×333 image in a
+500×500 box becomes 500×167), while `cover` and `stretch` always produce the
+exact box. The page also offers two exact-size shortcuts for the sizes that
+cover most sharing needs: 1080×1080 (square post) and 1200×630 (link preview /
+Open Graph).
+
+### Never upscale silently
+
+`allowUpscale` defaults to false. When an image is already at or below the
+target, the plan warns and the item is **copied through without resampling**:
+the same bytes are written when the format is unchanged, so there is no quality
+loss and no re-encode. A requested format change still converts the image, but
+at its original size. Turning `allowUpscale` on lifts the guard and the plan
+warns that the output is enlarged.
+
+### Format and metadata
+
+`format` keeps the source format by default; PNG, JPEG and WebP are explicit
+choices. JPEG stays `.jpg`. `quality` (1–100, default 82) applies to JPEG and
+WebP; PNG ignores it and the plan says so when a non-default quality was sent.
+`metadata` defaults to `strip`, which removes EXIF/GPS/XMP from re-encoded
+files; `preserve` keeps what libvips can carry. Two honest limitations follow
+from the encoder:
+
+- A copied-through image keeps its metadata even when stripping is requested:
+  the file is not re-encoded.
+- An EXIF-rotated JPEG is autorotated by libvips before resizing, and that path
+  re-reads the buffer without its orientation tag. Other rotated formats keep
+  the tag, which some viewers then apply again; strip metadata (the default) to
+  avoid it.
+
+### Limits and failures
+
+- **500 images per job.** The cap fails the plan.
+- **20000 px per side and 100 megapixels per output.** The check runs on the
+  planned output; a larger source is allowed because libvips streams it.
+- An image that cannot be read is planned as a placeholder (no output path, a
+  warning) and reported as a failed item, so the rest of the batch still runs.
+- Animated GIFs are resized from their first frame, with an explicit plan
+  warning; the output is a static GIF (or the chosen format).
+- Outputs are named `<stem>_resized.<ext>` and resolved through `outputplan`, so
+  an existing file is never overwritten.
+
+### Verification
+
+After writing, the tool reads the file back and proves its pixel size equals the
+planned size within one pixel (a copied original is compared after applying its
+EXIF orientation). The shared verifier then decodes every output again
+(`image_dimensions`). A planned resize that produces a different size fails with
+`IMAGE_RESIZE_VERIFY_FAILED` instead of being reported as a success.
+
+### Research notes
+
+libvips recommends `vips_thumbnail` for downscaling because it combines load and
+resize and enables shrink-on-load. bimg (the Go bridge already in the project)
+does not bind `vips_thumbnail`; its `Process` call performs the same
+shrink-on-load for JPEG and WebP when the reduction factor is at least two
+(libjpeg DCT scaling and WebP scaled decode), and libvips' bicubic resampler
+handles the residual. The tool therefore computes every target size and calls
+`Process` once per image: no new dependency, shrink-on-load where libvips offers
+it, and an output size the plan already promised. PowerToys' Fill / Fit /
+Stretch vocabulary maps to `cover` / `contain` / `stretch`, and the 500-input,
+20000 px and 100 MP caps bound the worst case.

@@ -418,6 +418,41 @@
     ]
   },
   {
+    "toolId": "tool.image.resize",
+    "name": "Image Resizer",
+    "description": "Resize images to a preset, a percentage or an exact size",
+    "domain": "image",
+    "capability": "tool.image.resize",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "jpg",
+      "jpeg",
+      "png",
+      "gif",
+      "webp",
+      "bmp",
+      "tiff",
+      "tif"
+    ],
+    "outputExtensions": [
+      "png",
+      "jpg",
+      "webp"
+    ],
+    "runtimeDependencies": [
+      "libvips"
+    ],
+    "tags": [
+      "image",
+      "resize",
+      "scale",
+      "presets"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.image.upscale",
     "name": "Upscale Image",
     "description": "Upscale images 2x or 4x locally with a pinned ONNX model",

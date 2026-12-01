@@ -28,6 +28,7 @@ import {
   ScanText,
   Scissors,
   ScanSearch,
+  Scaling,
   Stamp,
   Settings2,
   Timer,
@@ -357,6 +358,26 @@ export const TOOLS: readonly ToolDefinition[] = [
       'resolution',
       'real-esrgan',
       'onnx',
+    ],
+  },
+  {
+    id: 'tool.image.resize',
+    name: 'Image Resize',
+    navName: 'Resize',
+    description: 'Resize images to a preset, a percentage or an exact size',
+    route: '/image-resize',
+    category: 'image',
+    icon: Scaling,
+    formats: ['PNG', 'JPG', 'WebP'],
+    keywords: [
+      'image',
+      'resize',
+      'scale',
+      'dimensions',
+      'preset',
+      'percent',
+      'thumbnail',
+      'batch',
     ],
   },
   {
@@ -738,7 +759,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 39-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 40-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,

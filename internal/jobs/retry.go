@@ -72,6 +72,11 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 		"IMAGE_WATERMARK_EXECUTION":  {},
 		"IMAGE_WATERMARK_BATCH_ITEM": {},
 	},
+	// A libvips process failure is transient; dimension, format, metadata and
+	// verification codes are deterministic and stay out.
+	"tool.image.resize": {
+		"IMAGE_RESIZE_EXECUTION": {},
+	},
 	// pdfcpu read/merge/write failures are transient; input validation and
 	// protected-file codes are not.
 	"tool.pdf.merge": {

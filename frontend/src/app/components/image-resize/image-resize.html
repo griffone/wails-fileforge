@@ -1,0 +1,427 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('imageResize.eyebrow') }}</p>
+        <h1 class="page-title">
+          {{ i18n.t('imageResize.titleLead') }}
+          <em>{{ i18n.t('imageResize.titleTail') }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t('imageResize.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('imageResize.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel" aria-labelledby="image-resize-input-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="image-resize-input-title" class="panel-title">{{ i18n.t('imageResize.intake.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('imageResize.intake.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            accept="image/*"
+            [title]="i18n.t('imageResize.intake.dropTitle')"
+            [hint]="i18n.t('imageResize.intake.dropHint')"
+            [ariaLabel]="i18n.t('imageResize.intake.dropAria')"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('imageResize.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('imageResize.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('imageResize.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('imageResize.options.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('imageResize.options.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">
+            <lucide-icon [img]="scaleIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+            {{ outputBadge() }}
+          </span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="image-resize-mode-label">{{ i18n.t('imageResize.mode.label') }}</span>
+            <div class="preset-grid fit-grid" role="group" aria-labelledby="image-resize-mode-label">
+              @for (option of modes; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === mode()"
+                  [attr.aria-pressed]="option === mode()"
+                  [attr.data-mode]="option"
+                  (click)="selectMode(option)"
+                >
+                  <span class="preset-label">{{ modeLabel(option) }}</span>
+                  <span class="preset-hint">{{ modeHint(option) }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (mode() === 'longestEdge') {
+            <div class="field">
+              <label class="label" for="image-resize-longest-edge">{{ i18n.t('imageResize.longestEdge.label') }}</label>
+              <div class="preset-grid resize-grid" role="group" [attr.aria-label]="i18n.t('imageResize.longestEdge.label')">
+                @for (preset of longestEdgePresets; track preset) {
+                  <button
+                    type="button"
+                    class="preset-card"
+                    [class.is-active]="preset === longestEdge()"
+                    [attr.aria-pressed]="preset === longestEdge()"
+                    [attr.data-longest-edge]="preset"
+                    (click)="selectLongestEdge(preset)"
+                  >
+                    <span class="preset-label">{{ preset }} px</span>
+                  </button>
+                }
+              </div>
+              <input
+                id="image-resize-longest-edge"
+                class="input number-input"
+                type="number"
+                min="16"
+                max="20000"
+                step="1"
+                [value]="longestEdge()"
+                [attr.aria-invalid]="longestEdgeError().length > 0"
+                aria-describedby="image-resize-longest-edge-help"
+                (input)="onLongestEdgeInput($event)"
+              />
+              <p id="image-resize-longest-edge-help" class="field-help">
+                {{ i18n.t('imageResize.longestEdge.help') }}
+              </p>
+              @if (longestEdgeError(); as error) {
+                <p class="field-error" role="alert">{{ error }}</p>
+              }
+            </div>
+          }
+
+          @if (mode() === 'percent') {
+            <div class="field">
+              <label class="label" for="image-resize-percent">{{ i18n.t('imageResize.percent.label') }}</label>
+              <div class="preset-grid fit-grid" role="group" [attr.aria-label]="i18n.t('imageResize.percent.label')">
+                @for (preset of percentPresets; track preset) {
+                  <button
+                    type="button"
+                    class="preset-card"
+                    [class.is-active]="preset === percent()"
+                    [attr.aria-pressed]="preset === percent()"
+                    [attr.data-percent]="preset"
+                    (click)="selectPercent(preset)"
+                  >
+                    <span class="preset-label">{{ preset }}%</span>
+                  </button>
+                }
+              </div>
+              <input
+                id="image-resize-percent"
+                class="input number-input"
+                type="number"
+                min="1"
+                max="400"
+                step="1"
+                [value]="percent()"
+                [attr.aria-invalid]="percentError().length > 0"
+                aria-describedby="image-resize-percent-help"
+                (input)="onPercentInput($event)"
+              />
+              <p id="image-resize-percent-help" class="field-help">
+                {{ i18n.t('imageResize.percent.help') }}
+              </p>
+              @if (percentError(); as error) {
+                <p class="field-error" role="alert">{{ error }}</p>
+              }
+            </div>
+          }
+
+          @if (mode() === 'exact') {
+            <div class="field">
+              <span class="label" id="image-resize-exact-label">{{ i18n.t('imageResize.exact.label') }}</span>
+              <div class="side-row" role="group" aria-labelledby="image-resize-exact-label">
+                <div class="field">
+                  <label class="label" for="image-resize-width">{{ i18n.t('imageResize.exact.width') }}</label>
+                  <input
+                    id="image-resize-width"
+                    class="input"
+                    type="number"
+                    min="1"
+                    max="20000"
+                    step="1"
+                    [value]="exactWidth()"
+                    (input)="onWidthInput($event)"
+                  />
+                </div>
+                <div class="field">
+                  <label class="label" for="image-resize-height">{{ i18n.t('imageResize.exact.height') }}</label>
+                  <input
+                    id="image-resize-height"
+                    class="input"
+                    type="number"
+                    min="1"
+                    max="20000"
+                    step="1"
+                    [value]="exactHeight()"
+                    (input)="onHeightInput($event)"
+                  />
+                </div>
+              </div>
+              <div class="preset-grid shortcut-grid" role="group" [attr.aria-label]="i18n.t('imageResize.exact.label')">
+                @for (shortcut of exactShortcuts; track shortcut.id) {
+                  <button
+                    type="button"
+                    class="preset-card"
+                    [attr.data-shortcut]="shortcut.id"
+                    (click)="selectExactShortcut(shortcut)"
+                  >
+                    <span class="preset-label">{{ shortcutLabel(shortcut) }}</span>
+                    <span class="preset-hint">{{ shortcut.width }}×{{ shortcut.height }}</span>
+                  </button>
+                }
+              </div>
+              <p class="field-help">{{ i18n.t('imageResize.exact.help') }}</p>
+              @if (exactError(); as error) {
+                <p class="field-error" role="alert">{{ error }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <span class="label" id="image-resize-fit-label">{{ i18n.t('imageResize.fit.label') }}</span>
+              <div class="preset-grid fit-grid" role="group" aria-labelledby="image-resize-fit-label">
+                @for (option of fits; track option) {
+                  <button
+                    type="button"
+                    class="preset-card"
+                    [class.is-active]="option === fit()"
+                    [attr.aria-pressed]="option === fit()"
+                    [attr.data-fit]="option"
+                    (click)="selectFit(option)"
+                  >
+                    <span class="preset-label">{{ fitLabel(option) }}</span>
+                    <span class="preset-hint">{{ fitHint(option) }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="field">
+            <label class="check-row" for="image-resize-no-upscale">
+              <input
+                id="image-resize-no-upscale"
+                type="checkbox"
+                [checked]="dontUpscale()"
+                (change)="onUpscaleToggle($event)"
+              />
+              {{ i18n.t('imageResize.upscale.label') }}
+            </label>
+            <p class="field-help">{{ i18n.t('imageResize.upscale.help') }}</p>
+          </div>
+
+          <div class="field">
+            <span class="label" id="image-resize-format-label">{{ i18n.t('imageResize.format.label') }}</span>
+            <div class="preset-grid resize-grid" role="group" aria-labelledby="image-resize-format-label">
+              @for (option of formats; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === format()"
+                  [attr.aria-pressed]="option === format()"
+                  [attr.data-format]="option"
+                  (click)="selectFormat(option)"
+                >
+                  <span class="preset-label">{{ formatLabel(option) }}</span>
+                  <span class="preset-hint">{{ formatHint(option) }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (showQuality()) {
+            <div class="field">
+              <label class="label" for="image-resize-quality">{{ i18n.t('imageResize.quality.label') }}</label>
+              <input
+                id="image-resize-quality"
+                class="input number-input"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                [value]="quality()"
+                aria-describedby="image-resize-quality-help"
+                (input)="onQualityInput($event)"
+              />
+              <p id="image-resize-quality-help" class="field-help">
+                {{ i18n.t('imageResize.quality.help') }}
+              </p>
+            </div>
+          }
+
+          <div class="field">
+            <label class="check-row" for="image-resize-strip-metadata">
+              <input
+                id="image-resize-strip-metadata"
+                type="checkbox"
+                [checked]="stripMetadata()"
+                (change)="onMetadataToggle($event)"
+              />
+              {{ i18n.t('imageResize.metadata.label') }}
+            </label>
+            <p class="field-help">{{ i18n.t('imageResize.metadata.help') }}</p>
+          </div>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [visibleLimit]="6"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (plannedRows().length > 0) {
+            <section class="field" [attr.aria-label]="i18n.t('imageResize.plan.title')">
+              <span class="label">{{ i18n.t('imageResize.plan.title') }}</span>
+              <ul class="dimension-list">
+                @for (row of plannedRows(); track row.key) {
+                  <li class="dimension-row">
+                    <div class="dimension-copy">
+                      <span class="dimension-name" [title]="row.name">{{ row.name }}</span>
+                      <span class="dimension-value mono">{{ row.from }} → {{ row.to }}</span>
+                    </div>
+                    <div class="dimension-meta">
+                      @if (row.unchanged) {
+                        <span class="badge badge-neutral">{{ i18n.t('imageResize.plan.unchanged') }}</span>
+                      }
+                      @if (row.upscaled) {
+                        <span class="badge badge-warning">{{ i18n.t('imageResize.plan.upscaled') }}</span>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('imageResize.destination.original') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('imageResize.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('imageResize.results.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="image"
+        verbPast="resized"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

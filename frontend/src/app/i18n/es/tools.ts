@@ -43,6 +43,11 @@ export const toolsEs = {
   'tools.tool.image.background.description':
     'Elimina fondos de imágenes localmente y guarda un PNG transparente o un color elegido.',
 
+  'tools.tool.image.resize.name': 'Cambiar tamaño',
+  'tools.tool.image.resize.navName': 'Tamaño',
+  'tools.tool.image.resize.description':
+    'Cambia el tamaño de las imágenes a un valor predefinido, un porcentaje o un tamaño exacto',
+
   'tools.tool.image.upscale.name': 'Ampliar imagen',
   'tools.tool.image.upscale.navName': 'Ampliar',
   'tools.tool.image.upscale.description':

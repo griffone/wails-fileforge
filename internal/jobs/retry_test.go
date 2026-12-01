@@ -16,6 +16,7 @@ var registeredToolIDs = []string{
 	"tool.image.ocr",
 	"tool.image.background",
 	"tool.image.watermark",
+	"tool.image.resize",
 	"tool.pdf.merge",
 	"tool.pdf.split",
 	"tool.pdf.crop",

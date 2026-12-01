@@ -175,6 +175,32 @@ func TestCanonicalErrorCodeClassifiesImageCodes(t *testing.T) {
 	})
 }
 
+func TestCanonicalErrorCodeClassifiesResizeCodes(t *testing.T) {
+	assertCanonicalCodes(t, map[string]string{
+		"IMAGE_RESIZE_FIT_INVALID":          ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_FORMAT_INVALID":       ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_HEIGHT_INVALID":       ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_INPUT_LIMIT":          ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_INPUT_NOT_FOUND":      ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_INPUT_REQUIRED":       ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_LONGEST_EDGE_INVALID": ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_METADATA_INVALID":     ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_MODE_INVALID":         ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_OPTION_INVALID":       ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_OUTPUT_DIR_INVALID":   ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_PERCENT_INVALID":      ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_PIXEL_LIMIT":          ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_QUALITY_INVALID":      ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_SIDE_LIMIT":           ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_WIDTH_INVALID":        ErrorCodeValidationInvalidInput,
+		"IMAGE_RESIZE_INPUT_UNSUPPORTED":    ErrorCodeUnsupportedFormat,
+		"IMAGE_RESIZE_CANCELLED":            ErrorCodeCancelledByUser,
+		"IMAGE_RESIZE_EXECUTION":            ErrorCodeExecIOTransient,
+		"IMAGE_RESIZE_PLAN_MISMATCH":        ErrorCodeUnclassified,
+		"IMAGE_RESIZE_VERIFY_FAILED":        ErrorCodeUnclassified,
+	})
+}
+
 func TestCanonicalErrorCodeClassifiesPDFCodes(t *testing.T) {
 	assertCanonicalCodes(t, map[string]string{
 		"OCR_NO_TEXT":                                     ErrorCodeValidationInvalidInput,

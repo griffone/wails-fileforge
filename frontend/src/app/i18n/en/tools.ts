@@ -45,6 +45,11 @@ export const toolsEn = {
   'tools.tool.image.background.description':
     'Remove image backgrounds locally and save a transparent PNG or a chosen color.',
 
+  'tools.tool.image.resize.name': 'Image Resize',
+  'tools.tool.image.resize.navName': 'Resize',
+  'tools.tool.image.resize.description':
+    'Resize images to a preset, a percentage or an exact size',
+
   'tools.tool.image.upscale.name': 'Upscale Image',
   'tools.tool.image.upscale.navName': 'Upscale',
   'tools.tool.image.upscale.description':

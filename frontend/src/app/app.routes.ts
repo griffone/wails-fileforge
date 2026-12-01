@@ -89,6 +89,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'image-resize',
+    loadComponent: () =>
+      import('./components/image-resize/image-resize').then(
+        (m) => m.ImageResize,
+      ),
+  },
+  {
     path: 'pdf-merge',
     loadComponent: () =>
       import('./components/pdf-merge/pdf-merge').then((m) => m.PdfMerge),
