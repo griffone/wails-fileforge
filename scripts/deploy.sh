@@ -125,9 +125,10 @@ else
   echo "  (already on main; no merge needed)"
 fi
 cat <<EOF
+  git tag -a $TAG            # before the build so versionflags embeds the release version
   task build:cli && task package-windows && task linux:package && task checksums
   task release:sign / release:verify / release:dist
-  git tag -a $TAG && git push origin main && git push origin $TAG
+  git push origin main && git push origin $TAG
   publish the GitHub release with every signed asset in dist/$VERSION
 EOF
   exit 0
@@ -185,6 +186,13 @@ else
   echo "  already on main"
 fi
 
+step "Tagging $TAG before the build"
+# The tag must exist before building: scripts/versionflags derives the embedded
+# version from git describe. Building first would stamp a development identity
+# such as 1.5.0-13-gabc1234, which version.IsRelease() rejects, so the release
+# would never offer updates. A local tag is cheap to delete if the build fails.
+git tag -a "$TAG" -m "FileForge $VERSION"
+
 step "Building artifacts with the pinned update key"
 FILEFORGE_UPDATE_PUBKEY="$(cat "$PUBKEY_FILE")"
 export FILEFORGE_UPDATE_PUBKEY
@@ -202,9 +210,6 @@ task release:dist KEY="$KEY" PUBKEY="$FILEFORGE_UPDATE_PUBKEY"
 DIST="dist/$VERSION"
 [[ -d "$DIST" ]] || die "expected $DIST to exist"
 ASSET_COUNT="$(find "$DIST" -maxdepth 1 -type f | wc -l | tr -d ' ')"
-
-step "Tagging $TAG"
-git tag -a "$TAG" -m "FileForge $VERSION"
 
 if [[ "$NO_PUSH" == 1 ]]; then
   step "Skipping the push (--no-push)"
