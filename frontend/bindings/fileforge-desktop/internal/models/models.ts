@@ -217,7 +217,8 @@ export interface DocumentImageResponse {
 /**
  * DocumentOpenResponse carries the normalized JSON of a document the user picked
  * in the native open dialog. Canceled is true when they dismissed the dialog.
- * Content is the JSON to hand to the editor, never the raw file bytes.
+ * Content is the JSON to hand to the editor, never the raw file bytes. Warnings
+ * lists what an import could not represent; it is empty for a .ffdoc open.
  */
 export interface DocumentOpenResponse {
     "success": boolean;
@@ -225,6 +226,7 @@ export interface DocumentOpenResponse {
     "message": string;
     "path": string;
     "content": string;
+    "warnings"?: string[] | null;
 }
 
 /**

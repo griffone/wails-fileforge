@@ -28,6 +28,25 @@
 //     to fill the column.
 //   - the header and footer are single, unwrapped lines; a template longer
 //     than the content width is clipped by the page edge.
+//   - the table of contents holds one line per entry. An entry wider than the
+//     line is truncated with "..." so the block keeps the same height in the
+//     two passes; only the page number and the dot leader length change.
+//   - a footnote reference is a superscript run at 70% of the body size,
+//     raised by 45% of its own size. It is a real text run, so text extraction
+//     sees the number next to the marked word.
+//   - footnotes are printed at the bottom of the page of their first
+//     reference and share one number per distinct text, exactly like DOCX and
+//     Markdown. A repeated reference reuses the number without printing the
+//     note again.
+//   - the footnote band (20 mm) is reserved on every page of a document that
+//     contains notes, even pages whose notes live elsewhere. When a page's
+//     notes overflow the band, the remaining lines continue at the top of the
+//     next page's band, without repeating the note number.
+//   - headings inside a table cell are numbered like DOCX but are not listed
+//     in the PDF table of contents, because a cell has no page anchor of its
+//     own.
+//   - the cover page is never paginated: text longer than the page runs past
+//     the page edge instead of flowing to a second page.
 package document
 
 import (
@@ -73,6 +92,30 @@ const (
 	pdfCodeSizeFactor = 0.92
 	// pdfCodePadding is the horizontal padding inside a code block.
 	pdfCodePadding = 2.0
+
+	// Front matter and footnote layout, in millimetres unless the name says
+	// otherwise.
+	pdfFootnoteBand      = 20.0
+	pdfFootnoteTextTop   = 3.2
+	pdfFootnoteSeparator = 1.0
+	pdfFootnoteSizeScale = 0.78
+	pdfTOCIndent         = 6.0
+	pdfTOCLineGap        = 1.2
+	pdfTOCGap            = 2.0
+	pdfTOCIntroAfter     = 4.0
+	pdfCoverTitleScale   = 2.1
+	pdfCoverSubScale     = 1.25
+	pdfCoverAuthorBefore = 12.0
+	pdfCoverAuthorAfter  = 2.0
+	pdfCoverTitleAfter   = 5.0
+	pdfCoverSubAfter     = 2.0
+	pdfCoverStartRatio   = 0.30
+	pdfLeadScale         = 1.12
+	pdfCaptionScale      = 0.86
+	// pdfScriptScale and pdfScriptRaise shape a footnote reference: size as a
+	// fraction of the run size, raise as a fraction of the reference size.
+	pdfScriptScale = 0.70
+	pdfScriptRaise = 0.45
 )
 
 const (
@@ -109,10 +152,43 @@ type pdfExporter struct {
 
 	widthCache map[measureKey]float64
 	runeCache  map[runeKey]float64
+
+	// coverPage is the page number of the cover page, or 0 when the document
+	// has no cover. The page carries no running header or footer.
+	coverPage int
+
+	// section numbering and the table of contents. sectionNumbers is the
+	// shared pre-pass result; headingPages records, per heading index, the page
+	// the pass-1 render placed the heading on.
+	numberSections bool
+	sectionNumbers []string
+	headingCursor  int
+	headingPages   map[int]int
+	tocEntries     []pdfTOCEntry
+	tocPages       map[int]int
+
+	// Footnotes. noteTexts holds the distinct note texts in first-appearance
+	// order; noteNumbers maps a trimmed text to its 1-based number.
+	hasFootnotes       bool
+	footnoteBandTop    float64
+	footnoteBandBottom float64
+	noteTexts          []string
+	noteNumbers        map[string]int
+	notePage           map[int]int
+	pageNotes          map[int][]int
+	bandUsed           map[int]float64
+	footnoteSeparator  map[int]bool
+	notesClosedPage    int
+	pendingNoteLines   []footnoteLine
 }
 
 // PDF exports the document as a PDF file and returns its bytes. The document
 // is validated first, so an invalid document never produces a partial file.
+//
+// The scene is rendered twice. The first pass draws the table of contents with
+// placeholder page numbers and records where every heading lands; the second
+// pass draws the same scene with the collected numbers. Both passes lay out
+// identical blocks, so pagination does not shift between them.
 func (d *Document) PDF() ([]byte, error) {
 	if d == nil {
 		return nil, errors.New("document: nil document")
@@ -121,13 +197,22 @@ func (d *Document) PDF() ([]byte, error) {
 		return nil, err
 	}
 
-	exporter, err := newPDFExporter(d.Settings.Normalized())
+	settings := d.Settings.Normalized()
+	plan := newPDFPlan(d, settings)
+
+	first, err := newPDFExporter(settings, len(plan.notes))
 	if err != nil {
 		return nil, err
 	}
+	if err := d.renderPDFScene(first, plan, nil); err != nil {
+		return nil, err
+	}
 
-	exporter.addPage()
-	if err := exporter.renderBlocks(d.Content.Content, pdfBlockContext{}); err != nil {
+	exporter, err := newPDFExporter(settings, len(plan.notes))
+	if err != nil {
+		return nil, err
+	}
+	if err := d.renderPDFScene(exporter, plan, first.headingPages); err != nil {
 		return nil, err
 	}
 
@@ -139,7 +224,7 @@ func (d *Document) PDF() ([]byte, error) {
 	return buffer.Bytes(), nil
 }
 
-func newPDFExporter(settings Settings) (*pdfExporter, error) {
+func newPDFExporter(settings Settings, footnoteCount int) (*pdfExporter, error) {
 	dims, ok := standardPDFPageSizesMM[settings.PageSize]
 	if !ok {
 		dims = standardPDFPageSizesMM[DefaultPageSize]
@@ -160,18 +245,28 @@ func newPDFExporter(settings Settings) (*pdfExporter, error) {
 	}
 
 	exporter := &pdfExporter{
-		pdf:        pdf,
-		settings:   settings,
-		baseFamily: pdfFamily(settings.FontFamily),
-		monoFamily: pdfMono,
-		baseSize:   settings.FontSizePT,
-		pageWidth:  width,
-		pageHeight: height,
-		left:       settings.MarginsMM.Left,
-		right:      settings.MarginsMM.Right,
-		date:       time.Now().Format("2006-01-02"),
-		widthCache: make(map[measureKey]float64),
-		runeCache:  make(map[runeKey]float64),
+		pdf:               pdf,
+		settings:          settings,
+		baseFamily:        pdfFamily(settings.FontFamily),
+		monoFamily:        pdfMono,
+		baseSize:          settings.FontSizePT,
+		pageWidth:         width,
+		pageHeight:        height,
+		left:              settings.MarginsMM.Left,
+		right:             settings.MarginsMM.Right,
+		date:              time.Now().Format("2006-01-02"),
+		widthCache:        make(map[measureKey]float64),
+		runeCache:         make(map[runeKey]float64),
+		numberSections:    settings.SectionNumbering,
+		headingPages:      make(map[int]int),
+		noteNumbers:       make(map[string]int),
+		notePage:          make(map[int]int),
+		pageNotes:         make(map[int][]int),
+		bandUsed:          make(map[int]float64),
+		footnoteSeparator: make(map[int]bool),
+	}
+	if settings.Cover.Enabled {
+		exporter.coverPage = 1
 	}
 
 	top := settings.MarginsMM.Top
@@ -185,6 +280,14 @@ func newPDFExporter(settings Settings) (*pdfExporter, error) {
 	exporter.contentTop = top
 	exporter.contentBottom = height - bottom
 	exporter.contentWidth = width - exporter.left - exporter.right
+	exporter.footnoteBandBottom = exporter.contentBottom
+	if footnoteCount > 0 {
+		// The band is carved out of the content area, not out of the footer
+		// reserve, so notes always sit above the running footer.
+		exporter.hasFootnotes = true
+		exporter.contentBottom -= pdfFootnoteBand
+	}
+	exporter.footnoteBandTop = exporter.contentBottom
 
 	if exporter.contentWidth <= 1 {
 		return nil, errors.New("document: pdf export: margins leave no content width")
@@ -263,9 +366,11 @@ func (e *pdfExporter) registerFonts() error {
 }
 
 func (e *pdfExporter) addPage() {
+	e.closePageNotes()
 	e.pdf.AddPage()
 	e.y = e.contentTop
 	e.pdf.SetXY(e.left, e.y)
+	e.paintCarriedNotes()
 }
 
 // ensureSpace adds a page when the requested height does not fit below the
@@ -290,6 +395,9 @@ func (e *pdfExporter) drawHeader() {
 	if e.settings.HeaderText == "" {
 		return
 	}
+	if e.coverPage > 0 && e.pdf.PageNo() == e.coverPage {
+		return
+	}
 
 	e.pdf.SetFont(e.baseFamily, "", 9)
 	e.pdf.SetTextColor(pdfMuted.r, pdfMuted.g, pdfMuted.b)
@@ -305,6 +413,9 @@ func (e *pdfExporter) drawHeader() {
 
 func (e *pdfExporter) drawFooter() {
 	if e.settings.FooterText == "" {
+		return
+	}
+	if e.coverPage > 0 && e.pdf.PageNo() == e.coverPage {
 		return
 	}
 
@@ -392,22 +503,51 @@ func (e *pdfExporter) renderBlock(node Node, ctx pdfBlockContext) error {
 }
 
 func (e *pdfExporter) renderParagraph(node Node, ctx pdfBlockContext) error {
-	atoms, err := e.inlineAtoms(node.Content, e.baseStyle(ctx))
+	style := e.baseStyle(ctx)
+	size := e.baseSize
+	after := e.spacingAfter(ctx)
+
+	// Named paragraph styles only change typography, never the layout rules.
+	switch pdfParagraphStyleName(node) {
+	case "lead":
+		size = e.baseSize * pdfLeadScale
+		if style.color == nil {
+			muted := pdfMuted
+			style.color = &muted
+		}
+		after += e.baseSize * ptToMM * 0.8
+	case "caption":
+		size = e.baseSize * pdfCaptionScale
+		style.italic = true
+		if style.color == nil {
+			muted := pdfMuted
+			style.color = &muted
+		}
+	}
+
+	atoms, err := e.inlineAtoms(node.Content, style)
 	if err != nil {
 		return err
 	}
 
 	avail := e.contentWidth - ctx.indent
-	lines := e.wrapAtoms(atoms, avail, e.baseSize)
+	lines := e.wrapAtoms(atoms, avail, size)
 
 	align := ctx.align
 	if value, ok := pdfParagraphAlignment(node.Attrs); ok {
 		align = value
 	}
 
-	e.drawLines(lines, ctx.indent, avail, e.baseSize, align, ctx.quoteDepth)
-	e.y += e.spacingAfter(ctx)
+	e.drawLines(lines, ctx.indent, avail, size, align, ctx.quoteDepth)
+	e.y += after
 	return nil
+}
+
+// pdfParagraphStyleName returns the normalized named paragraph style. An empty
+// string is the unstyled body paragraph.
+func pdfParagraphStyleName(node Node) string {
+	style, _, _ := stringAttr(node.Attrs, "style")
+	return strings.ToLower(strings.TrimSpace(style))
 }
 
 func (e *pdfExporter) renderHeading(node Node, ctx pdfBlockContext) error {
@@ -416,13 +556,23 @@ func (e *pdfExporter) renderHeading(node Node, ctx pdfBlockContext) error {
 	before := pdfHeadingBefore[level]
 	after := pdfHeadingAfter[level]
 
+	// Every heading consumes one number, whether or not section numbering is
+	// on, so the cursor stays aligned with the TOC pre-pass.
+	index, number, ok := e.nextHeading()
+
 	style := e.baseStyle(ctx)
 	style.bold = true
 
-	atoms, err := e.inlineAtoms(node.Content, style)
+	atoms := make([]inlineAtom, 0, 2)
+	if e.numberSections && ok {
+		atoms = append(atoms, inlineAtom{text: number + " ", style: style})
+	}
+
+	inline, err := e.inlineAtoms(node.Content, style)
 	if err != nil {
 		return err
 	}
+	atoms = append(atoms, inline...)
 
 	avail := e.contentWidth - ctx.indent
 	lines := e.wrapAtoms(atoms, avail, size)
@@ -437,6 +587,7 @@ func (e *pdfExporter) renderHeading(node Node, ctx pdfBlockContext) error {
 
 	e.ensureSpace(before + keep)
 	e.y += before
+	e.headingPages[index] = e.pdf.PageNo()
 
 	align := ctx.align
 	if value, ok := pdfParagraphAlignment(node.Attrs); ok {

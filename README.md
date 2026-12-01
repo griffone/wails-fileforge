@@ -48,7 +48,7 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Drag reorder:** PDF Merge, Video Merge and multi-input recipes accept drag reordering. The move-up/move-down buttons remain as the keyboard-accessible fallback.
 - **Document thumbnails:** DOCX and Markdown inputs render a first-page thumbnail through the same in-process document engines as the conversion tools, then the shared PDF preview pipeline (`pdftoppm`). Oversized or corrupt documents degrade to the typed "no preview" state instead of failing the card.
 - **Capability panel:** Settings → Tools & Models reports every dependency it can detect — `pdftoppm`, `tesseract`, `pdftotext`, `gs`, `ffmpeg`, `ffprobe`, `libvips`, `cwebp`, `pdf2docx`, `yt-dlp`, Deno, background removal, the upscale engine and both upscale models, and Whisper — with install guidance for each missing one.
-- **Document editor:** write and lay out a document with headings, lists, tables, images, page setup, header and footer, then export it to Markdown, DOCX or PDF. Projects are self-contained `.ffdoc` files with embedded images; drafts autosave locally (`docs/editor.md`).
+- **Document editor:** write and lay out a document with headings, lists, tables, images, paragraph styles, a cover page, an automatic table of contents, section numbering, footnotes, page setup and a header/footer, then export it to Markdown, DOCX or PDF. It imports existing Markdown and DOCX files (reporting everything it cannot preserve), keeps self-contained `.ffdoc` projects with embedded images, and autosaves drafts locally (`docs/editor.md`).
 - **One run pipeline:** every tool page uses `ToolRunController` for plan → run → observe → verify → undo, and one shared status vocabulary (`frontend/src/app/utils/job-status.ts`) renders job states consistently in the job card, activity drawer, result card and Home.
 - **Insights:** the dashboard charts files, bytes, speed, reliability and an estimated time saved from an aggregate kept on this machine. Settings → Local statistics turns recording off, clears the data after a blocking confirmation, and exports any range as JSON or CSV. The aggregate never stores paths, file names or contents.
 
@@ -60,7 +60,7 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Styling:** Tailwind CSS v4 + a token-based design system (`frontend/src/styles.css`)
 - **Icons:** `lucide-angular`
 - **Fonts:** Archivo Variable, Instrument Serif, IBM Plex Mono (bundled via `@fontsource`, no CDN)
-- **Tests:** 1,781 Go test functions in the repository; Karma + Jasmine (1,257 specs)
+- **Tests:** 1,806 Go test functions in the repository; Karma + Jasmine (1,284 specs)
 
 ## Quick start
 
@@ -215,11 +215,11 @@ The Angular dev server is useful for UI work, but Wails IPC is unavailable there
 
 ```bash
 task verify           # go build ./..., go vet ./..., go test ./...
-task verify:frontend  # npm run build + Karma (1,257 specs)
+task verify:frontend  # npm run build + Karma (1,284 specs)
 task verify:all       # both gates
 ```
 
-The suite currently holds 1,781 `Test*` functions.
+The suite currently holds 1,806 `Test*` functions.
 
 `task verify:frontend` runs `scripts/verify-frontend.sh`, which resolves a Chromium-based browser automatically: it honors `CHROME_BIN` when set and otherwise looks for `brave`, `brave-browser`, `chromium`, `chromium-browser`, `google-chrome`, or `google-chrome-stable` on `PATH`. Karma falls back to the Chromium bundled by Puppeteer when one is installed.
 
@@ -340,7 +340,7 @@ odd/tasks/                       Organic development task tracking
 - **Windows auto-update is unverified.** The path downloads the signed installer and runs it after consent, but it has not been exercised on a Windows host.
 - **Undo skips outputs modified after the conversion.** The history records size and modification time and refuses to move a file that no longer matches, so a user edit is never trashed (`internal/jobhistory/history.go`).
 - **Download Media needs a JavaScript runtime for full YouTube formats.** yt-dlp returns a reduced format list without Deno, so the downloader reports a degraded state until the toolchain is installed or repaired. There is no cookie, login or DRM support, and the tool is deliberately absent from MCP because it fetches from the network and the MCP contract is folder-allowlist based (`internal/web/engine/`, `internal/toolchain/service.go`).
-- **The document editor exports honestly, not identically.** DOCX lists use styles plus a marker run because the writer cannot create numbering definitions, so Word does not renumber them; highlight maps to Word's palette; PDF rowspans merge only within a page; Markdown drops colour and alignment. There is no TOC, section numbering, footnote or `.md`/`.docx` import yet, and CJK is outside the bundled PDF fonts (`internal/document/`, `docs/editor.md`).
+- **The document editor exports honestly, not identically.** DOCX lists use styles plus a marker run because the writer cannot create numbering definitions, so Word does not renumber them; DOCX footnotes become an endnotes section; a DOCX table of contents needs a manual field update; PDF rowspans merge only within a page; Markdown drops colour, alignment, the cover and the TOC. DOCX imports lose list numbering, headers/footers and footnotes, and Markdown imports reset document settings — every loss is listed in the warnings dialog. CJK is outside the bundled PDF fonts (`internal/document/`, `docs/editor.md`).
 - **Audio-in-video sync measures, it does not guess.** Confidence below 0.5 means "could not measure" and the export asks for explicit confirmation; drift is reported in ppm but not corrected by stretching audio — section-based placement is the supported fix. Analysis refuses inputs longer than 6 hours per side and jobs are capped at 100 sections (`internal/media/analysis/`, `internal/video/engine/audiomix.go`).
 - **Insights is an estimate over a bounded window.** Time saved multiplies successful items by documented manual baselines, so it is an order of magnitude, not a measurement. Daily history keeps at most 400 local-calendar days and previous-period deltas appear only when the previous window is fully covered (`internal/insights/`, `internal/metrics/store.go`, [docs/insights.md](docs/insights.md)).
 

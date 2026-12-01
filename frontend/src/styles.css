@@ -2143,3 +2143,200 @@
   line-height: 1.55;
   color: var(--muted);
 }
+
+/* ==========================================================================
+   Document editor paper — cover, table of contents and paragraph styles
+   --------------------------------------------------------------------------
+   These rules live outside the component so the editor stylesheet stays under
+   the component style budget. Every selector is scoped to `.doc-paper`, which
+   only the document editor renders, so nothing leaks into another screen.
+   ========================================================================== */
+
+.doc-paper .paper-front {
+  margin: 0 0 22px;
+  font-family: var(--doc-font-family);
+  color: #1d1a15;
+  pointer-events: none;
+  user-select: none;
+}
+
+.doc-paper .paper-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 26px 0 22px;
+  border-bottom: 1px solid rgba(155, 143, 125, 0.32);
+}
+
+.doc-paper .cover-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 8pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9b8f7d;
+}
+
+.doc-paper .cover-title {
+  margin: 0;
+  font-size: 2.1em;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+
+.doc-paper .cover-subtitle {
+  margin: 0;
+  font-size: 1.08em;
+  line-height: 1.4;
+  color: #5b4b39;
+  text-wrap: pretty;
+}
+
+.doc-paper .cover-author {
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 8.5pt;
+  letter-spacing: 0.04em;
+  color: #8a7a63;
+}
+
+.doc-paper .paper-toc {
+  padding: 0 0 18px;
+  border-bottom: 1px solid rgba(155, 143, 125, 0.22);
+}
+
+.doc-paper .toc-heading {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 8pt;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a7a63;
+}
+
+.doc-paper .toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-paper .toc-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+
+.doc-paper .toc-item[data-level='2'] {
+  color: #4a4034;
+}
+
+.doc-paper .toc-item[data-level='3'] {
+  color: #6c5f4d;
+  font-size: 0.88em;
+}
+
+.doc-paper .toc-label {
+  flex: none;
+  max-width: 82%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-paper .toc-leader {
+  flex: 1 1 auto;
+  min-width: 12px;
+  border-bottom: 1px dotted rgba(155, 143, 125, 0.6);
+  transform: translateY(-0.22em);
+}
+
+.doc-paper .toc-empty {
+  margin: 0;
+  font-size: 0.85em;
+  font-style: italic;
+  color: #9b8f7d;
+}
+
+.doc-paper .toc-badge {
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 2px 7px;
+  border: 1px dashed rgba(155, 143, 125, 0.55);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 7.5pt;
+  letter-spacing: 0.02em;
+  color: #8a7a63;
+}
+
+/* Paragraph styles mirror `paragraph.attrs.style` on export. */
+.doc-paper .doc-prose .doc-p-lead {
+  font-size: 1.16em;
+  line-height: 1.45;
+  color: #332c23;
+}
+
+.doc-paper .doc-prose .doc-p-caption {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: #6c5f4d;
+}
+
+/* Footnote references: the note text lives in data-footnote. */
+.doc-paper .doc-prose sup.doc-footnote {
+  padding-left: 0.1em;
+  font-size: 0.7em;
+  line-height: 0;
+  color: #a4530f;
+  vertical-align: super;
+  cursor: help;
+}
+
+/* Import warnings dialog, shared by the editor modals. */
+.doc-modal-wide {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.doc-warning-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(300px, 46vh);
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+  list-style: none;
+}
+
+.doc-warning-item {
+  position: relative;
+  padding-left: 14px;
+}
+
+.doc-warning-item::before {
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--warning);
+  content: '';
+}

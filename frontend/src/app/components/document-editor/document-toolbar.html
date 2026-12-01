@@ -42,6 +42,22 @@
       </select>
       <lucide-icon class="tb-chevron" [img]="icons.chevron" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
     </label>
+
+    <label class="tb-select-wrap">
+      <span class="sr-only">{{ i18n.t('documentEditor.style.label') }}</span>
+      <select
+        class="select tb-select tb-select-narrow"
+        data-testid="paragraph-style"
+        [disabled]="headingActive()"
+        [value]="paragraphStyle()"
+        (change)="onParagraphStyle($event)"
+      >
+        @for (style of paragraphStyles; track style) {
+          <option [value]="style">{{ paragraphStyleLabel(style) }}</option>
+        }
+      </select>
+      <lucide-icon class="tb-chevron" [img]="icons.chevron" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+    </label>
   </div>
 
   <span class="tb-divider" aria-hidden="true"></span>
@@ -327,6 +343,19 @@
     <button
       type="button"
       class="tb-btn"
+      data-action="footnote"
+      [attr.aria-label]="i18n.t('documentEditor.footnote.button')"
+      [title]="i18n.t('documentEditor.footnote.button')"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="footnoteOpen()"
+      [class.is-active]="footnoteActive()"
+      (click)="openFootnoteDialog()"
+    >
+      <lucide-icon [img]="icons.footnote" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+    </button>
+    <button
+      type="button"
+      class="tb-btn"
       data-action="image"
       aria-label="Insert image"
       title="Insert image"
@@ -430,6 +459,51 @@
       </button>
       @if (linkError()) {
         <p class="tb-link-error" role="alert">{{ linkError() }}</p>
+      }
+    </div>
+  }
+
+  @if (footnoteOpen()) {
+    <div
+      class="tb-linkbar"
+      role="dialog"
+      [attr.aria-label]="i18n.t('documentEditor.footnote.button')"
+      data-testid="footnote-dialog"
+    >
+      <lucide-icon [img]="icons.footnote" [size]="15" [strokeWidth]="1.9" aria-hidden="true"></lucide-icon>
+      <input
+        #footnoteInput
+        class="input tb-link-input"
+        data-testid="footnote-input"
+        type="text"
+        autocomplete="off"
+        [attr.placeholder]="i18n.t('documentEditor.footnote.placeholder')"
+        [attr.aria-label]="i18n.t('documentEditor.footnote.placeholder')"
+        [attr.maxlength]="footnoteMaxLength"
+        [value]="footnoteValue()"
+        (input)="onFootnoteInput($event)"
+        (keydown.enter)="applyFootnote()"
+        (keydown.escape)="closeFootnoteDialog()"
+      />
+      <button type="button" class="btn btn-primary btn-sm" data-action="apply-footnote" (click)="applyFootnote()">
+        {{ i18n.t('documentEditor.footnote.apply') }}
+      </button>
+      @if (footnoteActive()) {
+        <button type="button" class="btn btn-ghost btn-sm" data-action="remove-footnote" (click)="removeFootnote()">
+          {{ i18n.t('documentEditor.footnote.remove') }}
+        </button>
+      }
+      <button
+        type="button"
+        class="tb-btn"
+        data-action="close-footnote"
+        [attr.aria-label]="i18n.t('documentEditor.footnote.close')"
+        (click)="closeFootnoteDialog()"
+      >
+        <lucide-icon [img]="icons.close" [size]="14" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+      </button>
+      @if (footnoteError()) {
+        <p class="tb-link-error" role="alert">{{ footnoteError() }}</p>
       }
     </div>
   }

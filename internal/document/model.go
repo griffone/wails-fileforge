@@ -6,6 +6,9 @@
 // rejected instead of being dropped, so an exporter can never silently lose
 // user content. The supported subset is documented on the package's node and
 // mark tables below; anything else must be added here first.
+//
+// Version 1 documents are accepted, upgraded to version 2 with the new settings
+// defaulted, and validated. A document from a newer version is rejected.
 package document
 
 import (
@@ -22,7 +25,8 @@ import (
 )
 
 // CurrentVersion is the document format version this build writes and reads.
-const CurrentVersion = 1
+// Version 1 documents are accepted and upgraded to version 2 on load.
+const CurrentVersion = 2
 
 // Model limits. They bound the work an export can do for a single document and
 // are enforced by Validate.
@@ -47,6 +51,20 @@ const (
 	MaxLineHeight = 3.0
 	// MaxMarginMM caps every page margin.
 	MaxMarginMM = 100.0
+
+	// MinTOCMaxLevel and MaxTOCMaxLevel bound Settings.TableOfContents.MaxLevel.
+	MinTOCMaxLevel = 1
+	MaxTOCMaxLevel = 3
+
+	// Settings string caps, in runes.
+	maxTOCTitleRunes      = 200
+	maxCoverTitleRunes    = 200
+	maxCoverSubtitleRunes = 300
+	maxCoverAuthorRunes   = 120
+	maxCoverDateRunes     = 60
+
+	// maxFootnoteTextRunes caps the text of a single footnote mark.
+	maxFootnoteTextRunes = 500
 )
 
 // Settings defaults. Parse applies them with Settings.Normalized so exporters
@@ -57,6 +75,10 @@ const (
 	DefaultFontFamily  = "sans"
 	DefaultFontSizePT  = 11.0
 	DefaultLineHeight  = 1.5
+	// DefaultTOCTitle and DefaultTOCMaxLevel are the table of contents
+	// defaults. They apply even when the table of contents is disabled.
+	DefaultTOCTitle    = "Contents"
+	DefaultTOCMaxLevel = MaxTOCMaxLevel
 )
 
 // DefaultMargins are the page margins used when every margin is zero. They match
@@ -87,6 +109,25 @@ type Margins struct {
 	Left   float64 `json:"left"`
 }
 
+// TOCSettings configure the generated table of contents. Only the DOCX and PDF
+// exporters render it; Markdown ignores it because it has no page numbers.
+type TOCSettings struct {
+	Enabled  bool   `json:"enabled,omitempty"`
+	Title    string `json:"title,omitempty"`    // default "Contents"
+	MaxLevel int    `json:"maxLevel,omitempty"` // 1..3, default 3
+}
+
+// CoverSettings configure the generated cover page. A cover with Enabled true
+// requires a title. Only the DOCX and PDF exporters render it; Markdown ignores
+// it because a cover is a page layout concept.
+type CoverSettings struct {
+	Enabled  bool   `json:"enabled,omitempty"`
+	Title    string `json:"title,omitempty"`
+	Subtitle string `json:"subtitle,omitempty"`
+	Author   string `json:"author,omitempty"`
+	Date     string `json:"date,omitempty"`
+}
+
 // Settings are the document-wide page and typography settings. Empty values
 // select the documented defaults; Settings.Normalized materialises them.
 type Settings struct {
@@ -100,6 +141,13 @@ type Settings struct {
 	HeaderText  string  `json:"headerText,omitempty"`
 	// FooterText supports the placeholders {page}, {pages}, {title} and {date}.
 	FooterText string `json:"footerText,omitempty"`
+	// SectionNumbering prefixes headings with their computed section number.
+	SectionNumbering bool          `json:"sectionNumbering,omitempty"`
+	TableOfContents  TOCSettings   `json:"tableOfContents,omitempty"`
+	Cover            CoverSettings `json:"cover,omitempty"`
+	// Template names the document template: "" | "minimal" | "report" |
+	// "academic" | "letter".
+	Template string `json:"template,omitempty"`
 }
 
 // Document is the canonical project document. Content is always a doc node.
@@ -197,20 +245,31 @@ func (s Settings) Normalized() Settings {
 	if normalized.LineHeight == 0 {
 		normalized.LineHeight = DefaultLineHeight
 	}
-
+	if normalized.TableOfContents.Title = strings.TrimSpace(normalized.TableOfContents.Title); normalized.TableOfContents.Title == "" {
+		normalized.TableOfContents.Title = DefaultTOCTitle
+	}
+	if normalized.TableOfContents.MaxLevel == 0 {
+		normalized.TableOfContents.MaxLevel = DefaultTOCMaxLevel
+	}
+	// An empty template stays empty: it means "no template".
+	normalized.Template = strings.ToLower(strings.TrimSpace(normalized.Template))
+	// The cover is never invented: an empty cover title stays empty, so
+	// validation can report a cover that is enabled without a title.
 	return normalized
 }
 
+// normalize upgrades older documents to the current version. A document from a
+// newer version keeps its number so validation rejects it.
 func (d *Document) normalize() {
-	if d.Version == 0 {
+	if d.Version < CurrentVersion {
 		d.Version = CurrentVersion
 	}
 	d.Settings = d.Settings.Normalized()
 }
 
 func validateVersion(version int) error {
-	if version < 0 || version > CurrentVersion {
-		return fmt.Errorf("unsupported document version %d (this build supports up to version %d)", version, CurrentVersion)
+	if version < 1 || version > CurrentVersion {
+		return fmt.Errorf("unsupported document version %d (this build supports versions 1 to %d)", version, CurrentVersion)
 	}
 	return nil
 }
@@ -269,7 +328,43 @@ func (s Settings) validate() error {
 		return fmt.Errorf("footerText %w", err)
 	}
 
+	if s.TableOfContents.MaxLevel != 0 &&
+		(s.TableOfContents.MaxLevel < MinTOCMaxLevel || s.TableOfContents.MaxLevel > MaxTOCMaxLevel) {
+		return fmt.Errorf("tableOfContents.maxLevel must be between %d and %d, got %d", MinTOCMaxLevel, MaxTOCMaxLevel, s.TableOfContents.MaxLevel)
+	}
+	if err := validateSettingText("tableOfContents.title", s.TableOfContents.Title, maxTOCTitleRunes); err != nil {
+		return err
+	}
+
+	if s.Cover.Enabled && strings.TrimSpace(s.Cover.Title) == "" {
+		return errors.New("cover title is required when the cover page is enabled")
+	}
+	if err := validateSettingText("cover.title", s.Cover.Title, maxCoverTitleRunes); err != nil {
+		return err
+	}
+	if err := validateSettingText("cover.subtitle", s.Cover.Subtitle, maxCoverSubtitleRunes); err != nil {
+		return err
+	}
+	if err := validateSettingText("cover.author", s.Cover.Author, maxCoverAuthorRunes); err != nil {
+		return err
+	}
+	if err := validateSettingText("cover.date", s.Cover.Date, maxCoverDateRunes); err != nil {
+		return err
+	}
+
+	if !allowedTemplates[strings.ToLower(strings.TrimSpace(s.Template))] {
+		return fmt.Errorf("template %q is not supported (use minimal, report, academic, letter or an empty value)", s.Template)
+	}
+
 	return nil
+}
+
+var allowedTemplates = map[string]bool{
+	"":         true,
+	"minimal":  true,
+	"report":   true,
+	"academic": true,
+	"letter":   true,
 }
 
 func validateSettingText(field, value string, maxRunes int) error {
@@ -361,6 +456,16 @@ var supportedMarks = map[string]bool{
 	"highlight": true,
 	"textStyle": true,
 	"link":      true,
+	"footnote":  true,
+}
+
+// allowedParagraphStyles are the named paragraph styles. An empty style is the
+// unstyled body paragraph.
+var allowedParagraphStyles = map[string]bool{
+	"":        true,
+	"normal":  true,
+	"lead":    true,
+	"caption": true,
 }
 
 // allowedChildren lists, per parent child kind, the node types that may appear
@@ -488,6 +593,20 @@ func validateNodeAttrs(node Node, where string, ctx validateContext) error {
 		}
 		if level < 1 || level > MaxHeadingLevel {
 			return fmt.Errorf("%s: heading level %d is not supported (use 1-%d)", where, level, MaxHeadingLevel)
+		}
+		if style, present, err := stringAttr(node.Attrs, "style"); err != nil {
+			return fmt.Errorf("%s: heading attribute \"style\" must be a string", where)
+		} else if present && strings.TrimSpace(style) != "" {
+			return fmt.Errorf("%s: heading does not take a style (it uses level %d), got %q", where, level, style)
+		}
+
+	case "paragraph":
+		style, present, err := stringAttr(node.Attrs, "style")
+		if err != nil {
+			return fmt.Errorf("%s: paragraph attribute \"style\" must be a string", where)
+		}
+		if present && !allowedParagraphStyles[strings.ToLower(strings.TrimSpace(style))] {
+			return fmt.Errorf("%s: paragraph style %q is not supported (use normal, lead or caption)", where, style)
 		}
 
 	case "orderedList":
@@ -639,6 +758,24 @@ func validateMarks(marks []Mark, where string) error {
 			}
 			if present && hasControlChars(color) {
 				return fmt.Errorf("%s: %s attribute \"color\" must not contain control characters", where, mark.Type)
+			}
+		case "footnote":
+			text, present, err := stringAttr(mark.Attrs, "text")
+			if err != nil {
+				return fmt.Errorf("%s: footnote attribute \"text\" must be a string", where)
+			}
+			if !present {
+				return fmt.Errorf("%s: footnote mark requires a \"text\"", where)
+			}
+			trimmed := strings.TrimSpace(text)
+			if trimmed == "" {
+				return fmt.Errorf("%s: footnote text must not be empty", where)
+			}
+			if utf8.RuneCountInString(trimmed) > maxFootnoteTextRunes {
+				return fmt.Errorf("%s: footnote text exceeds the limit of %d characters", where, maxFootnoteTextRunes)
+			}
+			if hasControlChars(trimmed) {
+				return fmt.Errorf("%s: footnote text must not contain control characters", where)
 			}
 		}
 	}

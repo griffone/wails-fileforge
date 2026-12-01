@@ -230,6 +230,141 @@ func TestDocumentServiceOpenDocument(t *testing.T) {
 	})
 }
 
+func TestDocumentServiceImportMarkdown(t *testing.T) {
+	t.Run("imports a markdown file and reports warnings", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "notes.md")
+		writeTestFile(t, path, []byte("# Notes\n\n![remote](https://example.com/a.png)\n"))
+
+		dialogs := &fakeDocumentDialogs{openPath: path}
+		response := newDocumentServiceForTest(dialogs).ImportMarkdown()
+
+		if !response.Success || response.Canceled {
+			t.Fatalf("expected a successful import, got %+v", response)
+		}
+		if response.Path != path {
+			t.Fatalf("expected path %q, got %q", path, response.Path)
+		}
+		if dialogs.openCalls != 1 {
+			t.Fatalf("expected one dialog call, got %d", dialogs.openCalls)
+		}
+		if pattern := dialogs.openFilters[0].Pattern; pattern != "*.md;*.markdown" {
+			t.Fatalf("expected a markdown filter, got %q", pattern)
+		}
+		if len(response.Warnings) != 1 || !strings.Contains(response.Warnings[0], "Remote image") {
+			t.Fatalf("warnings = %v, want the remote image warning", response.Warnings)
+		}
+		if !strings.Contains(response.Message, "1 warning") {
+			t.Fatalf("message = %q, want the warning count", response.Message)
+		}
+
+		doc, err := document.Parse([]byte(response.Content))
+		if err != nil {
+			t.Fatalf("content is not a normalized document: %v", err)
+		}
+		if doc.Settings.PageSize != document.DefaultPageSize {
+			t.Errorf("pageSize = %q, want %q", doc.Settings.PageSize, document.DefaultPageSize)
+		}
+		if doc.Settings.Title != "Notes" {
+			t.Errorf("title = %q, want Notes", doc.Settings.Title)
+		}
+	})
+
+	t.Run("returns canceled when the dialog is dismissed", func(t *testing.T) {
+		response := newDocumentServiceForTest(&fakeDocumentDialogs{openPath: ""}).ImportMarkdown()
+
+		if !response.Canceled || response.Success {
+			t.Fatalf("expected a cancellation, got %+v", response)
+		}
+		if response.Message == "" || strings.Contains(response.Message, "error") {
+			t.Fatalf("expected a neutral message, got %q", response.Message)
+		}
+	})
+
+	t.Run("rejects an oversized file", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "huge.md")
+		writeTestFile(t, path, make([]byte, documentReadLimitBytes+1))
+
+		response := newDocumentServiceForTest(&fakeDocumentDialogs{openPath: path}).ImportMarkdown()
+
+		if response.Success || response.Canceled {
+			t.Fatalf("expected a failure, got %+v", response)
+		}
+		if !strings.Contains(response.Message, "20.0 MB") {
+			t.Fatalf("expected the limit in the message, got %q", response.Message)
+		}
+	})
+
+	t.Run("rejects a missing file", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "gone.md")
+		response := newDocumentServiceForTest(&fakeDocumentDialogs{openPath: path}).ImportMarkdown()
+
+		if response.Success || response.Canceled {
+			t.Fatalf("expected a failure, got %+v", response)
+		}
+		if response.Message == "" {
+			t.Fatal("expected a user-facing message")
+		}
+	})
+}
+
+func TestDocumentServiceImportDOCX(t *testing.T) {
+	t.Run("imports a docx file", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "plan.docx")
+
+		original, err := document.Parse([]byte(documentFixture("Plan")))
+		if err != nil {
+			t.Fatalf("parse fixture: %v", err)
+		}
+		exported, err := original.DOCX()
+		if err != nil {
+			t.Fatalf("docx export: %v", err)
+		}
+		writeTestFile(t, path, exported)
+
+		dialogs := &fakeDocumentDialogs{openPath: path}
+		response := newDocumentServiceForTest(dialogs).ImportDOCX()
+
+		if !response.Success || response.Canceled {
+			t.Fatalf("expected a successful import, got %+v", response)
+		}
+		if pattern := dialogs.openFilters[0].Pattern; pattern != "*.docx" {
+			t.Fatalf("expected a docx filter, got %q", pattern)
+		}
+		if len(response.Warnings) != 0 {
+			t.Errorf("warnings = %v, want none", response.Warnings)
+		}
+
+		imported, err := document.Parse([]byte(response.Content))
+		if err != nil {
+			t.Fatalf("content is not a normalized document: %v", err)
+		}
+		if imported.Settings.Title != "Plan" {
+			t.Errorf("title = %q, want Plan", imported.Settings.Title)
+		}
+	})
+
+	t.Run("rejects a malformed file", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "broken.docx")
+		writeTestFile(t, path, []byte("not a docx package"))
+
+		response := newDocumentServiceForTest(&fakeDocumentDialogs{openPath: path}).ImportDOCX()
+
+		if response.Success || response.Canceled {
+			t.Fatalf("expected a failure, got %+v", response)
+		}
+		if response.Message == "" {
+			t.Fatal("expected a user-facing message")
+		}
+		if strings.Contains(response.Message, "zip") || strings.Contains(response.Message, "package") {
+			t.Fatalf("message leaked the Go error: %q", response.Message)
+		}
+	})
+}
+
 func TestDocumentServiceSaveDocument(t *testing.T) {
 	t.Run("saves to the path returned by the dialog", func(t *testing.T) {
 		dir := t.TempDir()

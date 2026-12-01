@@ -443,6 +443,14 @@ export class WailsIpc {
     return DocumentService.OpenDocument();
   }
 
+  importMarkdownDocument(): Promise<Models.DocumentOpenResponse> {
+    return DocumentService.ImportMarkdown();
+  }
+
+  importDOCXDocument(): Promise<Models.DocumentOpenResponse> {
+    return DocumentService.ImportDOCX();
+  }
+
   saveDocument(
     request: Models.DocumentSaveRequest,
   ): Promise<Models.DocumentSaveResponse> {

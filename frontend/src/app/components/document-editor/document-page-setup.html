@@ -9,6 +9,24 @@
 
   <div class="setup-body">
     <div class="field">
+      <label class="label" for="doc-template">
+        {{ i18n.t('documentEditor.pageSetup.template') }}
+      </label>
+      <select
+        id="doc-template"
+        class="select"
+        data-testid="setting-template"
+        [value]="settings().template"
+        (change)="onTemplate($event)"
+      >
+        @for (template of templates; track template) {
+          <option [value]="template">{{ templateLabel(template) }}</option>
+        }
+      </select>
+      <p class="hint">{{ i18n.t('documentEditor.pageSetup.templateHint') }}</p>
+    </div>
+
+    <div class="field">
       <label class="label" for="doc-title">Document title</label>
       <input
         id="doc-title"
@@ -71,7 +89,7 @@
               max="100"
               step="1"
               [attr.data-margin]="margin.side"
-              [value]="settings().marginsMm[margin.side]"
+              [value]="settings().margins[margin.side]"
               (change)="onMargin(margin.side, $event)"
             />
           </label>
@@ -106,7 +124,7 @@
           min="6"
           max="72"
           step="0.5"
-          [value]="settings().fontSizePt"
+          [value]="settings().fontSizePT"
           (change)="onFontSize($event)"
         />
       </div>
@@ -128,6 +146,148 @@
         />
         <output class="range-value">{{ settings().lineHeight.toFixed(2) }}</output>
       </div>
+    </div>
+
+    <div class="setup-sep" aria-hidden="true"></div>
+
+    <label class="setup-check">
+      <input
+        type="checkbox"
+        data-testid="setting-section-numbering"
+        [checked]="settings().sectionNumbering"
+        (change)="onSectionNumbering($event)"
+      />
+      <span>{{ i18n.t('documentEditor.pageSetup.sectionNumbering') }}</span>
+    </label>
+
+    <div class="field setup-group">
+      <p class="setup-group-title">{{ i18n.t('documentEditor.pageSetup.toc') }}</p>
+
+      <label class="setup-check">
+        <input
+          type="checkbox"
+          data-testid="setting-toc-enabled"
+          [checked]="settings().tableOfContents.enabled"
+          (change)="onTocEnabled($event)"
+        />
+        <span>{{ i18n.t('documentEditor.pageSetup.tocEnabled') }}</span>
+      </label>
+
+      <label class="label" for="doc-toc-title">
+        {{ i18n.t('documentEditor.pageSetup.tocTitle') }}
+      </label>
+      <input
+        id="doc-toc-title"
+        class="input"
+        data-testid="setting-toc-title"
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="tocTitleMax"
+        [disabled]="!settings().tableOfContents.enabled"
+        [value]="settings().tableOfContents.title"
+        (input)="onTocTitle($event)"
+      />
+
+      <label class="label" for="doc-toc-level">
+        {{ i18n.t('documentEditor.pageSetup.tocLevel') }}
+      </label>
+      <select
+        id="doc-toc-level"
+        class="select"
+        data-testid="setting-toc-level"
+        [disabled]="!settings().tableOfContents.enabled"
+        [value]="settings().tableOfContents.maxLevel"
+        (change)="onTocLevel($event)"
+      >
+        @for (level of tocLevels; track level) {
+          <option [value]="level">{{ level }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field setup-group">
+      <p class="setup-group-title">{{ i18n.t('documentEditor.pageSetup.cover') }}</p>
+
+      <label class="setup-check">
+        <input
+          type="checkbox"
+          data-testid="setting-cover-enabled"
+          [checked]="settings().cover.enabled"
+          [disabled]="coverUnavailable()"
+          (change)="onCoverEnabled($event)"
+        />
+        <span>{{ i18n.t('documentEditor.pageSetup.coverEnabled') }}</span>
+      </label>
+
+      <label class="label" for="doc-cover-title">
+        {{ i18n.t('documentEditor.pageSetup.coverTitle') }}
+      </label>
+      <input
+        id="doc-cover-title"
+        class="input"
+        data-testid="setting-cover-title"
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="coverTitleMax"
+        [disabled]="!settings().cover.enabled"
+        [value]="settings().cover.title"
+        (input)="onCoverText('title', $event)"
+      />
+
+      <label class="label" for="doc-cover-subtitle">
+        {{ i18n.t('documentEditor.pageSetup.coverSubtitle') }}
+      </label>
+      <input
+        id="doc-cover-subtitle"
+        class="input"
+        data-testid="setting-cover-subtitle"
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="coverSubtitleMax"
+        [disabled]="!settings().cover.enabled"
+        [value]="settings().cover.subtitle"
+        (input)="onCoverText('subtitle', $event)"
+      />
+
+      <div class="setup-grid">
+        <div class="field">
+          <label class="label" for="doc-cover-author">
+            {{ i18n.t('documentEditor.pageSetup.coverAuthor') }}
+          </label>
+          <input
+            id="doc-cover-author"
+            class="input"
+            data-testid="setting-cover-author"
+            type="text"
+            autocomplete="off"
+            [attr.maxlength]="coverAuthorMax"
+            [disabled]="!settings().cover.enabled"
+            [value]="settings().cover.author"
+            (input)="onCoverText('author', $event)"
+          />
+        </div>
+
+        <div class="field">
+          <label class="label" for="doc-cover-date">
+            {{ i18n.t('documentEditor.pageSetup.coverDate') }}
+          </label>
+          <input
+            id="doc-cover-date"
+            class="input"
+            data-testid="setting-cover-date"
+            type="text"
+            autocomplete="off"
+            [attr.maxlength]="coverDateMax"
+            [disabled]="!settings().cover.enabled"
+            [value]="settings().cover.date"
+            (input)="onCoverText('date', $event)"
+          />
+        </div>
+      </div>
+
+      @if (coverUnavailable()) {
+        <p class="hint">{{ i18n.t('documentEditor.pageSetup.coverHint') }}</p>
+      }
     </div>
 
     <div class="setup-sep" aria-hidden="true"></div>

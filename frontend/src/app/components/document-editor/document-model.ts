@@ -16,7 +16,10 @@ interface DocumentMark {
  */
 
 /** Document format version written by this build. Mirrors the Go model. */
-export const DOCUMENT_VERSION = 1;
+export const DOCUMENT_VERSION = 2;
+
+/** Draft versions this build can still restore. Version 1 is upgraded in place. */
+export const SUPPORTED_DRAFT_VERSIONS: readonly number[] = [1, 2];
 
 /** localStorage key of the autosaved draft. */
 export const DOCUMENT_DRAFT_KEY = 'ff-document-draft';
@@ -38,6 +41,12 @@ export type PageSize = 'a4' | 'letter' | 'legal';
 export type Orientation = 'portrait' | 'landscape';
 export type FontFamily = 'sans' | 'serif' | 'mono';
 
+/** Named paragraph styles. `normal` is the unstyled body paragraph. */
+export type ParagraphStyle = 'normal' | 'lead' | 'caption';
+
+/** Named document templates. An empty id means "no template". */
+export type DocumentTemplate = '' | 'minimal' | 'report' | 'academic' | 'letter';
+
 export interface DocumentMargins {
   top: number;
   right: number;
@@ -45,16 +54,41 @@ export interface DocumentMargins {
   left: number;
 }
 
+export interface DocumentToc {
+  enabled: boolean;
+  title: string;
+  /** Deepest heading level the table of contents lists, 1..3. */
+  maxLevel: number;
+}
+
+export interface DocumentCover {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  author: string;
+  date: string;
+}
+
+/**
+ * Document settings, keyed with the exact JSON names the Go model reads and
+ * writes (`margins`, `fontSizePT`, `tableOfContents`, `cover`, `template`).
+ * Keeping the editor shape identical to the wire shape removes a mapping layer
+ * that could silently disagree with the exporters.
+ */
 export interface DocumentSettings {
   title: string;
   pageSize: PageSize;
   orientation: Orientation;
-  marginsMm: DocumentMargins;
+  margins: DocumentMargins;
   fontFamily: FontFamily;
-  fontSizePt: number;
+  fontSizePT: number;
   lineHeight: number;
   headerText: string;
   footerText: string;
+  sectionNumbering: boolean;
+  tableOfContents: DocumentToc;
+  cover: DocumentCover;
+  template: DocumentTemplate;
 }
 
 export interface DocumentJson {
@@ -80,6 +114,35 @@ export const PAGE_SIZE_MM: Record<PageSize, { width: number; height: number }> =
 export const PAGE_SIZES: readonly PageSize[] = ['a4', 'letter', 'legal'];
 export const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape'];
 export const FONT_FAMILIES: readonly FontFamily[] = ['sans', 'serif', 'mono'];
+export const PARAGRAPH_STYLES: readonly ParagraphStyle[] = [
+  'normal',
+  'lead',
+  'caption',
+];
+
+/** Templates in menu order; the empty id is the "no template" choice. */
+export const DOCUMENT_TEMPLATES: readonly DocumentTemplate[] = [
+  '',
+  'minimal',
+  'report',
+  'academic',
+  'letter',
+];
+
+/** Defaults the Go `Settings.Normalized` applies to the table of contents. */
+export const DEFAULT_TOC_TITLE = 'Contents';
+export const DEFAULT_TOC_MAX_LEVEL = 3;
+export const MIN_TOC_MAX_LEVEL = 1;
+
+/** Caps that mirror the Go settings validation, in runes. */
+export const TOC_TITLE_MAX = 200;
+export const COVER_TITLE_MAX = 200;
+export const COVER_SUBTITLE_MAX = 300;
+export const COVER_AUTHOR_MAX = 120;
+export const COVER_DATE_MAX = 60;
+
+/** Cap of a single footnote text, in runes. Mirrors the Go mark validation. */
+export const FOOTNOTE_TEXT_MAX = 500;
 
 /** Placeholders the exporters understand in header and footer text. */
 export const ALLOWED_PLACEHOLDERS: readonly string[] = [
@@ -122,7 +185,13 @@ export const DOCUMENT_MARK_TYPES: ReadonlySet<string> = new Set([
   'highlight',
   'textStyle',
   'link',
+  'footnote',
 ]);
+
+/** Paragraph style values the backend accepts. */
+export const DOCUMENT_PARAGRAPH_STYLES: ReadonlySet<string> = new Set(
+  PARAGRAPH_STYLES,
+);
 
 export function isAllowedNodeType(type: string): boolean {
   return DOCUMENT_NODE_TYPES.has(type);
@@ -138,12 +207,26 @@ export function defaultSettings(): DocumentSettings {
     title: '',
     pageSize: 'a4',
     orientation: 'portrait',
-    marginsMm: { top: 20, right: 15, bottom: 18, left: 15 },
+    margins: { top: 20, right: 15, bottom: 18, left: 15 },
     fontFamily: 'sans',
-    fontSizePt: 11,
+    fontSizePT: 11,
     lineHeight: 1.5,
     headerText: '',
     footerText: '',
+    sectionNumbering: false,
+    tableOfContents: {
+      enabled: false,
+      title: DEFAULT_TOC_TITLE,
+      maxLevel: DEFAULT_TOC_MAX_LEVEL,
+    },
+    cover: {
+      enabled: false,
+      title: '',
+      subtitle: '',
+      author: '',
+      date: '',
+    },
+    template: '',
   };
 }
 
@@ -156,16 +239,19 @@ export function emptyDocument(): JSONContent {
  * Normalizes arbitrary input into settings the backend accepts. Unknown
  * values fall back to the documented defaults; numbers are clamped to the
  * backend limits instead of being dropped.
+ *
+ * Version 1 documents and drafts used `marginsMm` and `fontSizePt`; both are
+ * read as aliases so an upgraded payload keeps its page metrics.
  */
 export function normalizeSettings(input?: unknown): DocumentSettings {
   const base = defaultSettings();
   const record = asRecord(input);
-  const margins = asRecord(record['marginsMm']);
+  const margins = readMargins(record);
   const normalizedMargins = {
-    top: clampMargin(asNumber(margins['top'], base.marginsMm.top)),
-    right: clampMargin(asNumber(margins['right'], base.marginsMm.right)),
-    bottom: clampMargin(asNumber(margins['bottom'], base.marginsMm.bottom)),
-    left: clampMargin(asNumber(margins['left'], base.marginsMm.left)),
+    top: clampMargin(asNumber(margins['top'], base.margins.top)),
+    right: clampMargin(asNumber(margins['right'], base.margins.right)),
+    bottom: clampMargin(asNumber(margins['bottom'], base.margins.bottom)),
+    left: clampMargin(asNumber(margins['left'], base.margins.left)),
   };
   // Mirror the Go `Normalized()` rule: four zero margins mean "unset", not
   // "no margins", so the exporters and the preview agree.
@@ -174,25 +260,57 @@ export function normalizeSettings(input?: unknown): DocumentSettings {
     normalizedMargins.right === 0 &&
     normalizedMargins.bottom === 0 &&
     normalizedMargins.left === 0;
+  const title = limitText(asString(record['title']), 500);
+  const toc = asRecord(record['tableOfContents']);
+  const tocTitle = limitText(asString(toc['title']), TOC_TITLE_MAX);
+  const cover = asRecord(record['cover']);
+  const coverEnabled = cover['enabled'] === true;
+  const coverTitle = limitText(asString(cover['title']), COVER_TITLE_MAX);
+  // An enabled cover must name its title: the Go model rejects it otherwise.
+  // Fall back to the document title, then disable the cover when both are
+  // empty so an export can never fail on a setting the UI accepted.
+  const resolvedCoverTitle =
+    coverEnabled && !coverTitle.trim() && title.trim() ? title : coverTitle;
 
   return {
-    title: limitText(asString(record['title']), 500),
+    title,
     pageSize: oneOf(asString(record['pageSize']).toLowerCase(), PAGE_SIZES, 'a4'),
     orientation: oneOf(
       asString(record['orientation']).toLowerCase(),
       ORIENTATIONS,
       'portrait',
     ),
-    marginsMm: allZero ? base.marginsMm : normalizedMargins,
+    margins: allZero ? base.margins : normalizedMargins,
     fontFamily: oneOf(
       asString(record['fontFamily']).toLowerCase(),
       FONT_FAMILIES,
       'sans',
     ),
-    fontSizePt: round(clamp(asNumber(record['fontSizePt'], 11), 6, 72), 1),
+    fontSizePT: round(
+      clamp(asNumber(alias(record, 'fontSizePT', 'fontSizePt'), 11), 6, 72),
+      1,
+    ),
     lineHeight: round(clamp(asNumber(record['lineHeight'], 1.5), 0.8, 3), 2),
     headerText: limitText(asString(record['headerText']), 2000),
     footerText: limitText(asString(record['footerText']), 2000),
+    sectionNumbering: record['sectionNumbering'] === true,
+    tableOfContents: {
+      enabled: toc['enabled'] === true,
+      title: tocTitle.trim() ? tocTitle : DEFAULT_TOC_TITLE,
+      maxLevel: clamp(
+        Math.trunc(asNumber(toc['maxLevel'], DEFAULT_TOC_MAX_LEVEL)),
+        MIN_TOC_MAX_LEVEL,
+        DEFAULT_TOC_MAX_LEVEL,
+      ),
+    },
+    cover: {
+      enabled: resolvedCoverTitle.trim().length > 0 ? coverEnabled : false,
+      title: resolvedCoverTitle,
+      subtitle: limitText(asString(cover['subtitle']), COVER_SUBTITLE_MAX),
+      author: limitText(asString(cover['author']), COVER_AUTHOR_MAX),
+      date: limitText(asString(cover['date']), COVER_DATE_MAX),
+    },
+    template: normalizeTemplate(record['template']),
   };
 }
 
@@ -259,6 +377,199 @@ export function documentText(content: unknown): string {
   return extractText(content).replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// ---------------------------------------------------------------------------
+// Templates
+// ---------------------------------------------------------------------------
+
+/**
+ * What a template preset controls. Only these fields are applied when the user
+ * picks a template: the document title, header and footer belong to the user
+ * and are never rewritten by a preset.
+ */
+export interface DocumentTemplatePreset {
+  pageSize: PageSize;
+  margins: DocumentMargins;
+  fontFamily: FontFamily;
+  fontSizePT: number;
+  lineHeight: number;
+  sectionNumbering: boolean;
+  tableOfContents: { enabled: boolean; title: string; maxLevel: number };
+  cover: { enabled: boolean };
+}
+
+export const TEMPLATE_PRESETS: Readonly<
+  Record<Exclude<DocumentTemplate, ''>, DocumentTemplatePreset>
+> = {
+  minimal: {
+    pageSize: 'a4',
+    margins: { top: 25, right: 20, bottom: 25, left: 20 },
+    fontFamily: 'sans',
+    fontSizePT: 11,
+    lineHeight: 1.45,
+    sectionNumbering: false,
+    tableOfContents: {
+      enabled: false,
+      title: DEFAULT_TOC_TITLE,
+      maxLevel: DEFAULT_TOC_MAX_LEVEL,
+    },
+    cover: { enabled: false },
+  },
+  report: {
+    pageSize: 'a4',
+    margins: { top: 22, right: 18, bottom: 24, left: 18 },
+    fontFamily: 'serif',
+    fontSizePT: 11,
+    lineHeight: 1.55,
+    sectionNumbering: true,
+    tableOfContents: {
+      enabled: true,
+      title: DEFAULT_TOC_TITLE,
+      maxLevel: 2,
+    },
+    cover: { enabled: true },
+  },
+  academic: {
+    pageSize: 'a4',
+    margins: { top: 30, right: 25, bottom: 30, left: 25 },
+    fontFamily: 'serif',
+    fontSizePT: 12,
+    lineHeight: 1.6,
+    sectionNumbering: true,
+    tableOfContents: {
+      enabled: true,
+      title: DEFAULT_TOC_TITLE,
+      maxLevel: DEFAULT_TOC_MAX_LEVEL,
+    },
+    cover: { enabled: true },
+  },
+  letter: {
+    pageSize: 'letter',
+    margins: { top: 20, right: 18, bottom: 18, left: 18 },
+    fontFamily: 'sans',
+    fontSizePT: 11,
+    lineHeight: 1.5,
+    sectionNumbering: false,
+    tableOfContents: {
+      enabled: false,
+      title: DEFAULT_TOC_TITLE,
+      maxLevel: DEFAULT_TOC_MAX_LEVEL,
+    },
+    cover: { enabled: false },
+  },
+};
+
+/**
+ * Applies a template preset and returns normalized settings. The preset owns
+ * page size, margins, fonts, line height, numbering, the table of contents and
+ * whether a cover exists; everything else (document title, header, footer) is
+ * preserved. Picking the empty template only clears the stored name.
+ */
+export function applyTemplatePreset(
+  settings: unknown,
+  template: string,
+): DocumentSettings {
+  const base = normalizeSettings(settings);
+  const id = normalizeTemplate(template);
+  if (!id) {
+    return { ...base, template: '' };
+  }
+
+  const preset = TEMPLATE_PRESETS[id];
+  return normalizeSettings({
+    ...base,
+    template: id,
+    pageSize: preset.pageSize,
+    margins: { ...preset.margins },
+    fontFamily: preset.fontFamily,
+    fontSizePT: preset.fontSizePT,
+    lineHeight: preset.lineHeight,
+    sectionNumbering: preset.sectionNumbering,
+    tableOfContents: { ...preset.tableOfContents },
+    cover: { ...base.cover, enabled: preset.cover.enabled },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Paragraph styles, footnotes and headings
+// ---------------------------------------------------------------------------
+
+/** Coerces any value into a supported paragraph style. */
+export function normalizeParagraphStyle(value: unknown): ParagraphStyle {
+  const style = asString(value).toLowerCase().trim();
+  return oneOf(style, PARAGRAPH_STYLES, 'normal');
+}
+
+/**
+ * Trims a footnote text and caps it at the backend limit. Control characters
+ * are stripped by `asString`, matching the Go validation.
+ */
+export function normalizeFootnoteText(value: unknown): string {
+  return limitText(asString(value).trim(), FOOTNOTE_TEXT_MAX);
+}
+
+/**
+ * Next footnote reference number: one past the highest numeric reference (or
+ * the number of notes when a note is attached to a word), so deleting an early
+ * note never reuses a number.
+ */
+export function nextFootnoteNumber(content: unknown): number {
+  let notes = 0;
+  let highest = 0;
+  const visit = (node: unknown): void => {
+    const record = asRecord(node);
+    const marks = Array.isArray(record['marks']) ? record['marks'] : [];
+    for (const item of marks) {
+      const mark = asRecord(item);
+      if (asString(mark['type']) !== 'footnote') {
+        continue;
+      }
+      notes += 1;
+      const attrs = asRecord(mark['attrs']);
+      const number = Number.parseInt(asString(attrs['text']), 10);
+      if (Number.isFinite(number) && number > highest) {
+        highest = number;
+      }
+    }
+    const children = Array.isArray(record['content']) ? record['content'] : [];
+    for (const child of children) {
+      visit(child);
+    }
+  };
+  visit(content);
+  return Math.max(notes, highest) + 1;
+}
+
+export interface DocumentHeading {
+  level: number;
+  text: string;
+}
+
+/** Headings of a document in reading order, for the table-of-contents preview. */
+export function documentHeadings(content: unknown): DocumentHeading[] {
+  const headings: DocumentHeading[] = [];
+  const visit = (node: unknown): void => {
+    const record = asRecord(node);
+    if (asString(record['type']) === 'heading') {
+      const attrs = asRecord(record['attrs']);
+      const level = clamp(
+        Math.trunc(asNumber(attrs['level'], 1)),
+        MIN_TOC_MAX_LEVEL,
+        DEFAULT_TOC_MAX_LEVEL,
+      );
+      const text = inlineText(node).replace(/\s+/g, ' ').trim();
+      if (text) {
+        headings.push({ level, text });
+      }
+    }
+    const children = Array.isArray(record['content']) ? record['content'] : [];
+    for (const child of children) {
+      visit(child);
+    }
+  };
+  visit(content);
+  return headings;
+}
+
 /**
  * Builds the canonical export document: version, normalized settings and a
  * sanitized doc node that only contains allowlisted nodes, marks and attrs.
@@ -317,7 +628,12 @@ export function sanitizeDraft(
 
   const record = asRecord(parsed);
   const version = record['version'];
-  if (version !== undefined && version !== DOCUMENT_VERSION) {
+  // Version 1 drafts predate the cover, TOC, numbering and template settings;
+  // they restore with the new defaults filled in and the content untouched.
+  if (
+    version !== undefined &&
+    (typeof version !== 'number' || !SUPPORTED_DRAFT_VERSIONS.includes(version))
+  ) {
     return null;
   }
 
@@ -616,8 +932,18 @@ function sanitizeAttrs(
       return cell;
     }
     case 'paragraph': {
+      const paragraph: Record<string, unknown> = {};
       const textAlign = normalizedAlignment(attrs['textAlign']);
-      return textAlign ? { textAlign } : undefined;
+      if (textAlign) {
+        paragraph['textAlign'] = textAlign;
+      }
+      // `normal` is the backend's unstyled body paragraph, so it is omitted
+      // instead of being written on every block.
+      const style = normalizeParagraphStyle(attrs['style']);
+      if (style !== 'normal') {
+        paragraph['style'] = style;
+      }
+      return Object.keys(paragraph).length > 0 ? paragraph : undefined;
     }
     default:
       // Lists, blockquotes, rules, breaks and tables carry no exportable
@@ -661,6 +987,13 @@ function sanitizeMarks(raw: unknown): DocumentMark[] {
         continue;
       }
       marks.push({ type, attrs: { color } });
+    } else if (type === 'footnote') {
+      const text = normalizeFootnoteText(attrs['text']);
+      if (!text) {
+        // The backend requires a non-empty note text.
+        continue;
+      }
+      marks.push({ type, attrs: { text } });
     } else {
       marks.push({ type });
     }
@@ -717,6 +1050,47 @@ function extractText(node: unknown): string {
     return inner;
   }
   return inner ? `${inner}\n` : '';
+}
+
+/** Inline text of a node, without the block separator `extractText` adds. */
+function inlineText(node: unknown): string {
+  const record = asRecord(node);
+  const type = asString(record['type']);
+  if (type === 'text') {
+    return asString(record['text']);
+  }
+  if (type === 'hardBreak') {
+    return ' ';
+  }
+  const children = Array.isArray(record['content']) ? record['content'] : [];
+  return children.map((child) => inlineText(child)).join('');
+}
+
+/** Reads `margins` (current) or `marginsMm` (version 1 payloads). */
+function readMargins(record: Record<string, unknown>): Record<string, unknown> {
+  const current = asRecord(record['margins']);
+  if (Object.keys(current).length > 0) {
+    return current;
+  }
+  return asRecord(record['marginsMm']);
+}
+
+/** Reads the first of two field aliases that carries a value. */
+function alias(
+  record: Record<string, unknown>,
+  current: string,
+  legacy: string,
+): unknown {
+  const value = record[current];
+  return value === undefined || value === null ? record[legacy] : value;
+}
+
+function normalizeTemplate(value: unknown): DocumentTemplate {
+  return oneOf(
+    asString(value).toLowerCase().trim(),
+    DOCUMENT_TEMPLATES,
+    '',
+  );
 }
 
 function formatDate(date: Date): string {

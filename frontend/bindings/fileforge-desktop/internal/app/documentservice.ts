@@ -25,6 +25,25 @@ export function ExportDocument(req: models$0.DocumentExportRequest): $Cancellabl
 }
 
 /**
+ * ImportDOCX asks for a Word package, converts it to the canonical model and
+ * returns the normalized JSON. Warnings describe everything the conversion
+ * could not represent; they never fail the import.
+ */
+export function ImportDOCX(): $CancellablePromise<models$0.DocumentOpenResponse> {
+    return $Call.ByName("fileforge-desktop/internal/app.DocumentService.ImportDOCX");
+}
+
+/**
+ * ImportMarkdown asks for a Markdown file, converts it to the canonical model
+ * and returns the normalized JSON. Relative image paths resolve against the
+ * file's own directory. Warnings describe everything the conversion could not
+ * represent; they never fail the import.
+ */
+export function ImportMarkdown(): $CancellablePromise<models$0.DocumentOpenResponse> {
+    return $Call.ByName("fileforge-desktop/internal/app.DocumentService.ImportMarkdown");
+}
+
+/**
  * OpenDocument asks for a .ffdoc file, parses it and returns the normalized
  * JSON so the editor receives every setting with its default already applied.
  * A cancelled dialog is a neutral response, not an error.

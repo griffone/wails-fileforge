@@ -100,12 +100,16 @@ describe('DocumentEditor', () => {
       'exportDocument',
       'pickDocumentImage',
       'revealInFolder',
+      'importMarkdownDocument',
+      'importDOCXDocument',
     ]);
     wails.openDocument.and.resolveTo(openResponse({ canceled: true }));
     wails.saveDocument.and.resolveTo(saveResponse({ canceled: true }));
     wails.exportDocument.and.resolveTo(exportResponse({ canceled: true }));
     wails.pickDocumentImage.and.resolveTo(imageResponse({ canceled: true }));
     wails.revealInFolder.and.resolveTo({ success: true, message: 'ok' });
+    wails.importMarkdownDocument.and.resolveTo(openResponse({ canceled: true }));
+    wails.importDOCXDocument.and.resolveTo(openResponse({ canceled: true }));
 
     await TestBed.configureTestingModule({
       imports: [DocumentEditor],
@@ -161,6 +165,45 @@ describe('DocumentEditor', () => {
     ) as HTMLSelectElement;
     select.value = value;
     select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  function typeFootnoteText(value: string): void {
+    const input = fixture.nativeElement.querySelector(
+      '[data-testid="footnote-input"]',
+    ) as HTMLInputElement;
+    expect(input).withContext('footnote input').not.toBeNull();
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function query<T extends HTMLElement>(testId: string): T {
+    const element = fixture.nativeElement.querySelector(
+      `[data-testid="${testId}"]`,
+    ) as T | null;
+    expect(element).withContext(testId).not.toBeNull();
+    return element as T;
+  }
+
+  function setInput(testId: string, value: string): void {
+    const input = query<HTMLInputElement>(testId);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function setSelect(testId: string, value: string): void {
+    const select = query<HTMLSelectElement>(testId);
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  function setCheckbox(testId: string, checked: boolean): void {
+    const input = query<HTMLInputElement>(testId);
+    input.checked = checked;
+    input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 
@@ -390,7 +433,7 @@ describe('DocumentEditor', () => {
       title: 'Field notes',
       pageSize: 'letter',
       fontFamily: 'mono',
-      fontSizePt: 14,
+      fontSizePT: 14,
       lineHeight: 1.8,
     };
 
@@ -406,7 +449,7 @@ describe('DocumentEditor', () => {
     );
     expect(paper.style.getPropertyValue('--doc-line-height')).toBe('1.8');
     expect(paper.style.getPropertyValue('--paper-width')).toBeTruthy();
-    expect(component.currentJson().settings.fontSizePt).toBe(14);
+    expect(component.currentJson().settings.fontSizePT).toBe(14);
     expect(component.currentJson().settings.pageSize).toBe('letter');
     expect(component.dirty()).toBeTrue();
   });
@@ -430,6 +473,74 @@ describe('DocumentEditor', () => {
     expect(component.dirty()).toBeTrue();
   });
 
+  it('updates numbering, table of contents and cover from the panel', () => {
+    setCheckbox('setting-section-numbering', true);
+    expect(component.settings().sectionNumbering).toBeTrue();
+    expect(component.currentJson().settings.sectionNumbering).toBeTrue();
+
+    setCheckbox('setting-toc-enabled', true);
+    setInput('setting-toc-title', 'Index');
+    setSelect('setting-toc-level', '2');
+    expect(component.settings().tableOfContents).toEqual({
+      enabled: true,
+      title: 'Index',
+      maxLevel: 2,
+    });
+    expect(component.currentJson().settings.tableOfContents.maxLevel).toBe(2);
+
+    // A cover cannot be enabled until it has a title to show.
+    const coverToggle = query<HTMLInputElement>('setting-cover-enabled');
+    expect(coverToggle.disabled).toBeTrue();
+
+    setInput('setting-title', 'Annual report');
+    expect(coverToggle.disabled).toBeFalse();
+    setCheckbox('setting-cover-enabled', true);
+    expect(component.settings().cover.enabled).toBeTrue();
+    expect(component.settings().cover.title).toBe('Annual report');
+
+    setInput('setting-cover-title', 'Cover page');
+    setInput('setting-cover-subtitle', 'Subtitle');
+    setInput('setting-cover-author', 'Ada');
+    setInput('setting-cover-date', '2026-11-30');
+
+    expect(component.currentJson().settings.cover).toEqual({
+      enabled: true,
+      title: 'Cover page',
+      subtitle: 'Subtitle',
+      author: 'Ada',
+      date: '2026-11-30',
+    });
+  });
+
+  it('applies a template preset only to its own scope', () => {
+    component.updateSettings({
+      ...defaultSettings(),
+      title: 'Keep me',
+      headerText: 'Header',
+      footerText: 'Footer',
+      orientation: 'landscape',
+    });
+    fixture.detectChanges();
+
+    setSelect('setting-template', 'report');
+
+    expect(component.settings().template).toBe('report');
+    expect(component.settings().fontFamily).toBe('serif');
+    expect(component.settings().sectionNumbering).toBeTrue();
+    expect(component.settings().tableOfContents.enabled).toBeTrue();
+    expect(component.settings().pageSize).toBe('a4');
+    // Outside the preset scope.
+    expect(component.settings().title).toBe('Keep me');
+    expect(component.settings().headerText).toBe('Header');
+    expect(component.settings().footerText).toBe('Footer');
+    expect(component.settings().orientation).toBe('landscape');
+
+    const json = component.currentJson();
+    expect(json.settings.template).toBe('report');
+    expect(json.settings.tableOfContents.enabled).toBeTrue();
+    expect(json.settings.fontFamily).toBe('serif');
+  });
+
   it('renders header and footer previews with placeholders', () => {
     component.updateSettings({
       ...defaultSettings(),
@@ -447,6 +558,227 @@ describe('DocumentEditor', () => {
     ) as HTMLElement;
     expect(header.textContent?.trim()).toBe('Report');
     expect(footer.textContent?.trim()).toBe('Page 1 of 1');
+  });
+
+  it('renders the cover band from the cover settings', () => {
+    component.updateSettings({
+      ...defaultSettings(),
+      cover: {
+        enabled: true,
+        title: 'Aurora',
+        subtitle: 'A field guide',
+        author: 'Ada Lovelace',
+        date: '2026-11-30',
+      },
+    });
+    fixture.detectChanges();
+
+    const cover = fixture.nativeElement.querySelector(
+      '[data-testid="cover-preview"]',
+    ) as HTMLElement;
+    expect(cover).not.toBeNull();
+    expect(cover.textContent).toContain('Aurora');
+    expect(cover.textContent).toContain('A field guide');
+    expect(cover.textContent).toContain('Ada Lovelace');
+    expect(cover.textContent).toContain('2026-11-30');
+    expect(cover.querySelector('[contenteditable]')).toBeNull();
+    expect(cover.isContentEditable).toBeFalse();
+
+    component.updateSettings({
+      ...component.settings(),
+      cover: { ...component.settings().cover, enabled: false },
+    });
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="cover-preview"]'),
+    ).toBeNull();
+  });
+
+  it('lists the headings in the table-of-contents preview', () => {
+    component.loadDocument({
+      version: 2,
+      settings: {
+        tableOfContents: { enabled: true, title: 'Index', maxLevel: 2 },
+      },
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'heading',
+            attrs: { level: 1 },
+            content: [{ type: 'text', text: 'Chapter one' }],
+          },
+          {
+            type: 'heading',
+            attrs: { level: 2 },
+            content: [{ type: 'text', text: 'Section one' }],
+          },
+          {
+            type: 'heading',
+            attrs: { level: 3 },
+            content: [{ type: 'text', text: 'Too deep' }],
+          },
+        ],
+      },
+    });
+    fixture.detectChanges();
+
+    const toc = fixture.nativeElement.querySelector(
+      '[data-testid="toc-preview"]',
+    ) as HTMLElement;
+    expect(toc.textContent).toContain('Index');
+    expect(toc.textContent).toContain('Chapter one');
+    expect(toc.textContent).toContain('Section one');
+    // maxLevel 2 hides the third level.
+    expect(toc.textContent).not.toContain('Too deep');
+    expect(toc.textContent).toContain(
+      'Preview · page numbers are added on export',
+    );
+
+    const items = toc.querySelectorAll<HTMLElement>('.toc-item');
+    expect(items.length).toBe(2);
+    expect(items[0].style.paddingLeft).toBe('0px');
+    expect(items[1].style.paddingLeft).toBe('18px');
+
+    // The preview is not part of the editor: nothing inside is editable.
+    expect(toc.querySelectorAll('[contenteditable]').length).toBe(0);
+    expect(toc.isContentEditable).toBeFalse();
+
+    editor().commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 1 },
+          content: [{ type: 'text', text: 'Live heading' }],
+        },
+      ],
+    });
+    fixture.detectChanges();
+    expect(toc.textContent).toContain('Live heading');
+  });
+
+  it('applies a footnote mark to the current selection', () => {
+    setDocText('Important claim');
+
+    click('[data-action="footnote"]');
+    typeFootnoteText('Source: the archive');
+    click('[data-action="apply-footnote"]');
+
+    expect(marksOfFirstText()).toEqual(['footnote']);
+    const mark = topNodes()[0]?.content?.[0]?.marks?.[0];
+    expect(mark?.attrs?.['text']).toBe('Source: the archive');
+    const html = editor().getHTML();
+    expect(html).toContain('class="doc-footnote"');
+    expect(html).toContain('data-footnote="Source: the archive"');
+  });
+
+  it('inserts a numbered reference when there is no selection', () => {
+    setDocText('Body text');
+    editor().commands.setTextSelection(editor().state.doc.content.size - 1);
+    fixture.detectChanges();
+
+    click('[data-action="footnote"]');
+    typeFootnoteText('First note');
+    click('[data-action="apply-footnote"]');
+
+    const content = topNodes()[0]?.content ?? [];
+    expect(content.length).toBe(2);
+    expect(content[1]?.text).toBe('1');
+    expect(content[1]?.marks).toEqual([
+      { type: 'footnote', attrs: { text: 'First note' } },
+    ]);
+
+    editor().commands.setTextSelection(editor().state.doc.content.size - 1);
+    fixture.detectChanges();
+    click('[data-action="footnote"]');
+    typeFootnoteText('Second note');
+    click('[data-action="apply-footnote"]');
+    const updated = topNodes()[0]?.content ?? [];
+    expect(updated[2]?.text).toBe('2');
+  });
+
+  it('rejects an empty footnote and keeps the dialog open', () => {
+    setDocText('Body');
+    click('[data-action="footnote"]');
+    click('[data-action="apply-footnote"]');
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="footnote-dialog"]'),
+    ).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.tb-link-error')?.textContent,
+    ).toContain('Write the note text first.');
+    expect(marksOfFirstText()).toEqual([]);
+  });
+
+  it('edits the footnote at the cursor', () => {
+    setDocText('Reference');
+    click('[data-action="footnote"]');
+    typeFootnoteText('First note');
+    click('[data-action="apply-footnote"]');
+
+    editor().commands.setTextSelection(2);
+    fixture.detectChanges();
+    click('[data-action="footnote"]');
+
+    const input = fixture.nativeElement.querySelector(
+      '[data-testid="footnote-input"]',
+    ) as HTMLInputElement;
+    expect(input.value).toBe('First note');
+
+    input.value = 'Updated note';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    click('[data-action="apply-footnote"]');
+
+    const mark = topNodes()[0]?.content?.[0]?.marks?.[0];
+    expect(mark?.type).toBe('footnote');
+    expect(mark?.attrs?.['text']).toBe('Updated note');
+  });
+
+  it('parses and renders footnote HTML round trips', () => {
+    editor().commands.setContent(
+      '<p><sup class="doc-footnote" data-footnote="Parsed note">1</sup></p>',
+    );
+    fixture.detectChanges();
+
+    const mark = topNodes()[0]?.content?.[0]?.marks?.[0];
+    expect(mark).toEqual({ type: 'footnote', attrs: { text: 'Parsed note' } });
+
+    const html = editor().getHTML();
+    expect(html).toContain('doc-footnote');
+    expect(html).toContain('data-footnote="Parsed note"');
+  });
+
+  it('applies a paragraph style and disables it on headings', () => {
+    setDocText('Lead paragraph');
+
+    const select = fixture.nativeElement.querySelector(
+      '[data-testid="paragraph-style"]',
+    ) as HTMLSelectElement;
+    expect(select.disabled).toBeFalse();
+
+    select.value = 'lead';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(topNodes()[0]?.attrs?.['style']).toBe('lead');
+    expect(component.currentJson().content.content?.[0]?.attrs?.['style']).toBe(
+      'lead',
+    );
+    expect(editor().getHTML()).toContain('doc-p-lead');
+    expect(
+      fixture.nativeElement.querySelector('.doc-prose .doc-p-lead'),
+    ).not.toBeNull();
+
+    selectBlockType('2');
+    editor().commands.setTextSelection(2);
+    fixture.detectChanges();
+    const headingSelect = fixture.nativeElement.querySelector(
+      '[data-testid="paragraph-style"]',
+    ) as HTMLSelectElement;
+    expect(headingSelect.disabled).toBeTrue();
   });
 
   it('clamps the zoom at 50 and 150 percent', () => {
@@ -952,6 +1284,98 @@ describe('DocumentEditor', () => {
       await Promise.resolve();
       expect(wails.saveDocument).not.toHaveBeenCalled();
       expect(wails.openDocument).not.toHaveBeenCalled();
+    });
+
+    it('loads a Markdown import, clears the path and keeps it dirty', async () => {
+      component.filePath.set('/home/ivan/old.ffdoc');
+      wails.importMarkdownDocument.and.resolveTo(
+        openResponse({
+          path: '/home/ivan/notes.md',
+          content: JSON.stringify({
+            version: DOCUMENT_VERSION,
+            settings: { title: 'Imported title' },
+            content: paragraph('Imported body'),
+          }),
+        }),
+      );
+
+      await component.importMarkdown();
+      fixture.detectChanges();
+
+      expect(wails.importDOCXDocument).not.toHaveBeenCalled();
+      expect(docText()).toBe('Imported body');
+      expect(component.settings().title).toBe('Imported title');
+      expect(component.filePath()).toBe('');
+      expect(component.dirty()).toBeTrue();
+      expect(noticeText()).toBe('Imported notes.md.');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="warnings-dialog"]'),
+      ).toBeNull();
+    });
+
+    it('opens the warnings dialog with every import warning', async () => {
+      wails.importDOCXDocument.and.resolveTo(
+        openResponse({
+          path: '/home/ivan/report.docx',
+          content: JSON.stringify({
+            version: DOCUMENT_VERSION,
+            settings: {},
+            content: paragraph('Word body'),
+          }),
+          warnings: [
+            'Table 1 lost its borders.',
+            'Image 2 uses an unsupported format.',
+          ],
+        }),
+      );
+
+      await component.importDocx();
+      fixture.detectChanges();
+
+      expect(docText()).toBe('Word body');
+      expect(component.warningsOpen()).toBeTrue();
+      const dialog = query<HTMLElement>('warnings-dialog');
+      expect(dialog.getAttribute('role')).toBe('dialog');
+      expect(dialog.getAttribute('aria-modal')).toBe('true');
+      const items = Array.from(
+        dialog.querySelectorAll('[data-testid="warnings-list"] li'),
+      ).map((item) => item.textContent?.trim());
+      expect(items).toEqual([
+        'Table 1 lost its borders.',
+        'Image 2 uses an unsupported format.',
+      ]);
+
+      click('[data-action="close-warnings"]');
+      expect(component.warningsOpen()).toBeFalse();
+      expect(component.importWarnings()).toEqual([]);
+    });
+
+    it('leaves the document alone when the import is canceled', async () => {
+      makeDirty('Keep this');
+      wails.importMarkdownDocument.and.resolveTo(
+        openResponse({ canceled: true }),
+      );
+
+      await component.importMarkdown();
+      fixture.detectChanges();
+
+      expect(docText()).toBe('Keep this');
+      expect(component.filePath()).toBe('');
+      expect(component.dirty()).toBeTrue();
+      expect(component.notice()).toBeNull();
+    });
+
+    it('shows the import error message when the conversion fails', async () => {
+      wails.importDOCXDocument.and.resolveTo(
+        openResponse({ success: false, message: 'Not a Word file' }),
+      );
+
+      await component.importDocx();
+      fixture.detectChanges();
+
+      expect(component.notice()?.tone).toBe('error');
+      expect(noticeText()).toBe('Not a Word file');
+      expect(component.warningsOpen()).toBeFalse();
     });
   });
 });

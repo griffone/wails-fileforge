@@ -110,6 +110,15 @@
   background-image: none;
 }
 
+.tb-select-narrow {
+  min-width: 96px;
+}
+
+.tb-select:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .tb-chevron {
   position: absolute;
   right: 8px;

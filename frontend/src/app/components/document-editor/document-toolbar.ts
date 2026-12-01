@@ -1,10 +1,13 @@
 import {
   Component,
+  ElementRef,
   HostListener,
   effect,
+  inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import type { Editor } from '@tiptap/core';
 import {
@@ -31,6 +34,7 @@ import {
   SeparatorHorizontal,
   SquareCode,
   Strikethrough,
+  Superscript,
   Table,
   TableCellsMerge,
   TableCellsSplit,
@@ -44,7 +48,16 @@ import {
   X,
 } from 'lucide-angular';
 
-import { parseLinkHref } from './document-model';
+import { I18nService } from '../../services/i18n.service';
+import {
+  FOOTNOTE_TEXT_MAX,
+  PARAGRAPH_STYLES,
+  nextFootnoteNumber,
+  normalizeFootnoteText,
+  normalizeParagraphStyle,
+  parseLinkHref,
+  type ParagraphStyle,
+} from './document-model';
 
 type Alignment = 'left' | 'center' | 'right' | 'justify';
 
@@ -87,6 +100,7 @@ const HIGHLIGHT_COLORS: readonly Swatch[] = [
 export class DocumentToolbar {
   readonly editor = input<Editor | null>(null);
   readonly imageRequested = output<void>();
+  readonly i18n = inject(I18nService);
 
   readonly icons = {
     undo: Undo2,
@@ -110,6 +124,7 @@ export class DocumentToolbar {
     codeBlock: SquareCode,
     horizontalRule: Minus,
     link: Link,
+    footnote: Superscript,
     image: ImagePlus,
     table: Table,
     addRowBefore: Rows3,
@@ -137,10 +152,18 @@ export class DocumentToolbar {
     'right',
     'justify',
   ];
+  readonly paragraphStyles = PARAGRAPH_STYLES;
+  readonly footnoteMaxLength = FOOTNOTE_TEXT_MAX;
+
+  private readonly footnoteInput =
+    viewChild<ElementRef<HTMLInputElement>>('footnoteInput');
 
   readonly linkOpen = signal(false);
   readonly linkValue = signal('');
   readonly linkError = signal('');
+  readonly footnoteOpen = signal(false);
+  readonly footnoteValue = signal('');
+  readonly footnoteError = signal('');
   readonly tableMenuOpen = signal(false);
   readonly colorMenuOpen = signal(false);
   readonly highlightMenuOpen = signal(false);
@@ -222,6 +245,48 @@ export class DocumentToolbar {
     this.revision();
     const language = this.editor()?.getAttributes('codeBlock')['language'];
     return typeof language === 'string' ? language : '';
+  }
+
+  protected headingActive(): boolean {
+    this.revision();
+    return this.editor()?.isActive('heading') ?? false;
+  }
+
+  protected paragraphStyle(): ParagraphStyle {
+    this.revision();
+    const editor = this.editor();
+    if (!editor || editor.isActive('heading')) {
+      return 'normal';
+    }
+    return normalizeParagraphStyle(editor.getAttributes('paragraph')['style']);
+  }
+
+  protected paragraphStyleLabel(style: ParagraphStyle): string {
+    switch (style) {
+      case 'lead':
+        return this.i18n.t('documentEditor.style.lead');
+      case 'caption':
+        return this.i18n.t('documentEditor.style.caption');
+      default:
+        return this.i18n.t('documentEditor.style.normal');
+    }
+  }
+
+  protected onParagraphStyle(event: Event): void {
+    const style = normalizeParagraphStyle(
+      (event.target as HTMLSelectElement).value,
+    );
+    const editor = this.editor();
+    // Headings carry a level, not a paragraph style.
+    if (!editor || editor.isActive('heading')) {
+      return;
+    }
+    editor.chain().focus().updateAttributes('paragraph', { style }).run();
+  }
+
+  protected footnoteActive(): boolean {
+    this.revision();
+    return this.editor()?.isActive('footnote') ?? false;
   }
 
   // -------------------------------------------------------------------------
@@ -406,6 +471,89 @@ export class DocumentToolbar {
   protected removeLink(): void {
     this.editor()?.chain().focus().extendMarkRange('link').unsetLink().run();
     this.closeLinkDialog();
+  }
+
+  // -------------------------------------------------------------------------
+  // Footnote dialog
+  // -------------------------------------------------------------------------
+
+  protected openFootnoteDialog(): void {
+    const editor = this.editor();
+    if (!editor) {
+      return;
+    }
+    const existing = editor.getAttributes('footnote')['text'];
+    this.footnoteValue.set(typeof existing === 'string' ? existing : '');
+    this.footnoteError.set('');
+    this.footnoteOpen.set(true);
+    void Promise.resolve().then(() =>
+      this.footnoteInput()?.nativeElement.focus(),
+    );
+  }
+
+  protected closeFootnoteDialog(): void {
+    this.footnoteOpen.set(false);
+    this.footnoteError.set('');
+  }
+
+  protected onFootnoteInput(event: Event): void {
+    this.footnoteValue.set((event.target as HTMLInputElement).value);
+    this.footnoteError.set('');
+  }
+
+  /**
+   * Applies the note text to the selection, updates the note at the cursor, or
+   * inserts a numbered reference when the cursor is simply inside text.
+   */
+  protected applyFootnote(): void {
+    const editor = this.editor();
+    if (!editor) {
+      return;
+    }
+
+    const raw = this.footnoteValue().trim();
+    if (!raw) {
+      this.footnoteError.set(this.i18n.t('documentEditor.footnote.empty'));
+      return;
+    }
+    if (Array.from(raw).length > FOOTNOTE_TEXT_MAX) {
+      this.footnoteError.set(this.i18n.t('documentEditor.footnote.tooLong', {
+        max: FOOTNOTE_TEXT_MAX,
+      }));
+      return;
+    }
+    const text = normalizeFootnoteText(raw);
+    if (!text) {
+      this.footnoteError.set(this.i18n.t('documentEditor.footnote.empty'));
+      return;
+    }
+
+    const chain = editor.chain().focus();
+    if (editor.isActive('footnote')) {
+      chain.extendMarkRange('footnote').setMark('footnote', { text }).run();
+    } else if (!editor.state.selection.empty) {
+      chain.setMark('footnote', { text }).run();
+    } else {
+      const reference = String(nextFootnoteNumber(editor.getJSON()));
+      chain
+        .insertContent({
+          type: 'text',
+          text: reference,
+          marks: [{ type: 'footnote', attrs: { text } }],
+        })
+        .run();
+    }
+    this.closeFootnoteDialog();
+  }
+
+  protected removeFootnote(): void {
+    this.editor()
+      ?.chain()
+      .focus()
+      .extendMarkRange('footnote')
+      .unsetMark('footnote')
+      .run();
+    this.closeFootnoteDialog();
   }
 
   // -------------------------------------------------------------------------

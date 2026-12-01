@@ -200,6 +200,8 @@
 /* -- Prose ----------------------------------------------------------------
    The TipTap tree is created at runtime by ProseMirror, so its selectors are
    reached through ::ng-deep while inheriting the paper's CSS variables.
+   The cover and table-of-contents bands live in the global stylesheet to keep
+   this component under its style budget.
    ------------------------------------------------------------------------- */
 
 :host ::ng-deep .doc-prose {
@@ -633,6 +635,10 @@
 /* -- File actions --------------------------------------------------------- */
 
 .doc-export-wrap {
+  position: relative;
+}
+
+.doc-import-wrap {
   position: relative;
 }
 

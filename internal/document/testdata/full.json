@@ -77,7 +77,13 @@
             "content": [
               {
                 "type": "paragraph",
-                "content": [{ "type": "text", "text": "First bullet" }]
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "First bullet",
+                    "marks": [{ "type": "footnote", "attrs": { "text": "Budget figures are estimates." } }]
+                  }
+                ]
               }
             ]
           },

@@ -40,18 +40,74 @@ marks are rejected with a message naming the block, never silently dropped
 
 | Group | Supported |
 | --- | --- |
-| Blocks | Paragraph, Heading 1-3, bullet/ordered/task lists, blockquote, code block, horizontal rule, page break |
-| Inline | Bold, italic, underline, strike, inline code, highlight, text colour, links |
+| Blocks | Paragraph (normal/lead/caption), Heading 1-3, bullet/ordered/task lists, blockquote, code block, horizontal rule, page break |
+| Inline | Bold, italic, underline, strike, inline code, highlight, text colour, links, footnotes |
 | Media | Images (picker, drag or paste), embedded in the project |
 | Tables | Insert, rows/columns, merge/split cells, header row, per-cell alignment |
 | Layout | A4/Letter/Legal, portrait/landscape, four margins, sans/serif/mono, size, line height |
 | Chrome | Title, header and footer with `{page}`, `{pages}`, `{title}`, `{date}` |
+| Structure | Cover page, automatic table of contents, section numbering |
+| Templates | Minimal, Report, Academic, Letter (presets for page, margins, fonts, cover, TOC and numbering) |
 
 Drafts autosave locally 800 ms after the last change and are restored on the next
 open, with an explicit "Start new document" action.
 
 Shortcuts: `Ctrl/Cmd+S` save, `Ctrl/Cmd+Shift+S` save as, `Ctrl/Cmd+O` open,
 `Ctrl/Cmd+B/I/U` marks, `Ctrl/Cmd+Enter` page break.
+
+
+## Phase 2
+
+### Cover page
+
+Title, subtitle, author and date on page 1, with the running header and footer
+starting on the body. The cover can never be enabled without a title: the switch
+stays disabled until there is one.
+
+### Table of contents
+
+Entries are generated from the headings, not typed. In the editor you see a
+non-editable preview with dotted leaders and no page numbers; page numbers only
+exist once a paginated format is rendered.
+
+- **PDF**: the exporter lays the document out twice, first to learn each heading's
+  page and then to print the final numbers, so the page numbers are real.
+- **DOCX**: a real `TOC` field with the configured level range. Word and LibreOffice
+  do not populate fields on open: update it (Word: right-click → Update Field, or
+  F9; LibreOffice: Tools → Update → Indexes and Tables).
+
+### Section numbering
+
+`1.`, `1.1`, `1.1.1` are computed from the heading hierarchy and applied
+consistently in Markdown, DOCX and PDF. A document that opens at H2 numbers it
+`1.1` rather than `0.1`.
+
+### Paragraph styles
+
+`Lead` (larger, muted) and `Caption` (smaller, italic, muted) map to real Word
+styles in DOCX and to matching typography in PDF; Markdown keeps captions italic
+and drops leads.
+
+### Footnotes
+
+Real footnotes in PDF: the reference is a raised number and the note lives in a
+band at the bottom of the same page, continuing on the next page when it overflows.
+
+DOCX has no footnote support in the writer library, so a footnote there becomes an
+inline `[n]` reference plus a **Notes** section at the end. It is honest about it:
+the DOCX format comment and this page say so.
+
+### Import
+
+- **Markdown**: headings, marks, nested and task lists, tables with alignment,
+  quotes, fenced code, images (embedded from disk) and footnotes. Headings deeper
+  than H3 are clamped, HTML is dropped, remote images are not downloaded, and
+  document settings are reset to defaults with a warning list.
+- **DOCX**: headings, paragraphs and runs (bold/italic/underline/strike/colour),
+  hyperlinks, images, tables and page settings from the first section. Lists lose
+  their numbering (the reader has no numbering model), headers/footers and
+  footnotes are ignored, multiple sections are flattened and fields other than
+  hyperlinks are dropped. Every loss is reported in the warnings dialog.
 
 ## Export fidelity
 
@@ -104,8 +160,11 @@ files.
 ## Limits
 
 - One document per window; no tabs yet.
-- No automatic table of contents, section numbering, footnotes, cover pages,
-  named styles/templates, or importing `.md`/`.docx` (planned for a later phase).
+- DOCX footnotes are endnotes and DOCX imports lose list numbering: both are
+  limits of the writer/reader library, reported to the user.
+- A DOCX table of contents needs a manual field update the first time it is opened.
+- Markdown cannot carry a cover, a TOC, colours or alignment; it exports the text,
+  the structure and the notes.
 - DOCX/PDF pagination is best effort: a table row taller than the page overflows
   rather than splitting.
 - The `.ffdoc` format is versioned; a future version bump will migrate older files

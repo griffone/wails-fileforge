@@ -2,8 +2,10 @@ package document
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -161,6 +163,10 @@ func TestParseNormalizesDefaults(t *testing.T) {
 		FontFamily:  DefaultFontFamily,
 		FontSizePT:  DefaultFontSizePT,
 		LineHeight:  DefaultLineHeight,
+		TableOfContents: TOCSettings{
+			Title:    DefaultTOCTitle,
+			MaxLevel: DefaultTOCMaxLevel,
+		},
 	}
 	if doc.Settings != want {
 		t.Errorf("settings = %+v, want %+v", doc.Settings, want)
@@ -467,13 +473,153 @@ func TestValidateRejections(t *testing.T) {
 			want: "unsupported placeholder {totalPages}",
 		},
 		{
+			name: "toc max level above three",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.TableOfContents.MaxLevel = 4
+				return doc
+			},
+			want: "tableOfContents.maxLevel must be between 1 and 3, got 4",
+		},
+		{
+			name: "toc max level below one",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.TableOfContents.MaxLevel = -1
+				return doc
+			},
+			want: "tableOfContents.maxLevel must be between 1 and 3, got -1",
+		},
+		{
+			name: "toc title above the limit",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.TableOfContents.Title = strings.Repeat("a", maxTOCTitleRunes+1)
+				return doc
+			},
+			want: "tableOfContents.title exceeds the limit of 200 characters",
+		},
+		{
+			name: "unsupported template",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.Template = "fancy"
+				return doc
+			},
+			want: `template "fancy" is not supported (use minimal, report, academic, letter or an empty value)`,
+		},
+		{
+			name: "cover enabled without a title",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.Cover.Enabled = true
+				return doc
+			},
+			want: "cover title is required when the cover page is enabled",
+		},
+		{
+			name: "cover enabled with a blank title",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.Cover.Enabled = true
+				doc.Settings.Cover.Title = "   "
+				return doc
+			},
+			want: "cover title is required when the cover page is enabled",
+		},
+		{
+			name: "cover title above the limit",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.Cover.Title = strings.Repeat("a", maxCoverTitleRunes+1)
+				return doc
+			},
+			want: "cover.title exceeds the limit of 200 characters",
+		},
+		{
+			name: "cover subtitle above the limit",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.Cover.Subtitle = strings.Repeat("a", maxCoverSubtitleRunes+1)
+				return doc
+			},
+			want: "cover.subtitle exceeds the limit of 300 characters",
+		},
+		{
+			name: "cover author above the limit",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.Cover.Author = strings.Repeat("a", maxCoverAuthorRunes+1)
+				return doc
+			},
+			want: "cover.author exceeds the limit of 120 characters",
+		},
+		{
+			name: "cover date above the limit",
+			doc: func() *Document {
+				doc := emptyDoc()
+				doc.Settings.Cover.Date = strings.Repeat("a", maxCoverDateRunes+1)
+				return doc
+			},
+			want: "cover.date exceeds the limit of 60 characters",
+		},
+		{
+			name: "unsupported paragraph style",
+			doc: func() *Document {
+				return emptyDoc(Node{Type: "paragraph", Attrs: map[string]any{"style": "fancy"}, Content: []Node{txt("x")}})
+			},
+			want: `paragraph style "fancy" is not supported (use normal, lead or caption)`,
+		},
+		{
+			name: "style on a heading",
+			doc: func() *Document {
+				return emptyDoc(Node{Type: "heading", Attrs: map[string]any{"level": 1, "style": "lead"}, Content: []Node{txt("x")}})
+			},
+			want: "heading does not take a style",
+		},
+		{
+			name: "footnote without text",
+			doc: func() *Document {
+				return emptyDoc(para(txt("x", Mark{Type: "footnote"})))
+			},
+			want: `footnote mark requires a "text"`,
+		},
+		{
+			name: "empty footnote text",
+			doc: func() *Document {
+				return emptyDoc(para(txt("x", Mark{Type: "footnote", Attrs: map[string]any{"text": ""}})))
+			},
+			want: "footnote text must not be empty",
+		},
+		{
+			name: "blank footnote text",
+			doc: func() *Document {
+				return emptyDoc(para(txt("x", Mark{Type: "footnote", Attrs: map[string]any{"text": "   "}})))
+			},
+			want: "footnote text must not be empty",
+		},
+		{
+			name: "footnote text above the limit",
+			doc: func() *Document {
+				return emptyDoc(para(txt("x", Mark{Type: "footnote", Attrs: map[string]any{"text": strings.Repeat("n", maxFootnoteTextRunes+1)}})))
+			},
+			want: "footnote text exceeds the limit of 500 characters",
+		},
+		{
+			name: "footnote inside a code block",
+			doc: func() *Document {
+				return emptyDoc(Node{Type: "codeBlock", Content: []Node{txt("x", Mark{Type: "footnote", Attrs: map[string]any{"text": "note"}})}})
+			},
+			want: "text inside a code block cannot carry marks",
+		},
+		{
 			name: "unsupported version",
 			doc: func() *Document {
 				doc := emptyDoc()
-				doc.Version = 2
+				doc.Version = 3
 				return doc
 			},
-			want: "unsupported document version 2",
+			want: "unsupported document version 3",
 		},
 		{
 			name: "root node is not a doc",
@@ -521,6 +667,158 @@ func TestParseSurfacesValidationErrors(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "heading level 7 is not supported") {
 		t.Fatalf("error = %q", err)
+	}
+}
+
+// version1Fixture is a version 1 document that uses the Phase 2 additions:
+// a named paragraph style and a footnote. It must load as version 2 without
+// changing any content.
+const version1Fixture = `{"version":1,
+ "content":{"type":"doc","content":[
+   {"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"Title"}]},
+   {"type":"paragraph","attrs":{"style":"lead"},"content":[
+     {"type":"text","text":"Body","marks":[{"type":"footnote","attrs":{"text":"A note."}}]}
+   ]}
+ ]}}`
+
+func TestParseUpgradesVersion1ToVersion2(t *testing.T) {
+	doc, err := Parse([]byte(version1Fixture))
+	if err != nil {
+		t.Fatalf("parse version 1 fixture: %v", err)
+	}
+
+	if CurrentVersion != 2 {
+		t.Fatalf("CurrentVersion = %d, want 2", CurrentVersion)
+	}
+	if doc.Version != CurrentVersion {
+		t.Errorf("version = %d, want %d (a v1 document is upgraded on load)", doc.Version, CurrentVersion)
+	}
+	wantTOC := TOCSettings{Title: DefaultTOCTitle, MaxLevel: DefaultTOCMaxLevel}
+	if doc.Settings.TableOfContents != wantTOC {
+		t.Errorf("tableOfContents = %+v, want %+v", doc.Settings.TableOfContents, wantTOC)
+	}
+	if doc.Settings.Cover != (CoverSettings{}) {
+		t.Errorf("cover = %+v, want the zero value", doc.Settings.Cover)
+	}
+	if doc.Settings.Template != "" {
+		t.Errorf("template = %q, want empty", doc.Settings.Template)
+	}
+	if doc.Settings.SectionNumbering {
+		t.Error("sectionNumbering = true, want false")
+	}
+}
+
+func TestParseVersion1RoundTripKeepsContent(t *testing.T) {
+	var input struct {
+		Content json.RawMessage `json:"content"`
+	}
+	if err := json.Unmarshal([]byte(version1Fixture), &input); err != nil {
+		t.Fatalf("decode fixture: %v", err)
+	}
+
+	doc, err := Parse([]byte(version1Fixture))
+	if err != nil {
+		t.Fatalf("parse version 1 fixture: %v", err)
+	}
+
+	encoded, err := json.Marshal(doc.Content)
+	if err != nil {
+		t.Fatalf("encode content: %v", err)
+	}
+
+	var want, got any
+	if err := json.Unmarshal(input.Content, &want); err != nil {
+		t.Fatalf("decode expected content: %v", err)
+	}
+	if err := json.Unmarshal(encoded, &got); err != nil {
+		t.Fatalf("decode exported content: %v", err)
+	}
+	if !reflect.DeepEqual(want, got) {
+		t.Errorf("content changed across a v1 round trip\n--- want ---\n%s\n--- got ---\n%s", input.Content, encoded)
+	}
+}
+
+func TestParseRejectsFutureVersion(t *testing.T) {
+	_, err := Parse([]byte(`{"version":3,"content":{"type":"doc"}}`))
+	if err == nil {
+		t.Fatal("expected an error for version 3, got nil")
+	}
+	for _, want := range []string{"unsupported document version 3", "supports versions 1 to 2"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error = %q, want it to contain %q", err, want)
+		}
+	}
+}
+
+func TestParseAcceptsVersion2(t *testing.T) {
+	doc, err := Parse([]byte(`{"version":2,"content":{"type":"doc"},"settings":{"sectionNumbering":true,"template":"report","tableOfContents":{"enabled":true,"maxLevel":2},"cover":{"enabled":true,"title":"Report"}}}`))
+	if err != nil {
+		t.Fatalf("parse version 2 document: %v", err)
+	}
+	if doc.Version != 2 {
+		t.Errorf("version = %d, want 2", doc.Version)
+	}
+	if !doc.Settings.SectionNumbering || doc.Settings.Template != "report" {
+		t.Errorf("settings = %+v", doc.Settings)
+	}
+	if got := doc.Settings.TableOfContents.Title; got != DefaultTOCTitle {
+		t.Errorf("tableOfContents.title = %q, want %q", got, DefaultTOCTitle)
+	}
+	if got := doc.Settings.TableOfContents.MaxLevel; got != 2 {
+		t.Errorf("tableOfContents.maxLevel = %d, want 2", got)
+	}
+}
+
+func TestParseRejectsInvalidPhase2Settings(t *testing.T) {
+	tests := []struct {
+		name string
+		json string
+		want string
+	}{
+		{
+			name: "future version",
+			json: `{"version":3,"content":{"type":"doc"}}`,
+			want: "unsupported document version 3",
+		},
+		{
+			name: "toc max level",
+			json: `{"version":2,"content":{"type":"doc"},"settings":{"tableOfContents":{"maxLevel":9}}}`,
+			want: "tableOfContents.maxLevel must be between 1 and 3, got 9",
+		},
+		{
+			name: "cover without title",
+			json: `{"version":2,"content":{"type":"doc"},"settings":{"cover":{"enabled":true}}}`,
+			want: "cover title is required when the cover page is enabled",
+		},
+		{
+			name: "template",
+			json: `{"version":2,"content":{"type":"doc"},"settings":{"template":"fancy"}}`,
+			want: `template "fancy" is not supported`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Parse([]byte(tt.json))
+			if err == nil {
+				t.Fatal("expected an error, got nil")
+			}
+			if !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("error = %q, want it to contain %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestValidateAcceptsPhase2Settings(t *testing.T) {
+	doc := emptyDoc(para(txt("x")))
+	doc.Settings.SectionNumbering = true
+	doc.Settings.Template = "academic"
+	doc.Settings.TableOfContents = TOCSettings{Enabled: true, Title: "Table of contents", MaxLevel: 2}
+	doc.Settings.Cover = CoverSettings{Enabled: true, Title: "Cover", Subtitle: "Sub", Author: "Ada", Date: "2026-11-30"}
+
+	if err := doc.Validate(); err != nil {
+		t.Fatalf("validate phase 2 settings: %v", err)
 	}
 }
 
