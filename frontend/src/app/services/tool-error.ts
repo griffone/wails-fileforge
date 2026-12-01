@@ -17,6 +17,7 @@ export type ToolErrorKind =
   | 'dependencyMissing'
   | 'cancelled'
   | 'noBookmarks'
+  | 'protectedInput'
   | 'checksumMismatch'
   | 'sidecarMissing'
   | 'sidecarInvalid'
@@ -81,6 +82,14 @@ const NO_BOOKMARKS: ToolErrorSeed = {
   title: 'This PDF has no bookmarks.',
   description:
     'Choose Every page, Page ranges, Selected pages or Pages per file instead.',
+  action: 'none',
+};
+
+const PROTECTED_INPUT: ToolErrorSeed = {
+  kind: 'protectedInput',
+  title: 'This PDF is password-protected.',
+  description:
+    'Open it once with the password, save an unlocked copy, and add that file instead.',
   action: 'none',
 };
 
@@ -209,6 +218,9 @@ function seedForCode(code: string): ToolErrorSeed | null {
   }
   if (matchesAny(code, UNCLASSIFIED_CODES)) {
     return UNCLASSIFIED;
+  }
+  if (matchesAny(code, ['*PROTECTED*'])) {
+    return PROTECTED_INPUT;
   }
   if (matchesAny(code, OUTPUT_EXISTS_CODES)) {
     return OUTPUT_EXISTS;

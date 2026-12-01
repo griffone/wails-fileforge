@@ -46,6 +46,12 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
     expectText: false,
   },
   { path: '/checksum', tag: 'app-checksum', selector: 'h1.page-title' },
+  {
+    path: '/pdf-to-images',
+    tag: 'app-pdf-to-images',
+    selector: '#pdf-to-images-pages',
+    expectText: false,
+  },
   { path: '/duplicates', tag: 'app-duplicates', selector: '.page-readonly' },
   { path: '/insights', tag: 'app-insights', selector: 'h1.page-title' },
   { path: '/settings', tag: 'app-settings', selector: '#settings-output-title' },

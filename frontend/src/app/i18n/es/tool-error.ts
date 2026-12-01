@@ -14,6 +14,9 @@ export const toolErrorEs = {
   'toolError.dependencyMissing.title': 'Falta una herramienta necesaria.',
   'toolError.dependencyMissing.description':
     'Instala la dependencia que falta y vuelve a intentarlo.',
+  'toolError.protectedInput.title': 'Este PDF está protegido con contraseña.',
+  'toolError.protectedInput.description':
+    'Ábrelo una vez con la contraseña, guarda una copia desbloqueada y agrega ese archivo.',
   'toolError.cancelled.title': 'Cancelado.',
   'toolError.cancelled.description': 'No se modificó ningún archivo.',
   'toolError.noBookmarks.title': 'Este PDF no tiene marcadores.',

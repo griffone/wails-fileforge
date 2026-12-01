@@ -149,6 +149,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'pdf-to-images',
+    loadComponent: () =>
+      import('./components/pdf-to-images/pdf-to-images').then(
+        (m) => m.PdfToImages,
+      ),
+  },
+  {
     path: 'pdf-from-images',
     loadComponent: () =>
       import('./components/pdf-from-images/pdf-from-images').then(

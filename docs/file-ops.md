@@ -134,3 +134,83 @@ mismatch. Verification is the reason a checksum tool's output can be trusted.
 allowlist in `internal/mcp/tools.go` is prefix-based, and the same domain will
 host batch rename, which moves existing files; widening the prefix would expose
 a destructive operation without a per-tool decision.
+
+## PDF → images
+
+`tool.pdf.to_images` renders the selected pages of a PDF as PNG or JPEG images.
+Every page becomes its own file, and the batch never stops because one input is
+broken.
+
+### Renderer and flags
+
+Rendering uses poppler's `pdftoppm` (the Splash renderer) one page per process:
+`-f N -l N -singlefile -cropbox -r <dpi> -png` (or `-jpeg -jpegopt quality=<q>`)
+and `-gray` for grayscale. A per-page process keeps peak memory at one decoded
+page instead of a whole document, gives every planned file an exact name, and
+lets cancellation kill only the page that is running. Inputs run two at a time;
+the pages inside one input run sequentially. `pdftocairo` was evaluated as an
+alternative: it is faster on text-heavy documents and can emit a transparent
+background, but Splash is the renderer the poppler tools use by default, handles
+`-cropbox` and RGB JPEG predictably, and transparency is applied in-process
+instead (see below).
+
+### Page box, rotation and naming
+
+Exports follow the **crop box**, the rectangle a PDF viewer shows; the media box
+can include bleed, printer marks or content the author clipped away. A page with
+`/Rotate 90` or `/Rotate 270` reports its visual width and height, so a 100×200
+point page rotated 90° exports as 200×100 points.
+
+Files are named `<stem>_page-<page>.<png|jpg>`, zero-padded to the width of the
+document page count (`report_page-01` … `report_page-10`). Padding follows the
+document, not the selection, so exporting one page and exporting every page use
+the same file name. Existing names are never overwritten; a collision becomes
+`report_page-01-2.png` and the plan says so.
+
+### DPI and size
+
+Pixel size grows quadratically with DPI: doubling the resolution quadruples the
+pixel count. The table shows an A4 page (595.28 × 841.89 pt); poppler rounds each
+axis up.
+
+| DPI | Pixels per A4 page | Megapixels | Decoded RGBA memory |
+| --- | --- | --- | --- |
+| 72 | 596 × 842 | 0.5 MP | ≈ 2 MB |
+| 150 | 1241 × 1754 | 2.2 MP | ≈ 9 MB |
+| 300 | 2481 × 3508 | 8.7 MP | ≈ 35 MB |
+| 600 | 4961 × 7016 | 34.8 MP | ≈ 139 MB |
+
+PNG files are lossless and larger; JPEG stays much smaller at the cost of
+quality (`quality` 1–100, default 85, JPEG only). The plan estimates the decoded
+size of an input as `pixels × 4 bytes` and warns above **1 GiB** per input, so a
+long run is never a surprise.
+
+### Limits and errors
+
+- **500 pages per input.** A larger selection fails the plan with
+  `PDF_TO_IMAGES_PAGE_LIMIT`; select a smaller range.
+- **72–600 DPI.** A value outside the range fails the plan with
+  `PDF_TO_IMAGES_DPI_INVALID`; the page only offers 72/150/300/600.
+- A PDF that needs a password fails the plan with the canonical
+  `PDF_PROTECTED_INPUT`, so poppler never waits for input. Permissions-only
+  encryption (an owner password with an empty user password) opens and renders.
+- A corrupt PDF is planned as a placeholder with a warning and reported as its
+  own failed item, so the readable inputs in the same batch still produce their
+  images. The aggregate error carries `pagesRendered` and `pagesPlanned` as the
+  advisory page-count parity check.
+
+### Verification
+
+Every page is checked before it is published: the image must decode, must not be
+empty, and its pixel size must equal `page box × dpi / 72` within one pixel. The
+image is rendered into a temp directory beside its destination and renamed into
+place only after that check, so a failed or cancelled page never leaves a partial
+file. The shared verifier then reads every output again (`image_dimensions`).
+
+### Transparency
+
+`transparent` is PNG-only and maps to alpha 0 for exactly-white pixels: the
+Splash background is flat white, so unpainted areas become transparent.
+Content that was antialiased against white keeps a light fringe, and the setting
+costs an extra decode/encode pass per page. JPEG output is always RGB, so
+DeviceCMYK documents are converted by poppler and never come out inverted.

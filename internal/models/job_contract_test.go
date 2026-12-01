@@ -279,6 +279,25 @@ func TestCanonicalErrorCodeClassifiesPDFCodes(t *testing.T) {
 	})
 }
 
+func TestCanonicalErrorCodeClassifiesPDFToImagesCodes(t *testing.T) {
+	assertCanonicalCodes(t, map[string]string{
+		"PDF_TO_IMAGES_COLOR_MODE_INVALID":           ErrorCodeValidationInvalidInput,
+		"PDF_TO_IMAGES_DPI_INVALID":                  ErrorCodeValidationInvalidInput,
+		"PDF_TO_IMAGES_FORMAT_INVALID":               ErrorCodeValidationInvalidInput,
+		"PDF_TO_IMAGES_PAGE_LIMIT":                   ErrorCodeValidationInvalidInput,
+		"PDF_TO_IMAGES_PAGE_SELECTION_INVALID":       ErrorCodeValidationInvalidInput,
+		"PDF_TO_IMAGES_PAGE_SELECTION_OUT_OF_BOUNDS": ErrorCodeValidationInvalidInput,
+		"PDF_TO_IMAGES_QUALITY_INVALID":              ErrorCodeValidationInvalidInput,
+		"PDF_TO_IMAGES_TRANSPARENT_UNSUPPORTED":      ErrorCodeValidationInvalidInput,
+		"PDF_TO_IMAGES_PDFTOPPM_MISSING":             ErrorCodeRuntimeDepMissing,
+		"PDF_TO_IMAGES_BATCH_ITEM":                   ErrorCodeExecIOTransient,
+		"PDF_TO_IMAGES_RENDER_FAILED":                ErrorCodeExecIOTransient,
+		"PDF_TO_IMAGES_INPUT_READ_FAILED":            ErrorCodeUnclassified,
+		"PDF_TO_IMAGES_PLAN_MISMATCH":                ErrorCodeUnclassified,
+		"PDF_TO_IMAGES_VERIFY_FAILED":                ErrorCodeUnclassified,
+	})
+}
+
 func TestCanonicalErrorCodeClassifiesVideoCodes(t *testing.T) {
 	assertCanonicalCodes(t, map[string]string{
 		"VIDEO_AUDIO_SYNC_BITRATE_INVALID":          ErrorCodeValidationInvalidInput,

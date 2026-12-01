@@ -1,0 +1,330 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t(copy.eyebrow) }}</p>
+        <h1 class="page-title">
+          {{ i18n.t(copy.titleLead) }}
+          <em>{{ i18n.t(copy.titleTail) }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t(copy.sub) }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('pdfToImages.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.intakeTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.intakeSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            [accept]="acceptAttribute"
+            [title]="i18n.t(copy.dropTitle)"
+            [hint]="i18n.t(copy.dropHint)"
+            [ariaLabel]="i18n.t(copy.dropAria)"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('pdfPageOps.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (overPageCap()) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ i18n.t('pdfToImages.intake.overCap') }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('pdfToImages.options.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('pdfToImages.options.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">
+            <lucide-icon [img]="imageIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+            {{ outputBadge() }}
+          </span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="pdf-to-images-dpi-label">{{ i18n.t('pdfToImages.dpi.label') }}</span>
+            <div class="preset-grid dpi-grid" role="group" aria-labelledby="pdf-to-images-dpi-label">
+              @for (option of dpiPresets; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === dpi()"
+                  [attr.aria-pressed]="option === dpi()"
+                  [attr.data-dpi]="option"
+                  (click)="selectDpi(option)"
+                >
+                  <span class="preset-label">{{ dpiLabel(option) }}</span>
+                  <span class="preset-hint">{{ dpiHint(option) }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" id="pdf-to-images-format-label">{{ i18n.t('pdfToImages.format.label') }}</span>
+            <div class="preset-grid" role="group" aria-labelledby="pdf-to-images-format-label">
+              @for (option of formats; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === format()"
+                  [attr.aria-pressed]="option === format()"
+                  [attr.data-format]="option"
+                  (click)="selectFormat(option)"
+                >
+                  <span class="preset-label">{{ formatLabel(option) }}</span>
+                  <span class="preset-hint">{{ formatHint(option) }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (showQuality()) {
+            <div class="field">
+              <label class="label" for="pdf-to-images-quality">{{ i18n.t('pdfToImages.quality.label') }}</label>
+              <input
+                id="pdf-to-images-quality"
+                class="input quality-input"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                [value]="quality()"
+                aria-describedby="pdf-to-images-quality-help"
+                (input)="onQualityInput($event)"
+              />
+              <p id="pdf-to-images-quality-help" class="field-help">
+                {{ i18n.t('pdfToImages.quality.help') }}
+              </p>
+            </div>
+          }
+
+          <div class="field">
+            <span class="label" id="pdf-to-images-color-label">{{ i18n.t('pdfToImages.colorMode.label') }}</span>
+            <div class="preset-grid" role="group" aria-labelledby="pdf-to-images-color-label">
+              @for (option of colorModes; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === colorMode()"
+                  [attr.aria-pressed]="option === colorMode()"
+                  [attr.data-color-mode]="option"
+                  (click)="selectColorMode(option)"
+                >
+                  <span class="preset-label">{{ colorModeLabel(option) }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (format() === 'png') {
+            <div class="field">
+              <label class="check-row" for="pdf-to-images-transparent">
+                <input
+                  id="pdf-to-images-transparent"
+                  type="checkbox"
+                  [checked]="transparent()"
+                  (change)="onTransparentToggle($event)"
+                />
+                {{ i18n.t('pdfToImages.transparent.label') }}
+              </label>
+              <p class="field-help">{{ i18n.t('pdfToImages.transparent.help') }}</p>
+            </div>
+          }
+
+          <div class="field">
+            <label class="label" for="pdf-to-images-pages">{{ i18n.t('pdfPageOps.pages.label') }}</label>
+            <input
+              id="pdf-to-images-pages"
+              class="input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              [attr.placeholder]="i18n.t('pdfPageOps.pages.placeholder')"
+              aria-describedby="pdf-to-images-pages-help"
+              [value]="pages()"
+              (input)="onPagesInput($event)"
+            />
+            <p id="pdf-to-images-pages-help" class="field-help">
+              {{ i18n.t('pdfPageOps.pages.help') }}
+            </p>
+            @if (pageError(); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
+          </div>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [visibleLimit]="8"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (estimatedLabel(); as estimate) {
+            <p class="field-help">{{ estimate }}</p>
+          }
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('pdfPageOps.output.useOriginalFolders') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('pdfPageOps.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('pdfPageOps.progress.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        [toolLabel]="toolLabel"
+        [verbPast]="verbPast"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+
+      @if (pageGroups().length > 0) {
+        <section class="panel page-groups-panel" [attr.aria-label]="i18n.t('pdfToImages.results.aria')">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">{{ i18n.t('pdfToImages.results.title') }}</h2>
+              <p class="panel-sub">{{ i18n.t('pdfToImages.results.sub') }}</p>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <ul class="page-groups">
+              @for (group of pageGroups(); track group.path) {
+                <li class="page-group">
+                  <div class="page-group-copy">
+                    <span class="page-group-name" [title]="group.path">{{ group.name }}</span>
+                    <span class="page-group-pages mono">{{ pageList(group) }}</span>
+                  </div>
+                  <div class="page-group-meta">
+                    <span class="badge badge-neutral">
+                      {{ i18n.t('pdfToImages.results.count', { count: group.pages.length }) }}
+                    </span>
+                    @if (group.failed > 0) {
+                      <span class="badge badge-danger">
+                        {{ i18n.t('pdfToImages.results.failed', { count: group.failed }) }}
+                      </span>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>

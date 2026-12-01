@@ -18,12 +18,12 @@ describe('ToolRegistryService', () => {
     localStorage.removeItem(PREFERENCES_STORAGE_KEY);
   });
 
-  it('exposes the thirty-one conversion tools', () => {
-    expect(service.tools.length).toBe(31);
+  it('exposes the thirty-two conversion tools', () => {
+    expect(service.tools.length).toBe(32);
   });
 
-  it('exposes thirty-eight navigation entries', () => {
-    expect(service.navigation.length).toBe(38);
+  it('exposes thirty-nine navigation entries', () => {
+    expect(service.navigation.length).toBe(39);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -124,7 +124,7 @@ describe('ToolRegistryService', () => {
     ).toBe(8);
     expect(
       service.navGroups.find((group) => group.id === 'pdf')?.items.length,
-    ).toBe(11);
+    ).toBe(12);
     expect(
       service.navGroups.find((group) => group.id === 'video')?.items.length,
     ).toBe(6);
@@ -185,6 +185,7 @@ describe('ToolRegistryService', () => {
       'tool.pdf.remove_pages',
       'tool.pdf.reorder',
       'tool.pdf.extract_images',
+      'tool.pdf.to_images',
       'tool.pdf.images',
       'tool.pdf.to_docx',
     ]);
@@ -236,8 +237,8 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(38);
-    expect(service.tools.length).toBe(31);
+    expect(service.navigation.length).toBe(39);
+    expect(service.tools.length).toBe(32);
   });
 
   it('resolves recipes by route', () => {

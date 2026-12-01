@@ -782,6 +782,36 @@
     ]
   },
   {
+    "toolId": "tool.pdf.to_images",
+    "name": "PDF to Images",
+    "description": "Render PDF pages as PNG or JPEG images at a chosen resolution.",
+    "domain": "pdf",
+    "capability": "tool.pdf.to_images",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "png",
+      "jpg"
+    ],
+    "runtimeDependencies": [
+      "pdftoppm"
+    ],
+    "tags": [
+      "pdf",
+      "images",
+      "png",
+      "jpeg",
+      "render",
+      "rasterize"
+    ],
+    "resourceClass": "cpu",
+    "maxWorkers": 2
+  },
+  {
     "toolId": "tool.video.audio_sync",
     "name": "Audio in Video",
     "description": "Replace or repair a video's audio with a separately recorded source while the video stream is copied untouched",

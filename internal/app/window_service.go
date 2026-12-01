@@ -61,6 +61,7 @@ var toolWindowRoutes = map[string]string{
 	"/pdf-remove-pages":   "tool.pdf.remove_pages",
 	"/pdf-reorder":        "tool.pdf.reorder",
 	"/pdf-extract-images": "tool.pdf.extract_images",
+	"/pdf-to-images":      "tool.pdf.to_images",
 	"/pdf-from-images":    "tool.pdf.images",
 	"/pdf-to-docx":        "tool.pdf.to_docx",
 	"/doc-md-to-pdf":      "tool.doc.md_to_pdf",

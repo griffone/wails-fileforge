@@ -27,6 +27,7 @@ var registeredToolIDs = []string{
 	"tool.pdf.remove_pages",
 	"tool.pdf.reorder",
 	"tool.pdf.extract_images",
+	"tool.pdf.to_images",
 	"tool.doc.docx_to_pdf",
 	"tool.doc.md_to_pdf",
 	"tool.video.convert",
@@ -107,6 +108,7 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "pdf remove pages", toolID: "tool.pdf.remove_pages", detailCode: "PDF_REMOVE_PAGES_FAILED", want: true},
 		{name: "pdf reorder", toolID: "tool.pdf.reorder", detailCode: "PDF_REORDER_FAILED", want: true},
 		{name: "pdf extract images", toolID: "tool.pdf.extract_images", detailCode: "PDF_EXTRACT_IMAGES_FAILED", want: true},
+		{name: "pdf to images render", toolID: "tool.pdf.to_images", detailCode: "PDF_TO_IMAGES_RENDER_FAILED", want: true},
 
 		// pdf.to_docx: converter process failure.
 		{name: "pdf to docx conversion", toolID: "tool.pdf.to_docx", detailCode: "PDF_DOCX_CONVERSION_FAILED", want: true},
@@ -149,6 +151,8 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "pdf remove all pages", toolID: "tool.pdf.remove_pages", detailCode: "PDF_REMOVE_PAGES_ALL_PAGES", want: false},
 		{name: "pdf reorder missing", toolID: "tool.pdf.reorder", detailCode: "PDF_REORDER_PAGE_MISSING", want: false},
 		{name: "pdf extract none", toolID: "tool.pdf.extract_images", detailCode: "PDF_EXTRACT_IMAGES_NONE", want: false},
+		{name: "pdf to images verify", toolID: "tool.pdf.to_images", detailCode: "PDF_TO_IMAGES_VERIFY_FAILED", want: false},
+		{name: "pdf to images limit", toolID: "tool.pdf.to_images", detailCode: "PDF_TO_IMAGES_PAGE_LIMIT", want: false},
 		{name: "pdf extract count mismatch", toolID: "tool.pdf.extract_images", detailCode: "PDF_EXTRACT_IMAGES_COUNT_MISMATCH", want: false},
 
 		// Deterministic DOC codes never retry.

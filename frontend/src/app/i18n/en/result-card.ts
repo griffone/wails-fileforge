@@ -65,6 +65,7 @@ export const resultCardEn = {
   'resultCard.verb.downloaded': 'downloaded',
   'resultCard.verb.hashed': 'hashed',
   'resultCard.verb.verified': 'verified',
+  'resultCard.verb.rendered': 'rendered',
   'resultCard.runAgain': 'Run again',
   'resultCard.runAgain.aria': 'Run this job again with the same inputs and settings',
   'resultCard.runAgain.title': 'Run again with the same settings?',

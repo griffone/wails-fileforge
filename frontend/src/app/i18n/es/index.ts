@@ -38,6 +38,7 @@ import { pdfPageOpsEs } from './pdf-page-ops';
 import { pdfRendererEs } from './pdf-renderer';
 import { pdfSplitEs } from './pdf-split';
 import { pdfToDocxEs } from './pdf-to-docx';
+import { pdfToImagesEs } from './pdf-to-images';
 import { recipeRunEs } from './recipe-run';
 import { recipesEs } from './recipes';
 import { resultCardEs } from './result-card';
@@ -92,6 +93,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...pdfOptimizeEs,
   ...pdfOcrEs,
   ...pdfToDocxEs,
+  ...pdfToImagesEs,
   ...pdfFromImagesEs,
   ...recipesEs,
   ...recipeRunEs,

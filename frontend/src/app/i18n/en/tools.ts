@@ -195,6 +195,11 @@ export const toolsEn = {
   'tools.tool.files.checksum.description':
     'Write SHA-256, SHA-1 or MD5 sidecars and verify files against them.',
 
+  'tools.tool.pdf.to_images.name': 'PDF to Images',
+  'tools.tool.pdf.to_images.navName': 'To images',
+  'tools.tool.pdf.to_images.description':
+    'Render PDF pages as PNG or JPEG images at a chosen resolution.',
+
   'tools.recipe.email_pdf.name': 'Email PDF',
   'tools.recipe.email_pdf.navName': 'Email PDF',
   'tools.recipe.email_pdf.description':

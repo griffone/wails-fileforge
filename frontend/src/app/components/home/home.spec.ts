@@ -304,7 +304,7 @@ describe('Home', () => {
   it('renders every workbench tool by default', () => {
     fixture.detectChanges();
 
-    expect(cardNames().length).toBe(31);
+    expect(cardNames().length).toBe(32);
     expect(filterChip('All').getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -336,10 +336,10 @@ describe('Home', () => {
     expect(filterChip('Image').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('shows the eleven PDF tools under the PDF category', () => {
+  it('shows the twelve PDF tools under the PDF category', () => {
     fixture.detectChanges();
 
-    expect(component.categoryCounts()['pdf']).toBe(11);
+    expect(component.categoryCounts()['pdf']).toBe(12);
 
     filterChip('PDF').click();
     fixture.detectChanges();
@@ -354,6 +354,7 @@ describe('Home', () => {
       'PDF Remove Pages',
       'PDF Reorder Pages',
       'PDF Extract Images',
+      'PDF to Images',
       'Images to PDF',
       'PDF to DOCX',
     ]);
@@ -415,7 +416,7 @@ describe('Home', () => {
     (fixture.nativeElement.querySelector('.empty-state-action') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(cardNames().length).toBe(31);
+    expect(cardNames().length).toBe(32);
     expect(searchInput().value).toBe('');
     expect(filterChip('All').getAttribute('aria-pressed')).toBe('true');
   });
@@ -481,7 +482,7 @@ describe('Home', () => {
     expect(query<HTMLElement>('.home-recipes')?.textContent).toContain(
       'Outcomes, not one tool at a time.',
     );
-    expect(cardNames().length).toBe(31);
+    expect(cardNames().length).toBe(32);
   });
 
   it('hides recipes while a search query is active', () => {
@@ -573,7 +574,7 @@ describe('Home', () => {
       'The weekly summary is unavailable right now.',
     );
     expect(query('#home-tool-search')).not.toBeNull();
-    expect(cardNames().length).toBe(31);
+    expect(cardNames().length).toBe(32);
   });
 
   it('shows a skeleton while the week loads', () => {
@@ -606,7 +607,7 @@ describe('Home', () => {
     expect(section?.querySelector('a')?.getAttribute('href')).toBe(
       '/automations',
     );
-    expect(cardNames().length).toBe(31);
+    expect(cardNames().length).toBe(32);
   });
 
   it('hides the folder-rule card when there are no rules', async () => {

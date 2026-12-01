@@ -14,4 +14,5 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(NewRemovePagesTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewReorderTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewExtractImagesTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewPDFToImagesTool())
 }

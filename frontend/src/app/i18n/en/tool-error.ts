@@ -14,6 +14,9 @@ export const toolErrorEn = {
   'toolError.dependencyMissing.title': 'A required tool is missing.',
   'toolError.dependencyMissing.description':
     'Install the missing dependency and try again.',
+  'toolError.protectedInput.title': 'This PDF is password-protected.',
+  'toolError.protectedInput.description':
+    'Open it once with the password, save an unlocked copy, and add that file instead.',
   'toolError.cancelled.title': 'Cancelled.',
   'toolError.cancelled.description': 'No files were changed.',
   'toolError.noBookmarks.title': 'This PDF has no bookmarks.',

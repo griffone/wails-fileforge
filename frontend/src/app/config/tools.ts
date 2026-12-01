@@ -8,6 +8,7 @@ import {
   Crop,
   Download,
   Eraser,
+  FileImage,
   FileMinus,
   FilePen,
   FileText,
@@ -510,6 +511,28 @@ export const TOOLS: readonly ToolDefinition[] = [
     ],
   },
   {
+    id: 'tool.pdf.to_images',
+    name: 'PDF to Images',
+    navName: 'To images',
+    description: 'Render PDF pages as PNG or JPEG images at a chosen resolution.',
+    route: '/pdf-to-images',
+    category: 'pdf',
+    icon: FileImage,
+    formats: ['PNG', 'JPG'],
+    keywords: [
+      'pdf',
+      'images',
+      'render',
+      'rasterize',
+      'png',
+      'jpeg',
+      'jpg',
+      'dpi',
+      'pages',
+      'extract pages',
+    ],
+  },
+  {
     id: 'tool.doc.md_to_pdf',
     name: 'Markdown → PDF',
     navName: 'Markdown',
@@ -715,7 +738,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 38-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 39-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,
