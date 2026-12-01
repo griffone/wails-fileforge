@@ -14,6 +14,7 @@ import (
 
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/pdf/engine"
+	"fileforge-desktop/internal/testutil"
 	"fileforge-desktop/internal/verify"
 
 	"github.com/jung-kurt/gofpdf"
@@ -372,9 +373,10 @@ func TestPDFToImagesPlanDefersBrokenInputs(t *testing.T) {
 	if len(plan.Outputs) != 2 {
 		t.Fatalf("outputs = %d, want one page plus one placeholder", len(plan.Outputs))
 	}
-	if plan.Outputs[1].OutputPath != broken {
-		t.Fatalf("placeholder output = %q, want the input path", plan.Outputs[1].OutputPath)
+	if plan.Outputs[1].OutputPath != "" {
+		t.Fatalf("placeholder output = %q, want an empty path", plan.Outputs[1].OutputPath)
 	}
+	testutil.AssertPlannedOutputsDoNotCollideWithInputs(t, plan, req.InputPaths)
 
 	items, execErr := NewPDFToImagesTool().ExecutePlan(context.Background(), req, plan, nil)
 	if execErr == nil {
@@ -394,6 +396,54 @@ func TestPDFToImagesPlanDefersBrokenInputs(t *testing.T) {
 	}
 	if execErr.Details["pagesRendered"] != 1 || execErr.Details["pagesPlanned"] != 1 {
 		t.Fatalf("parity details = %v, want 1 rendered of 1 planned", execErr.Details)
+	}
+}
+
+func TestPDFToImagesPlanNeverReusesAnInputAsOutput(t *testing.T) {
+	requirePDFToPPM(t)
+	dir := t.TempDir()
+	broken := filepath.Join(dir, "broken.pdf")
+	original := []byte("this is not a PDF")
+	if err := os.WriteFile(broken, original, 0o644); err != nil {
+		t.Fatalf("write broken fixture: %v", err)
+	}
+
+	req := toImagesTestRequest("single", []string{broken}, map[string]any{"dpi": 72})
+	plan := toImagesPlan(t, req)
+	testutil.AssertPlannedOutputsDoNotCollideWithInputs(t, plan, req.InputPaths)
+
+	if len(plan.Outputs) != 1 {
+		t.Fatalf("outputs = %d, want the placeholder", len(plan.Outputs))
+	}
+	placeholder := plan.Outputs[0]
+	if placeholder.OutputPath != "" {
+		t.Fatalf("placeholder output path = %q, want empty", placeholder.OutputPath)
+	}
+	if placeholder.OutputCount != 0 {
+		t.Fatalf("placeholder output count = %d, want 0", placeholder.OutputCount)
+	}
+	if len(placeholder.Warnings) == 0 {
+		t.Fatal("the placeholder must warn that the input will be reported as failed")
+	}
+	if !strings.Contains(strings.Join(plan.Warnings, "\n"), "reported as failed") {
+		t.Fatalf("plan warnings = %v, want the unreadable-input warning", plan.Warnings)
+	}
+
+	items, execErr := NewPDFToImagesTool().ExecutePlan(context.Background(), req, plan, nil)
+	if execErr == nil || len(items) != 1 || items[0].Success {
+		t.Fatalf("execution = %+v / %+v, want one failed placeholder item", items, execErr)
+	}
+	if items[0].Error == nil || items[0].Error.DetailCode != engine.ErrorCodeRenderInputReadFailed {
+		t.Fatalf("placeholder error = %+v, want %s", items[0].Error, engine.ErrorCodeRenderInputReadFailed)
+	}
+
+	// The input must be byte-identical: a plan placeholder never writes.
+	current, readErr := os.ReadFile(broken)
+	if readErr != nil {
+		t.Fatalf("read input back: %v", readErr)
+	}
+	if string(current) != string(original) {
+		t.Fatal("the unreadable input was modified")
 	}
 }
 

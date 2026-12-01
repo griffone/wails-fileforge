@@ -146,10 +146,12 @@ func (t *PDFToImagesTool) Plan(ctx context.Context, req models.JobRequest) (mode
 			}
 
 			placeholder := models.PlannedOutput{
-				InputPath:   inputPath,
-				OutputPath:  inputPath,
-				OutputKind:  toImagesOutputKindFile,
-				OutputCount: 1,
+				InputPath:  inputPath,
+				OutputKind: toImagesOutputKindFile,
+				// A placeholder promises no artifact, so it names no output path.
+				// Reusing the input path here would let a future writer overwrite
+				// the unreadable PDF (R2).
+				OutputCount: 0,
 				Warnings: []string{fmt.Sprintf(
 					"%s could not be read while planning; it will be reported as failed.",
 					filepath.Base(inputPath),

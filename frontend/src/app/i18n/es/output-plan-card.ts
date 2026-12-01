@@ -8,6 +8,7 @@ export const outputPlanEs = {
   'outputPlan.working': 'Calculando la salida…',
   'outputPlan.folder': 'Carpeta',
   'outputPlan.adjusted': 'Ajustado',
+  'outputPlan.noOutput': 'Sin salida',
   'outputPlan.plannedAria': 'Salidas planificadas',
   'outputPlan.more': '+ {count} más',
   'outputPlan.empty':

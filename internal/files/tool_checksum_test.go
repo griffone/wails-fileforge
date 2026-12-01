@@ -10,6 +10,7 @@ import (
 
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/platform/fsx"
+	"fileforge-desktop/internal/testutil"
 )
 
 func writeChecksumFixture(t *testing.T, dir, name, content string) string {
@@ -310,11 +311,12 @@ func TestChecksumGenerateWithoutSidecarWritesNothing(t *testing.T) {
 		checksumOptionWriteSidecar: false,
 	})
 	plan := checksumPlan(t, req)
-	// A digest-only run has no artifact, so the plan points at the input it
-	// will hash and never at a sidecar path.
-	if plan.Outputs[0].OutputPath != input {
-		t.Fatalf("digest-only planned output = %q, want the input path", plan.Outputs[0].OutputPath)
+	// A digest-only run promises no artifact, so the plan names no output path
+	// and can never point an output at the input file.
+	if plan.Outputs[0].OutputPath != "" {
+		t.Fatalf("digest-only planned output = %q, want an empty path", plan.Outputs[0].OutputPath)
 	}
+	testutil.AssertPlannedOutputsDoNotCollideWithInputs(t, plan, []string{input})
 
 	items, execErr := checksumExecute(t, req, plan)
 	if execErr != nil {

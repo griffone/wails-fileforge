@@ -213,12 +213,11 @@ func checksumPlanGenerate(parsed checksumRequest) (models.PlanJobResponse, *mode
 						base, algorithm, filepath.Base(outputPath),
 					))
 				}
-			} else {
-				// Digest-only runs write nothing. The plan still carries one
-				// entry per input because the engine executes plan outputs, and
-				// the input path is the only file the plan refers to.
-				planned.OutputPath = inputPath
 			}
+			// A digest-only run writes nothing. The plan still carries one entry
+			// per input because the engine executes plan outputs, but it names no
+			// artifact: OutputPath stays empty so it can never point at the input
+			// file (R2).
 
 			if sizeBytes == 0 {
 				planned.Warnings = append(planned.Warnings, fmt.Sprintf(

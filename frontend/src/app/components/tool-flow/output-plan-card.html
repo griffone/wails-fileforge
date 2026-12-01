@@ -92,6 +92,9 @@
                   <span class="output-plan-count">{{ countLabel }}</span>
                 }
               }
+              @if (isPlaceholder(output)) {
+                <span class="badge badge-warning">{{ i18n.t('outputPlan.noOutput') }}</span>
+              }
               @if (output.adjusted) {
                 <span class="badge badge-warning">{{ i18n.t('outputPlan.adjusted') }}</span>
               }

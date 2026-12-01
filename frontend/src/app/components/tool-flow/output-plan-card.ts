@@ -95,6 +95,15 @@ export class OutputPlanCard {
     return output.outputKind === 'directory';
   }
 
+  /**
+   * A placeholder plans no artifact (an unreadable input the run will report as
+   * failed). It names no output path, so the row shows the input file instead of
+   * pretending the input is the destination.
+   */
+  isPlaceholder(output: PlannedOutput): boolean {
+    return output.outputPath.trim().length === 0;
+  }
+
   /** Emits the suggestion only when it has content; empty means "hidden". */
   applySuggestion(): void {
     const name = this.suggestedName.trim();
@@ -104,11 +113,11 @@ export class OutputPlanCard {
   }
 
   outputName(output: PlannedOutput): string {
-    return fileName(output.outputPath);
+    return fileName(this.isPlaceholder(output) ? output.inputPath : output.outputPath);
   }
 
   outputDirectory(output: PlannedOutput): string {
-    return fileDir(output.outputPath);
+    return fileDir(this.isPlaceholder(output) ? output.inputPath : output.outputPath);
   }
 
   /** `N files` when the plan knows how many files the folder will contain. */

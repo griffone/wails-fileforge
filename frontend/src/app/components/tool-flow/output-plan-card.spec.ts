@@ -62,6 +62,31 @@ describe('OutputPlanCard', () => {
     );
   });
 
+  it('renders a placeholder row from the input name and marks it as having no output', () => {
+    component.plan = planWith([
+      {
+        inputPath: '/tmp/in/broken.pdf',
+        outputPath: '',
+        outputKind: 'file',
+        outputCount: 0,
+        exists: false,
+        adjusted: false,
+        warnings: [
+          'broken.pdf could not be read while planning; it will be reported as failed.',
+        ],
+      },
+    ]);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('broken.pdf');
+    expect(text).toContain('/tmp/in');
+    expect(text).toContain('could not be read');
+    expect(
+      fixture.nativeElement.querySelector('.badge-warning')?.textContent,
+    ).toContain('No output');
+  });
+
   it('renders directory outputs as folders with their file count', () => {
     component.plan = planWith([
       {

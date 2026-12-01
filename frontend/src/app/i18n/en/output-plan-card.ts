@@ -8,6 +8,7 @@ export const outputPlanEn = {
   'outputPlan.working': 'Working out the output…',
   'outputPlan.folder': 'Folder',
   'outputPlan.adjusted': 'Adjusted',
+  'outputPlan.noOutput': 'No output',
   'outputPlan.plannedAria': 'Planned outputs',
   'outputPlan.more': '+ {count} more',
   'outputPlan.empty': 'Output details will appear once files are selected.',
