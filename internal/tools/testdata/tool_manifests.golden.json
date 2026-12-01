@@ -181,6 +181,35 @@
     "maxWorkers": 2
   },
   {
+    "toolId": "tool.files.checksum",
+    "name": "Checksum",
+    "description": "Write SHA-256, SHA-1 or MD5 sidecars and verify files against them",
+    "domain": "files",
+    "capability": "tool.files.checksum",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "*"
+    ],
+    "outputExtensions": [
+      "sha256",
+      "sha1",
+      "md5"
+    ],
+    "runtimeDependencies": [],
+    "tags": [
+      "checksum",
+      "hash",
+      "sha256",
+      "sha1",
+      "md5",
+      "verify",
+      "integrity"
+    ],
+    "resourceClass": "io"
+  },
+  {
     "toolId": "tool.image.annotate",
     "name": "Image Annotate",
     "description": "Annotate images with text, arrows, rectangles, blur and redact",

@@ -17,6 +17,9 @@ export type ToolErrorKind =
   | 'dependencyMissing'
   | 'cancelled'
   | 'noBookmarks'
+  | 'checksumMismatch'
+  | 'sidecarMissing'
+  | 'sidecarInvalid'
   | 'unclassified'
   | 'generic';
 
@@ -82,6 +85,35 @@ const NO_BOOKMARKS: ToolErrorSeed = {
 };
 
 /**
+ * A digest that does not match is deterministic: the bytes on disk are not the
+ * bytes the checksum file describes. Retrying the same input cannot fix it, so
+ * the copy offers no retry action.
+ */
+const CHECKSUM_MISMATCH: ToolErrorSeed = {
+  kind: 'checksumMismatch',
+  title: 'Checksum mismatch.',
+  description:
+    'This file does not match the expected digest. It may have changed or be damaged.',
+  action: 'none',
+};
+
+const SIDECAR_MISSING: ToolErrorSeed = {
+  kind: 'sidecarMissing',
+  title: 'No checksum file was found.',
+  description:
+    'Generate a sidecar first, or choose the checksum file that lists these files.',
+  action: 'none',
+};
+
+const SIDECAR_INVALID: ToolErrorSeed = {
+  kind: 'sidecarInvalid',
+  title: "That checksum file can't be used.",
+  description:
+    'It has no usable digest line for this file. Choose another checksum file.',
+  action: 'none',
+};
+
+/**
  * The backend returns ERROR_UNCLASSIFIED when no canonical family applies. It is
  * explicitly deterministic: never promise a retry, because the job engine will
  * not try again automatically.
@@ -135,6 +167,19 @@ const CANCELLED_CODES = [
 
 const UNCLASSIFIED_CODES = ['ERROR_UNCLASSIFIED'];
 
+/**
+ * Checksum failures are resolved by detail code before the generic patterns:
+ * `*MISSING` and `*INVALID` are handled by other seeds, but these three carry
+ * specific recovery copy.
+ */
+const CHECKSUM_MISMATCH_CODES = ['CHECKSUM_MISMATCH'];
+const SIDECAR_MISSING_CODES = ['CHECKSUM_SIDECAR_MISSING'];
+const SIDECAR_INVALID_CODES = [
+  'CHECKSUM_SIDECAR_INVALID',
+  'CHECKSUM_SIDECAR_ENTRY_MISSING',
+  'CHECKSUM_SIDECAR_PATH_INVALID',
+];
+
 function globMatch(value: string, pattern: string): boolean {
   if (pattern.startsWith('*') && pattern.endsWith('*') && pattern.length > 2) {
     return value.includes(pattern.slice(1, -1));
@@ -153,6 +198,15 @@ function matchesAny(value: string, patterns: string[]): boolean {
 }
 
 function seedForCode(code: string): ToolErrorSeed | null {
+  if (matchesAny(code, CHECKSUM_MISMATCH_CODES)) {
+    return CHECKSUM_MISMATCH;
+  }
+  if (matchesAny(code, SIDECAR_MISSING_CODES)) {
+    return SIDECAR_MISSING;
+  }
+  if (matchesAny(code, SIDECAR_INVALID_CODES)) {
+    return SIDECAR_INVALID;
+  }
   if (matchesAny(code, UNCLASSIFIED_CODES)) {
     return UNCLASSIFIED;
   }

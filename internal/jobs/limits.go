@@ -137,6 +137,10 @@ func classForTool(toolID string) Class {
 		return ClassAudio
 	case strings.HasPrefix(id, "tool.doc."):
 		return ClassExternal
+	case strings.HasPrefix(id, "tool.files."):
+		// Path-level work (hashing, renaming) is disk-bound; the IO class keeps
+		// it from competing with external processes and CPU renders.
+		return ClassIO
 	default:
 		return ClassCPU
 	}

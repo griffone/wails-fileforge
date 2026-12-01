@@ -1,0 +1,319 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('checksum.eyebrow') }}</p>
+        <h1 class="page-title">
+          {{ i18n.t('checksum.titleLead') }}
+          <em>{{ i18n.t('checksum.titleTail') }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t('checksum.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('checksum.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('checksum.intake.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('checksum.intake.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            accept=""
+            [title]="i18n.t('checksum.intake.dropTitle')"
+            [hint]="i18n.t('checksum.intake.dropHint')"
+            [ariaLabel]="i18n.t('checksum.intake.dropAria')"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('checksum.intake.title')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('checksum.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('checksum.intake.clear') }}
+            </button>
+          </div>
+
+          <p class="field-help" [class.field-warning]="overLimit()" role="status">
+            {{ limitNotice() }}
+          </p>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('checksum.options.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('checksum.options.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">
+            <lucide-icon [img]="hashIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+            {{ outputBadge() }}
+          </span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="checksum-mode-label">{{ i18n.t('checksum.mode.label') }}</span>
+            <div class="preset-grid mode-grid" role="group" aria-labelledby="checksum-mode-label">
+              @for (option of modes; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === mode()"
+                  [attr.aria-pressed]="option === mode()"
+                  [attr.data-mode]="option"
+                  (click)="selectMode(option)"
+                >
+                  <span class="preset-label">{{ modeLabel(option) }}</span>
+                  <span class="preset-hint">{{ modeHint(option) }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" id="checksum-algorithm-label">{{ i18n.t('checksum.algorithm.label') }}</span>
+            <div class="preset-grid algorithm-grid" role="group" aria-labelledby="checksum-algorithm-label">
+              @for (option of algorithms; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === algorithm()"
+                  [attr.aria-pressed]="option === algorithm()"
+                  [attr.data-algorithm]="option"
+                  (click)="selectAlgorithm(option)"
+                >
+                  <span class="preset-label">{{ algorithmLabel(option) }}</span>
+                  <span class="preset-hint">{{ algorithmHint(option) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('checksum.algorithm.help') }}</p>
+          </div>
+
+          @if (mode() === 'generate') {
+            <div class="field">
+              <label class="check-row" for="checksum-write-sidecar">
+                <input
+                  id="checksum-write-sidecar"
+                  type="checkbox"
+                  [checked]="writeSidecar()"
+                  (change)="onSidecarToggle($event)"
+                />
+                {{ i18n.t('checksum.sidecar.writeLabel') }}
+              </label>
+              <p class="field-help">
+                {{ writeSidecar() ? i18n.t('checksum.sidecar.writeHelp') : i18n.t('checksum.sidecar.offHelp') }}
+              </p>
+            </div>
+          } @else {
+            <div class="field">
+              <label class="label" for="checksum-sidecar-path">{{ i18n.t('checksum.sidecar.explicitLabel') }}</label>
+              <div class="path-row">
+                <input
+                  id="checksum-sidecar-path"
+                  class="input mono"
+                  type="text"
+                  readonly
+                  [value]="sidecarPath()"
+                  [attr.placeholder]="i18n.t('checksum.destination.convention')"
+                />
+                <button type="button" class="btn btn-secondary btn-sm" (click)="chooseSidecarFile()">
+                  {{ i18n.t('checksum.sidecar.choose') }}
+                </button>
+              </div>
+              <p class="field-help">{{ i18n.t('checksum.sidecar.explicitHelp') }}</p>
+              @if (sidecarPath()) {
+                <button type="button" class="btn btn-ghost btn-sm" (click)="useConventionalSidecars()">
+                  {{ i18n.t('checksum.sidecar.clear') }}
+                </button>
+              }
+            </div>
+          }
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [title]="planTitle()"
+            [sub]="planSub()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (mode() === 'generate' && !isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('checksum.destination.original') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (helperText(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('checksum.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('checksum.results.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="file"
+        [verbPast]="verbPast()"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+
+      @if (digestRows().length > 0) {
+        <section class="panel digest-panel" [attr.aria-label]="i18n.t('checksum.results.aria')">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">{{ i18n.t('checksum.results.title') }}</h2>
+              <p class="panel-sub">{{ i18n.t('checksum.results.sub') }}</p>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <ul class="digest-list">
+              @for (row of digestRows(); track row.key) {
+                <li class="digest-row" [attr.data-state]="row.badge ?? 'plain'">
+                  <div class="digest-body">
+                    <span class="digest-name" [title]="row.path">{{ row.name }}</span>
+                    <span class="digest-value mono" [title]="row.digest || row.message">
+                      {{ row.digest || row.message }}
+                    </span>
+                    @if (row.expected) {
+                      <span class="digest-expected mono" [title]="row.expected">
+                        {{ i18n.t('checksum.results.expected', { digest: row.expected }) }}
+                      </span>
+                    }
+                  </div>
+
+                  <div class="digest-actions">
+                    @if (row.badge; as badge) {
+                      <span
+                        class="badge"
+                        [class.badge-success]="badge === 'verified'"
+                        [class.badge-danger]="badge !== 'verified'"
+                      >
+                        {{ badgeLabel(badge) }}
+                      </span>
+                    }
+                    @if (row.digest) {
+                      <button
+                        type="button"
+                        class="icon-btn digest-copy"
+                        [attr.aria-label]="i18n.t('checksum.results.copy', { name: row.name })"
+                        (click)="copyDigest(row)"
+                      >
+                        <lucide-icon
+                          [img]="copiedKey() === row.key ? checkIcon : copyIcon"
+                          [size]="16"
+                          [strokeWidth]="1.75"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                      </button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+
+            @if (copyMessage(); as message) {
+              <p class="digest-status" role="status" aria-live="polite">{{ message }}</p>
+            }
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>

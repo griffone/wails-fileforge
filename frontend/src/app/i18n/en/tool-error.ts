@@ -22,5 +22,14 @@ export const toolErrorEn = {
   'toolError.unclassified.title': 'This error was not classified.',
   'toolError.unclassified.description':
     'Open Details for the technical cause. FileForge will not retry it automatically.',
+  'toolError.checksumMismatch.title': 'Checksum mismatch.',
+  'toolError.checksumMismatch.description':
+    'This file does not match the expected digest. It may have changed or be damaged.',
+  'toolError.sidecarMissing.title': 'No checksum file was found.',
+  'toolError.sidecarMissing.description':
+    'Generate a sidecar first, or choose the checksum file that lists these files.',
+  'toolError.sidecarInvalid.title': "That checksum file can't be used.",
+  'toolError.sidecarInvalid.description':
+    'It has no usable digest line for this file. Choose another checksum file.',
   'toolError.generic.title': 'Something went wrong.',
 } as const;

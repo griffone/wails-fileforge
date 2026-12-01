@@ -51,6 +51,8 @@ var toolKeys = map[string][]string{
 	"tool.audio.normalize": {"bitrateKbps", "targetLufs", "truePeak", "outputPath"},
 
 	"tool.web.download": {"kind", "maxHeight", "audioBitrateKbps", "items", "outputPath"},
+
+	"tool.files.checksum": {"algorithms", "mode", "writeSidecar", "sidecarPath"},
 }
 
 // KnownKeys returns the sorted allowed keys for a tool. found is false for a

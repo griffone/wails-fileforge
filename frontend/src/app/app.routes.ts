@@ -234,6 +234,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'checksum',
+    loadComponent: () =>
+      import('./components/checksum/checksum').then((m) => m.Checksum),
+  },
+  {
     path: 'recipe/email-pdf',
     loadComponent: () =>
       import('./components/recipe-run/recipe-run').then((m) => m.RecipeRun),

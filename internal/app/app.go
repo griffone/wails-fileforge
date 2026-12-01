@@ -12,6 +12,7 @@ import (
 	"fileforge-desktop/internal/automation"
 	_ "fileforge-desktop/internal/doc"
 	"fileforge-desktop/internal/duplicates"
+	_ "fileforge-desktop/internal/files"
 	_ "fileforge-desktop/internal/image"
 	"fileforge-desktop/internal/media"
 	"fileforge-desktop/internal/metrics"

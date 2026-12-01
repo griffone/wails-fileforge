@@ -161,6 +161,10 @@ describe('localizeToolError', () => {
       ['RUNTIME_DEP_MISSING', 'dependencyMissing'],
       ['CANCELLED_BY_USER', 'cancelled'],
       ['PDF_SPLIT_NO_BOOKMARKS', 'noBookmarks'],
+      ['CHECKSUM_MISMATCH', 'checksumMismatch'],
+      ['CHECKSUM_SIDECAR_MISSING', 'sidecarMissing'],
+      ['CHECKSUM_SIDECAR_INVALID', 'sidecarInvalid'],
+      ['CHECKSUM_SIDECAR_ENTRY_MISSING', 'sidecarInvalid'],
       ['ERROR_UNCLASSIFIED', 'unclassified'],
     ];
 

@@ -390,6 +390,30 @@ func TestCanonicalErrorCodeClassifiesAudioCodes(t *testing.T) {
 	})
 }
 
+func TestCanonicalErrorCodeClassifiesFilesCodes(t *testing.T) {
+	assertCanonicalCodes(t, map[string]string{
+		"CHECKSUM_ALGORITHM_INVALID":     ErrorCodeValidationInvalidInput,
+		"CHECKSUM_ALGORITHM_REQUIRED":    ErrorCodeValidationInvalidInput,
+		"CHECKSUM_ALGORITHMS_CONFLICT":   ErrorCodeValidationInvalidInput,
+		"CHECKSUM_INPUT_IS_DIRECTORY":    ErrorCodeValidationInvalidInput,
+		"CHECKSUM_INPUT_LIMIT":           ErrorCodeValidationInvalidInput,
+		"CHECKSUM_INPUT_NOT_FOUND":       ErrorCodeValidationInvalidInput,
+		"CHECKSUM_INPUT_REQUIRED":        ErrorCodeValidationInvalidInput,
+		"CHECKSUM_MODE_INVALID":          ErrorCodeValidationInvalidInput,
+		"CHECKSUM_OPTION_INVALID":        ErrorCodeValidationInvalidInput,
+		"CHECKSUM_OUTPUT_DIR_INVALID":    ErrorCodeValidationInvalidInput,
+		"CHECKSUM_SIDECAR_ENTRY_MISSING": ErrorCodeValidationInvalidInput,
+		"CHECKSUM_SIDECAR_INVALID":       ErrorCodeValidationInvalidInput,
+		"CHECKSUM_SIDECAR_MISSING":       ErrorCodeValidationInvalidInput,
+		"CHECKSUM_SIDECAR_PATH_INVALID":  ErrorCodeValidationInvalidInput,
+		"CHECKSUM_BATCH_ITEM":            ErrorCodeExecIOTransient,
+		"CHECKSUM_READ_FAILED":           ErrorCodeExecIOTransient,
+		"CHECKSUM_SIDECAR_WRITE_FAILED":  ErrorCodeExecIOTransient,
+		"CHECKSUM_MISMATCH":              ErrorCodeUnclassified,
+		"CHECKSUM_VERIFY_FAILED":         ErrorCodeUnclassified,
+	})
+}
+
 func TestCanonicalErrorCodeClassifiesWebCodes(t *testing.T) {
 	assertCanonicalCodes(t, map[string]string{
 		"WEB_DOWNLOAD_FORMAT_UNAVAILABLE":  ErrorCodeValidationInvalidInput,

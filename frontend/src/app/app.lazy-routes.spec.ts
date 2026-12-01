@@ -45,6 +45,7 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
     // The anchor is a bare input, so presence is the meaningful assertion.
     expectText: false,
   },
+  { path: '/checksum', tag: 'app-checksum', selector: 'h1.page-title' },
   { path: '/duplicates', tag: 'app-duplicates', selector: '.page-readonly' },
   { path: '/insights', tag: 'app-insights', selector: 'h1.page-title' },
   { path: '/settings', tag: 'app-settings', selector: '#settings-output-title' },

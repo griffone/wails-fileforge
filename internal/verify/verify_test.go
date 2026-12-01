@@ -610,3 +610,109 @@ func TestVerifyPathsRealVideoReportsDimensionsAndCodecs(t *testing.T) {
 		t.Fatalf("expected aac, got %q", values[checkAudioCodec])
 	}
 }
+
+func TestVerifyPathsWithExpectationsChecksTheDigest(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "payload.txt")
+	if err := os.WriteFile(path, []byte("abc"), 0o644); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	const digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+	matched := VerifyPathsWithExpectations([]string{path}, map[string]ChecksumExpectation{
+		path: {Algorithm: "sha256", Digest: digest},
+	})
+	if !matched.Success {
+		t.Fatalf("expected a matching digest to verify, got %s", matched.Message)
+	}
+
+	var check *models.VerificationCheck
+	for index := range matched.Outputs[0].Checks {
+		if matched.Outputs[0].Checks[index].Key == CheckKindChecksum {
+			check = &matched.Outputs[0].Checks[index]
+		}
+	}
+	if check == nil {
+		t.Fatalf("no %q check in %+v", CheckKindChecksum, matched.Outputs[0].Checks)
+	}
+	if !check.Passed || check.Value != digest || check.Advisory {
+		t.Fatalf("checksum check = %+v, want the measured digest to pass", *check)
+	}
+	if check.Label != "Checksum (SHA-256)" {
+		t.Fatalf("label = %q", check.Label)
+	}
+}
+
+func TestVerifyPathsWithExpectationsFailsOnMismatch(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "payload.txt")
+	if err := os.WriteFile(path, []byte("abc"), 0o644); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	const wrong = "0000000000000000000000000000000000000000000000000000000000000000"
+	report := VerifyPathsWithExpectations([]string{path}, map[string]ChecksumExpectation{
+		path: {Algorithm: "sha256", Digest: wrong},
+	})
+
+	if report.Success {
+		t.Fatal("a mismatched digest must fail verification")
+	}
+
+	var check models.VerificationCheck
+	for _, candidate := range report.Outputs[0].Checks {
+		if candidate.Key == CheckKindChecksum {
+			check = candidate
+		}
+	}
+	if check.Passed || check.Advisory {
+		t.Fatalf("checksum check = %+v, want a fatal failure", check)
+	}
+	if check.Value != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
+		t.Fatalf("value = %q, want the measured digest", check.Value)
+	}
+	if !strings.Contains(check.Detail, wrong) || !strings.Contains(check.Detail, check.Value) {
+		t.Fatalf("detail = %q, want both digests", check.Detail)
+	}
+}
+
+func TestVerifyPathsWithExpectationsRejectsMalformedExpectation(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "payload.txt")
+	if err := os.WriteFile(path, []byte("abc"), 0o644); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	report := VerifyPathsWithExpectations([]string{path}, map[string]ChecksumExpectation{
+		path: {Algorithm: "sha256", Digest: "not-a-digest"},
+	})
+	if report.Success {
+		t.Fatal("an unusable expected digest must not pass")
+	}
+
+	report = VerifyPathsWithExpectations([]string{path}, map[string]ChecksumExpectation{
+		path: {Algorithm: "blake3", Digest: "abc"},
+	})
+	if report.Success {
+		t.Fatal("an unknown algorithm must not pass")
+	}
+}
+
+func TestVerifyPathsWithTargetKeepsIgnoringExpectations(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "payload.txt")
+	if err := os.WriteFile(path, []byte("abc"), 0o644); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+
+	report := VerifyPathsWithTarget([]string{path}, 0)
+	if !report.Success {
+		t.Fatalf("expected the legacy entry point to verify, got %s", report.Message)
+	}
+	for _, check := range report.Outputs[0].Checks {
+		if check.Key == CheckKindChecksum {
+			t.Fatalf("legacy verification must not add a checksum check: %+v", check)
+		}
+	}
+}

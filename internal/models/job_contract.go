@@ -603,6 +603,39 @@ var canonicalSystemCodes = canonicalCodeFamilies{
 	},
 }
 
+// canonicalFilesCodes classifies the path-level file tools. Input, option and
+// sidecar problems are user-fixable; read and write failures are transient;
+// a digest mismatch is deterministic and must never be retried automatically.
+var canonicalFilesCodes = canonicalCodeFamilies{
+	validation: []string{
+		"CHECKSUM_ALGORITHM_INVALID",
+		"CHECKSUM_ALGORITHM_REQUIRED",
+		"CHECKSUM_ALGORITHMS_CONFLICT",
+		"CHECKSUM_INPUT_IS_DIRECTORY",
+		"CHECKSUM_INPUT_LIMIT",
+		"CHECKSUM_INPUT_NOT_FOUND",
+		"CHECKSUM_INPUT_REQUIRED",
+		"CHECKSUM_MODE_INVALID",
+		"CHECKSUM_OPTION_INVALID",
+		"CHECKSUM_OUTPUT_DIR_INVALID",
+		"CHECKSUM_SIDECAR_ENTRY_MISSING",
+		"CHECKSUM_SIDECAR_INVALID",
+		"CHECKSUM_SIDECAR_MISSING",
+		"CHECKSUM_SIDECAR_PATH_INVALID",
+	},
+	execution: []string{
+		"CHECKSUM_BATCH_ITEM",
+		"CHECKSUM_READ_FAILED",
+		"CHECKSUM_SIDECAR_WRITE_FAILED",
+	},
+	unclassified: []string{
+		// The file bytes differ from the expected digest, or the verifier could
+		// not prove a written digest: retrying the same input cannot help.
+		"CHECKSUM_MISMATCH",
+		"CHECKSUM_VERIFY_FAILED",
+	},
+}
+
 var canonicalCodeTable = buildCanonicalCodeTable(
 	canonicalImageCodes,
 	canonicalOutputNameCodes,
@@ -611,6 +644,7 @@ var canonicalCodeTable = buildCanonicalCodeTable(
 	canonicalVideoCodes,
 	canonicalAudioCodes,
 	canonicalWebCodes,
+	canonicalFilesCodes,
 	canonicalSystemCodes,
 )
 

@@ -10,7 +10,12 @@ import (
 
 	"fileforge-desktop/internal/inspect"
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/platform/fsx"
 )
+
+// CheckKindChecksum is the check key of a digest comparison. Callers that need
+// to read the verdict of a checksum expectation look it up by this key.
+const CheckKindChecksum = "checksum"
 
 const (
 	checkPath        = "path"
@@ -34,15 +39,35 @@ const (
 	kindAudio = "audio"
 )
 
+// ChecksumExpectation is the digest one file must produce. Verification
+// recomputes the digest from the file itself; the supplied value is only the
+// claim being checked, never trusted as a measurement.
+type ChecksumExpectation struct {
+	Algorithm string
+	Digest    string
+}
+
 // VerifyPaths verifies every path without a size target.
 func VerifyPaths(paths []string) models.VerificationReport {
-	return VerifyPathsWithTarget(paths, 0)
+	return verifyPaths(paths, 0, nil)
 }
 
 // VerifyPathsWithTarget verifies every output and, when targetBytes is
 // positive, adds a target_size check per output. One bad output never hides
 // the others: every path produces its own checks and warnings.
 func VerifyPathsWithTarget(paths []string, targetBytes int64) models.VerificationReport {
+	return verifyPaths(paths, targetBytes, nil)
+}
+
+// VerifyPathsWithExpectations verifies every path and adds a `checksum` check
+// for each path that has an expectation. The digest is recomputed by streaming
+// the file, so a tool that reports a digest is still proven by the verifier.
+// A mismatch is a regular, non-advisory failure.
+func VerifyPathsWithExpectations(paths []string, expectations map[string]ChecksumExpectation) models.VerificationReport {
+	return verifyPaths(paths, 0, expectations)
+}
+
+func verifyPaths(paths []string, targetBytes int64, expectations map[string]ChecksumExpectation) models.VerificationReport {
 	report := models.VerificationReport{
 		Success: true,
 		Outputs: make([]models.VerifiedOutput, 0, len(paths)),
@@ -57,7 +82,12 @@ func VerifyPathsWithTarget(paths []string, targetBytes int64) models.Verificatio
 	failedChecks := 0
 	advisoryFailures := 0
 	for _, path := range paths {
-		output := verifyOutput(path, targetBytes)
+		var expectation *ChecksumExpectation
+		if value, ok := expectations[strings.TrimSpace(path)]; ok {
+			expectation = &value
+		}
+
+		output := verifyOutput(path, targetBytes, expectation)
 		report.Outputs = append(report.Outputs, output)
 		report.Warnings = append(report.Warnings, output.Warnings...)
 
@@ -87,7 +117,7 @@ func VerifyPathsWithTarget(paths []string, targetBytes int64) models.Verificatio
 	return report
 }
 
-func verifyOutput(path string, targetBytes int64) models.VerifiedOutput {
+func verifyOutput(path string, targetBytes int64, expectation *ChecksumExpectation) models.VerifiedOutput {
 	trimmed := strings.TrimSpace(path)
 	info := inspect.InspectFile(trimmed)
 	output := models.VerifiedOutput{
@@ -152,6 +182,10 @@ func verifyOutput(path string, targetBytes int64) models.VerifiedOutput {
 
 	output.Checks = append(output.Checks, mediaChecks(info, &output)...)
 
+	if expectation != nil {
+		output.Checks = append(output.Checks, checksumCheck(trimmed, *expectation))
+	}
+
 	if targetBytes > 0 {
 		targetMet := info.SizeBytes <= targetBytes
 		output.ActualBytes = info.SizeBytes
@@ -179,6 +213,46 @@ func verifyOutput(path string, targetBytes int64) models.VerifiedOutput {
 	}
 
 	return output
+}
+
+// checksumCheck recomputes the digest of path and compares it with the
+// expectation. The check value carries the digest the verifier actually
+// measured, so a caller never has to trust its own earlier computation.
+func checksumCheck(path string, expectation ChecksumExpectation) models.VerificationCheck {
+	algorithm, known := fsx.NormalizeDigestAlgorithm(expectation.Algorithm)
+	if !known {
+		return models.VerificationCheck{
+			Key:    CheckKindChecksum,
+			Label:  "Checksum",
+			Detail: fmt.Sprintf("unknown checksum algorithm %q", expectation.Algorithm),
+		}
+	}
+
+	label := fsx.DigestAlgorithmLabel(algorithm)
+	check := models.VerificationCheck{
+		Key:   CheckKindChecksum,
+		Label: fmt.Sprintf("Checksum (%s)", label),
+	}
+
+	expected := strings.ToLower(strings.TrimSpace(expectation.Digest))
+	if !fsx.IsDigestHex(algorithm, expected) {
+		check.Detail = fmt.Sprintf("expected digest is not a valid %s digest", label)
+		return check
+	}
+
+	actual, _, err := fsx.DigestFile(context.Background(), path, algorithm)
+	if err != nil {
+		check.Detail = fmt.Sprintf("the file could not be read for its %s digest", label)
+		return check
+	}
+
+	check.Value = actual
+	check.Passed = actual == expected
+	if !check.Passed {
+		check.Detail = fmt.Sprintf("expected %s, got %s", expected, actual)
+	}
+
+	return check
 }
 
 func mediaChecks(info models.FileInfo, output *models.VerifiedOutput) []models.VerificationCheck {

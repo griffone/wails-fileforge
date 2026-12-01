@@ -18,12 +18,12 @@ describe('ToolRegistryService', () => {
     localStorage.removeItem(PREFERENCES_STORAGE_KEY);
   });
 
-  it('exposes the thirty conversion tools', () => {
-    expect(service.tools.length).toBe(30);
+  it('exposes the thirty-one conversion tools', () => {
+    expect(service.tools.length).toBe(31);
   });
 
-  it('exposes thirty-seven navigation entries', () => {
-    expect(service.navigation.length).toBe(37);
+  it('exposes thirty-eight navigation entries', () => {
+    expect(service.navigation.length).toBe(38);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -96,7 +96,7 @@ describe('ToolRegistryService', () => {
     const toolGroups = service.navGroups.filter((group) => group.id !== 'recipes');
     const grouped = toolGroups.reduce((total, group) => total + group.items.length, 0);
 
-    expect(service.navGroups.length).toBe(9);
+    expect(service.navGroups.length).toBe(10);
     expect(grouped).toBe(service.navigation.length);
     expect(service.navGroups.map((group) => group.label)).toEqual([
       'Workspace',
@@ -105,6 +105,7 @@ describe('ToolRegistryService', () => {
       'Image',
       'PDF',
       'Documents',
+      'Files',
       'Video',
       'Audio',
       'System',
@@ -115,6 +116,9 @@ describe('ToolRegistryService', () => {
     expect(
       service.navGroups.find((group) => group.id === 'recipes')?.items.length,
     ).toBe(6);
+    expect(
+      service.navGroups.find((group) => group.id === 'files')?.items.length,
+    ).toBe(1);
     expect(
       service.navGroups.find((group) => group.id === 'image')?.items.length,
     ).toBe(8);
@@ -152,6 +156,20 @@ describe('ToolRegistryService', () => {
     expect(normalize?.id).toBe('tool.audio.normalize');
     expect(normalize?.category).toBe('audio');
     expect(normalize?.formats).toEqual(['MP3', 'M4A', 'OPUS', 'WAV', 'FLAC']);
+  });
+
+  it('registers the checksum tool under the Files group', () => {
+    const filesGroup = service.navGroups.find((group) => group.id === 'files');
+    expect(filesGroup?.label).toBe('Files');
+    expect(filesGroup?.items.map((item) => item.id)).toEqual([
+      'tool.files.checksum',
+    ]);
+
+    const checksum = service.findByRoute('/checksum');
+    expect(checksum?.id).toBe('tool.files.checksum');
+    expect(checksum?.category).toBe('files');
+    expect(checksum?.formats).toEqual(['SHA-256', 'SHA-1', 'MD5']);
+    expect(service.categoryLabel('files')).toBe('Files');
   });
 
   it('registers the four PDF page tools in the PDF group', () => {
@@ -218,8 +236,8 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(37);
-    expect(service.tools.length).toBe(30);
+    expect(service.navigation.length).toBe(38);
+    expect(service.tools.length).toBe(31);
   });
 
   it('resolves recipes by route', () => {
@@ -326,6 +344,12 @@ describe('ToolRegistryService', () => {
     expect(extractImages && service.navName(extractImages)).toBe(
       'Extraer imágenes',
     );
+    const checksum = service.findByRoute('/checksum');
+    expect(checksum && service.toolName(checksum)).toBe('Checksum');
+    expect(checksum && service.toolDescription(checksum)).toBe(
+      'Escribe archivos SHA-256, SHA-1 o MD5 y verifica tus archivos contra ellos.',
+    );
+    expect(service.categoryLabel('files')).toBe('Archivos');
     expect(service.categoryLabel('docs')).toBe('Documentos');
     expect(recipesGroup && service.groupLabel(recipesGroup)).toBe('Recetas');
     expect(pdfGroup && service.groupLabel(pdfGroup)).toBe('PDF');

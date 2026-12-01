@@ -190,6 +190,11 @@ export const toolsEn = {
   'tools.system.settings.description':
     'Set the default output folder, theme and history preferences.',
 
+  'tools.tool.files.checksum.name': 'Checksum',
+  'tools.tool.files.checksum.navName': 'Checksum',
+  'tools.tool.files.checksum.description':
+    'Write SHA-256, SHA-1 or MD5 sidecars and verify files against them.',
+
   'tools.recipe.email_pdf.name': 'Email PDF',
   'tools.recipe.email_pdf.navName': 'Email PDF',
   'tools.recipe.email_pdf.description':

@@ -1,0 +1,136 @@
+# Phase 1 file operations
+
+Phase 1 adds the everyday file operations that were still missing from the
+workbench: checksums, PDF → images, batch resize, batch rename, GIF/contact
+sheet export and a privacy receipt. They share one domain (`tool.files.*` for
+path-level work) and the same spine as every other tool:
+
+- a manifest that declares its runtime dependencies;
+- a plan the UI shows before anything runs (`Validate` delegates to `Plan`);
+- collision-safe outputs resolved through `internal/outputplan`, never an
+  overwrite and never an in-place edit of an input;
+- typed error codes with a per-item result, so one broken file never fails the
+  whole batch;
+- verification in `internal/verify` that proves the output was produced, not
+  just that a file exists;
+- hard limits stated in the plan, not discovered mid-run.
+
+Each section below documents one tool. The order matches
+`odd/tasks/phase1-file-ops.md`.
+
+## Checksums
+
+`tool.files.checksum` writes and verifies digest sidecars. Every digest it
+reports was measured, and the verifier recomputes it from the file itself.
+
+### Algorithms
+
+| Algorithm | Id | Notes |
+| --- | --- | --- |
+| SHA-256 | `sha256` | Default. Use it unless a legacy list forces otherwise. |
+| SHA-1 | `sha1` | Legacy compatibility only. |
+| MD5 | `md5` | Legacy compatibility only. |
+
+The page sends one algorithm per job. The backend also accepts a list
+(`options.algorithms`), and writing sidecars then produces one sidecar per
+algorithm per input; digest-only runs (`writeSidecar: false`) accept a single
+algorithm because each result item reports one digest.
+
+### Sidecar naming
+
+A sidecar is written next to its input (or in the chosen output folder) and is
+named after the file stem plus the algorithm:
+
+| Input | Sidecar |
+| --- | --- |
+| `report.txt` | `report.sha256` |
+| `archive.tar.gz` | `archive.tar.sha1` |
+| `.bashrc` | `.bashrc.sha256` |
+
+Existing names are never overwritten: a collision becomes `report-2.sha256`,
+and the plan warns about the adjustment before the job runs.
+Turning "write a sidecar" off keeps the digests in the result card only.
+
+### Sidecar grammar
+
+The writer emits the GNU coreutils format, the same one `sha256sum` produces:
+
+```
+<hex digest>  <file name>
+```
+
+The reader accepts every common variant:
+
+| Form | Example | Notes |
+| --- | --- | --- |
+| GNU text | `ba7816bf…  report.txt` | Two spaces between digest and name. |
+| GNU binary | `ba7816bf… *report.txt` | The `*` marker is accepted and ignored. |
+| BSD | `SHA256 (report.txt) = ba7816bf…` | As printed by `shasum` and BSD `sha256`. |
+| Escaped name | `\ba7816bf…  with\\backslash.txt` | A leading `\` marks a GNU-escaped name. |
+
+Empty lines and `#` comments are ignored. Any other unrecognized line is
+ignored with a warning instead of aborting the read, so a checksum file with
+one bad line still verifies every file it lists. The digest must be valid
+hexadecimal and match the algorithm's length; anything else is a malformed
+sidecar, reported as its own typed error.
+
+Names are matched by base name first and then by the cleaned path, exactly and
+case-sensitively, the same rule `sha256sum -c` applies.
+
+### Interop
+
+The sidecar names the file by its base name, so run the check from the folder
+that holds both files:
+
+```bash
+sha256sum -c report.sha256      # GNU coreutils
+shasum -a 256 -c report.sha256  # macOS / BSD
+md5sum -c report.md5
+```
+
+A checksum list that covers many files at once (`SHA256SUMS`, the layout used
+by our own releases) can be verified in place: switch to **Verify** and choose
+the file. Every queued input is looked up in that list.
+
+### Verify mode
+
+Verify mode reads `<stem>.<algorithm>` next to each file, or one explicit
+checksum file, recomputes every digest and compares it. Nothing is written.
+
+| Situation | Error code |
+| --- | --- |
+| The file does not match the expected digest | `CHECKSUM_MISMATCH` (per item, carries both digests) |
+| No sidecar exists for the file | `CHECKSUM_SIDECAR_MISSING` |
+| The sidecar exists but cannot be parsed | `CHECKSUM_SIDECAR_INVALID` |
+| The sidecar is valid but does not list this file | `CHECKSUM_SIDECAR_ENTRY_MISSING` |
+| The file cannot be read | `CHECKSUM_READ_FAILED` |
+
+A batch reports every file independently: the mismatching file fails, the rest
+still verify, and the job status is `partial_success`.
+
+### Limits
+
+- At most **100 files** per job. The cap is enforced in the plan and shown in
+  the page before running.
+- Directories are refused (the plan fails with `CHECKSUM_INPUT_IS_DIRECTORY`);
+  a checksum job only hashes regular files.
+- Empty files are hashed and reported with a plan warning: the digest of an
+  empty file is a real, useful answer.
+- Files are streamed in 4 MB chunks and never loaded into memory, so a
+  multi-gigabyte file costs the same as a small one.
+- Sidecar files larger than 8 MB are rejected as malformed.
+
+### Verification
+
+The result card shows the digest the verifier measured, not the value the
+writer computed. In generate mode the tool writes the sidecar, reads it back and
+asks `internal/verify` to recompute the file's digest before reporting success;
+in verify mode the verifier recomputes it and the check decides pass or
+mismatch. Verification is the reason a checksum tool's output can be trusted.
+
+### MCP
+
+`tool.files.*` is deliberately invisible to the MCP server in this phase. The
+allowlist in `internal/mcp/tools.go` is prefix-based, and the same domain will
+host batch rename, which moves existing files; widening the prefix would expose
+a destructive operation without a per-tool decision.

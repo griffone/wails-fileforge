@@ -63,6 +63,8 @@ export const resultCardEn = {
   'resultCard.verb.reordered': 'reordered',
   'resultCard.verb.with-pages-removed': 'with pages removed',
   'resultCard.verb.downloaded': 'downloaded',
+  'resultCard.verb.hashed': 'hashed',
+  'resultCard.verb.verified': 'verified',
   'resultCard.runAgain': 'Run again',
   'resultCard.runAgain.aria': 'Run this job again with the same inputs and settings',
   'resultCard.runAgain.title': 'Run again with the same settings?',

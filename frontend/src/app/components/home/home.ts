@@ -221,7 +221,7 @@ export class Home implements OnInit {
     this.onboardingDismissed = this.onboardingDismissedState.asReadonly();
   }
 
-  /** The four tool-bearing categories; Home, Insights and System stay out of the bench. */
+  /** The tool-bearing categories; Home, Insights and System stay out of the bench. */
   readonly filterCategories = this.registry.categories.filter(
     (category) =>
       category.id !== 'workspace' &&
@@ -265,6 +265,7 @@ export class Home implements OnInit {
       image: 0,
       pdf: 0,
       docs: 0,
+      files: 0,
       video: 0,
       audio: 0,
       system: 0,

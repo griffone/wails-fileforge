@@ -22,5 +22,14 @@ export const toolErrorEs = {
   'toolError.unclassified.title': 'Este error no se pudo clasificar.',
   'toolError.unclassified.description':
     'Abre Detalles para ver la causa técnica. FileForge no lo reintentará automáticamente.',
+  'toolError.checksumMismatch.title': 'La huella no coincide.',
+  'toolError.checksumMismatch.description':
+    'Este archivo no coincide con la huella esperada. Puede haber cambiado o estar dañado.',
+  'toolError.sidecarMissing.title': 'No se encontró el archivo de checksums.',
+  'toolError.sidecarMissing.description':
+    'Genera primero un archivo de checksum o elige el archivo que lista estos archivos.',
+  'toolError.sidecarInvalid.title': 'Ese archivo de checksums no se puede usar.',
+  'toolError.sidecarInvalid.description':
+    'No tiene una línea de huella usable para este archivo. Elige otro archivo de checksums.',
   'toolError.generic.title': 'Algo salió mal.',
 } as const;

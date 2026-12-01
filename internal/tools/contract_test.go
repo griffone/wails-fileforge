@@ -14,6 +14,7 @@ import (
 	// every tool in the global registry.
 	"fileforge-desktop/internal/audio"
 	"fileforge-desktop/internal/doc"
+	"fileforge-desktop/internal/files"
 	"fileforge-desktop/internal/image"
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/pdf"
@@ -58,6 +59,7 @@ var toolIDs = []string{
 	doc.ToolIDDocMDToPDF,
 	doc.ToolIDDocDOCXToPDF,
 	web.ToolIDWebDownload,
+	files.ToolIDFilesChecksum,
 }
 
 func TestToolRegistryContract(t *testing.T) {
@@ -68,8 +70,8 @@ func TestToolRegistryContract(t *testing.T) {
 	}
 
 	catalog := reg.ListTools(context.Background())
-	if len(catalog) != 30 {
-		t.Fatalf("registered tools = %d, want 30", len(catalog))
+	if len(catalog) != 31 {
+		t.Fatalf("registered tools = %d, want 31", len(catalog))
 	}
 
 	seen := make(map[string]struct{}, len(catalog))

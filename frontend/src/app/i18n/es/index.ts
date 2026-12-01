@@ -5,6 +5,7 @@ import { activityEs } from './activity';
 import { audioToolsEs } from './audio-tools';
 import { automationsEs } from './automations';
 import { categoriesEs } from './categories';
+import { checksumEs } from './checksum';
 import { commonEs } from './common';
 import { contextMenuEs } from './context-menu';
 import { destinationPresetsEs } from './destination-presets';
@@ -71,6 +72,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...shortcutsEs,
   ...settingsEs,
   ...categoriesEs,
+  ...checksumEs,
   ...toolsEs,
   ...paletteEs,
   ...homeEs,

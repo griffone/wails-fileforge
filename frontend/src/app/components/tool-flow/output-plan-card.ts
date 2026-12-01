@@ -25,6 +25,10 @@ const VISIBLE_OUTPUT_LIMIT = 4;
 export class OutputPlanCard {
   @Input() plan: PlanJobResponse | null = null;
   @Input() loading = false;
+  /** Optional panel heading; falls back to the shared "save to" copy. */
+  @Input() title = '';
+  /** Optional panel subtitle; falls back to the shared "save to" copy. */
+  @Input() sub = '';
   /** Optional destination copy; falls back to the translated default. */
   @Input() destinationLabel = '';
   @Input() isDefaultDestination = true;

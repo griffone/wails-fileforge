@@ -14,6 +14,7 @@ import {
   FileType,
   Frame,
   Gauge,
+  Hash,
   House,
   Image as ImageIcon,
   ImageUpscale,
@@ -40,6 +41,7 @@ export type ToolCategory =
   | 'image'
   | 'pdf'
   | 'docs'
+  | 'files'
   | 'video'
   | 'audio'
   | 'system';
@@ -84,6 +86,7 @@ export const TOOL_CATEGORIES: readonly ToolCategoryDefinition[] = [
   { id: 'image', label: 'Image' },
   { id: 'pdf', label: 'PDF' },
   { id: 'docs', label: 'Documents' },
+  { id: 'files', label: 'Files' },
   { id: 'video', label: 'Video' },
   { id: 'audio', label: 'Audio' },
   { id: 'system', label: 'System' },
@@ -688,9 +691,31 @@ export const TOOLS: readonly ToolDefinition[] = [
     formats: ['DOCX'],
     keywords: ['pdf', 'docx', 'word', 'layout', 'fidelity', 'editable'],
   },
+  {
+    id: 'tool.files.checksum',
+    name: 'Checksum',
+    navName: 'Checksum',
+    description: 'Write SHA-256, SHA-1 or MD5 sidecars and verify files against them.',
+    route: '/checksum',
+    category: 'files',
+    icon: Hash,
+    formats: ['SHA-256', 'SHA-1', 'MD5'],
+    keywords: [
+      'checksum',
+      'hash',
+      'sha256',
+      'sha1',
+      'md5',
+      'verify',
+      'integrity',
+      'sidecar',
+      'sha256sum',
+      'shasum',
+    ],
+  },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 37-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 38-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,

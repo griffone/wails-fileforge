@@ -188,6 +188,11 @@ export const toolsEs = {
   'tools.system.settings.description':
     'Define la carpeta de salida predeterminada, el tema y las preferencias del historial.',
 
+  'tools.tool.files.checksum.name': 'Checksum',
+  'tools.tool.files.checksum.navName': 'Checksum',
+  'tools.tool.files.checksum.description':
+    'Escribe archivos SHA-256, SHA-1 o MD5 y verifica tus archivos contra ellos.',
+
   'tools.recipe.email_pdf.name': 'PDF por email',
   'tools.recipe.email_pdf.navName': 'PDF por email',
   'tools.recipe.email_pdf.description':

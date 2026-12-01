@@ -65,6 +65,8 @@ export const resultCardEs = {
   'resultCard.verb.reordered': 'reordenados',
   'resultCard.verb.with-pages-removed': 'con páginas eliminadas',
   'resultCard.verb.downloaded': 'descargados',
+  'resultCard.verb.hashed': 'con hash calculado',
+  'resultCard.verb.verified': 'verificados',
   'resultCard.runAgain': 'Ejecutar de nuevo',
   'resultCard.runAgain.aria':
     'Ejecutar este trabajo otra vez con las mismas entradas y opciones',
