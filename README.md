@@ -60,7 +60,7 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Styling:** Tailwind CSS v4 + a token-based design system (`frontend/src/styles.css`)
 - **Icons:** `lucide-angular`
 - **Fonts:** Archivo Variable, Instrument Serif, IBM Plex Mono (bundled via `@fontsource`, no CDN)
-- **Tests:** 1,805 Go test functions in the repository; Karma + Jasmine (1,284 specs)
+- **Tests:** 1,806 Go test functions in the repository; Karma + Jasmine (1,284 specs)
 
 ## Quick start
 
@@ -219,7 +219,7 @@ task verify:frontend  # npm run build + Karma (1,284 specs)
 task verify:all       # both gates
 ```
 
-The suite currently holds 1,805 `Test*` functions.
+The suite currently holds 1,806 `Test*` functions.
 
 `task verify:frontend` runs `scripts/verify-frontend.sh`, which resolves a Chromium-based browser automatically: it honors `CHROME_BIN` when set and otherwise looks for `brave`, `brave-browser`, `chromium`, `chromium-browser`, `google-chrome`, or `google-chrome-stable` on `PATH`. Karma falls back to the Chromium bundled by Puppeteer when one is installed.
 

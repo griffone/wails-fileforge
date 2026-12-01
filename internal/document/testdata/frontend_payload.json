@@ -1,0 +1,94 @@
+{
+  "version": 2,
+  "settings": {
+    "title": "Frontend contract",
+    "pageSize": "a4",
+    "orientation": "portrait",
+    "margins": { "top": 22, "right": 16, "bottom": 19, "left": 16 },
+    "fontFamily": "sans",
+    "fontSizePT": 12,
+    "lineHeight": 1.6,
+    "headerText": "",
+    "footerText": "Page {page} of {pages}",
+    "sectionNumbering": true,
+    "tableOfContents": { "enabled": true, "title": "Contents", "maxLevel": 2 },
+    "cover": {
+      "enabled": true,
+      "title": "Frontend contract",
+      "subtitle": "Payload shape",
+      "author": "QA",
+      "date": "2026-12-01"
+    },
+    "template": "report"
+  },
+  "content": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "heading",
+        "attrs": { "level": 1 },
+        "content": [{ "type": "text", "text": "Introduction" }]
+      },
+      {
+        "type": "heading",
+        "attrs": { "level": 2 },
+        "content": [{ "type": "text", "text": "Scope" }]
+      },
+      {
+        "type": "paragraph",
+        "attrs": { "style": "lead" },
+        "content": [
+          { "type": "text", "text": "Lead paragraph with " },
+          { "type": "text", "marks": [{ "type": "bold" }], "text": "bold" },
+          { "type": "text", "text": " and a note" },
+          {
+            "type": "text",
+            "marks": [{ "type": "footnote", "attrs": { "text": "The note text." } }],
+            "text": "1"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "attrs": { "style": "caption" },
+        "content": [{ "type": "text", "text": "A caption." }]
+      },
+      {
+        "type": "table",
+        "content": [
+          {
+            "type": "tableRow",
+            "content": [
+              {
+                "type": "tableHeader",
+                "attrs": { "alignment": "center" },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [{ "type": "text", "text": "Alpha" }]
+                  }
+                ]
+              },
+              {
+                "type": "tableCell",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [{ "type": "text", "text": "Beta" }]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "attrs": {
+          "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAG0lEQVR4nAAOAPH/BC+B9wAAAAIAAAAAAAADABNgAa5BR9ztAAAAAElFTkSuQmCC",
+          "alt": "pixel"
+        }
+      }
+    ]
+  }
+}
