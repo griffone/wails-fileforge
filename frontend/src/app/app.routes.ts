@@ -181,6 +181,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'pdf-einvoice',
+    loadComponent: () =>
+      import('./components/pdf-einvoice/pdf-einvoice').then(
+        (m) => m.PdfEinvoice,
+      ),
+  },
+  {
     path: 'pdf-to-docx',
     loadComponent: () =>
       import('./components/pdf-to-docx/pdf-to-docx').then(

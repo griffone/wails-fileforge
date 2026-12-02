@@ -30,6 +30,7 @@ var registeredToolIDs = []string{
 	"tool.pdf.extract_images",
 	"tool.pdf.to_images",
 	"tool.pdf.conformance",
+	"tool.pdf.einvoice",
 	"tool.doc.docx_to_pdf",
 	"tool.doc.md_to_pdf",
 	"tool.doc.to_markdown",
@@ -131,6 +132,13 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "pdf conformance profile invalid", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_PROFILE_INVALID", want: false},
 		{name: "pdf conformance engine required", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_ENGINE_REQUIRED", want: false},
 		{name: "pdf conformance verify", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_VERIFY_FAILED", want: false},
+		{name: "pdf einvoice failed", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_FAILED", want: true},
+		{name: "pdf einvoice report write", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_REPORT_WRITE_FAILED", want: true},
+		{name: "pdf einvoice not found", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_NOT_FOUND", want: false},
+		{name: "pdf einvoice xml invalid", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_XML_INVALID", want: false},
+		{name: "pdf einvoice not cii", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_NOT_CII", want: false},
+		{name: "pdf einvoice profile unknown", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_PROFILE_UNKNOWN", want: false},
+		{name: "pdf einvoice verify", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_VERIFY_FAILED", want: false},
 
 		// video.transcribe: audio extraction, Whisper and subtitle write.
 		{name: "transcribe audio", toolID: "tool.video.transcribe", detailCode: "TRANSCRIBE_AUDIO_FAILED", want: true},

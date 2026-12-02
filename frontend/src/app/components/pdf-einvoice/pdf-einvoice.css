@@ -1,0 +1,164 @@
+:host {
+  display: block;
+}
+
+.einvoice-disclaimer {
+  margin: 4px 0 12px;
+  color: var(--text-soft);
+}
+
+.einvoice-results-body {
+  display: grid;
+  gap: 16px;
+}
+
+.einvoice-result {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.einvoice-result-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.einvoice-result-title {
+  min-width: 0;
+}
+
+.einvoice-file {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.einvoice-verdict {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  text-align: right;
+}
+
+.einvoice-verdict-note {
+  margin: 0;
+  max-width: 28rem;
+}
+
+.einvoice-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.einvoice-block {
+  margin-top: 14px;
+}
+
+.einvoice-block-title {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.einvoice-facts,
+.einvoice-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.einvoice-fact {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.einvoice-fact dt {
+  color: var(--text-soft);
+  font-size: 0.75rem;
+}
+
+.einvoice-fact dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.einvoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.einvoice-table th,
+.einvoice-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.einvoice-table th[scope='row'] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.einvoice-table thead th {
+  color: var(--text-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.einvoice-check-numbers {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-soft);
+  font-size: 0.75rem;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-pill[data-status='pass'] {
+  border-color: var(--success-line);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.status-pill[data-status='fail'] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.status-pill[data-status='warn'] {
+  border-color: var(--warning-line);
+  background: var(--warning-soft);
+  color: var(--warning);
+}

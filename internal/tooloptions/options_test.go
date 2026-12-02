@@ -34,6 +34,20 @@ func TestConformanceAcceptsOnlyItsOptions(t *testing.T) {
 	}
 }
 
+func TestEinvoiceAcceptsOnlyOutputDir(t *testing.T) {
+	unknown, keys, found := UnknownKey("tool.pdf.einvoice", map[string]any{"outputDir": "/tmp"})
+	if !found {
+		t.Fatal("tool.pdf.einvoice is not catalogued")
+	}
+	if unknown != "" {
+		t.Fatalf("unknown key %q (allowed: %v)", unknown, keys)
+	}
+
+	if unknown, _, _ := UnknownKey("tool.pdf.einvoice", map[string]any{"profile": "en16931"}); unknown != "profile" {
+		t.Fatalf("unknown key = %q, want profile", unknown)
+	}
+}
+
 func TestToMarkdownAcceptsEveryReadOption(t *testing.T) {
 	options := map[string]any{
 		"outputDir":     "/tmp",

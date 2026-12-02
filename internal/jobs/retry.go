@@ -150,6 +150,12 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 		"CONFORMANCE_FAILED":              {},
 		"CONFORMANCE_REPORT_WRITE_FAILED": {},
 	},
+	// Report I/O and batch orchestration are transient. A missing or malformed
+	// invoice, a non-CII attachment and an unknown profile are deterministic.
+	"tool.pdf.einvoice": {
+		"EINVOICE_FAILED":              {},
+		"EINVOICE_REPORT_WRITE_FAILED": {},
+	},
 	// Fonts substitution is a warning code; the transient entries are the
 	// renderer's process and output write failures.
 	"tool.doc.docx_to_pdf": {

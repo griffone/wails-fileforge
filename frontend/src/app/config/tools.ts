@@ -884,6 +884,27 @@ export const TOOLS: readonly ToolDefinition[] = [
     ],
   },
   {
+    id: 'tool.pdf.einvoice',
+    name: 'E-Invoice Inspector',
+    navName: 'E-Invoice',
+    description:
+      'Inspect the Factur-X or ZUGFeRD invoice XML inside a PDF: profile, parties, totals and arithmetic.',
+    route: '/pdf-einvoice',
+    category: 'pdf',
+    icon: FileText,
+    formats: ['PDF', 'XML', 'JSON'],
+    keywords: [
+      'pdf',
+      'einvoice',
+      'e-invoice',
+      'factur-x',
+      'zugferd',
+      'cii',
+      'en16931',
+      'invoice',
+    ],
+  },
+  {
     id: 'tool.files.rename',
     name: 'Batch Rename',
     navName: 'Rename',

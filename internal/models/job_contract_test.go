@@ -381,6 +381,13 @@ func TestCanonicalErrorCodeClassifiesConformanceCodes(t *testing.T) {
 		"CONFORMANCE_FAILED":              ErrorCodeExecIOTransient,
 		"CONFORMANCE_REPORT_WRITE_FAILED": ErrorCodeExecIOTransient,
 		"CONFORMANCE_VERIFY_FAILED":       ErrorCodeUnclassified,
+		"EINVOICE_NOT_FOUND":              ErrorCodeValidationInvalidInput,
+		"EINVOICE_XML_INVALID":            ErrorCodeValidationInvalidInput,
+		"EINVOICE_NOT_CII":                ErrorCodeValidationInvalidInput,
+		"EINVOICE_PROFILE_UNKNOWN":        ErrorCodeValidationInvalidInput,
+		"EINVOICE_FAILED":                 ErrorCodeExecIOTransient,
+		"EINVOICE_REPORT_WRITE_FAILED":    ErrorCodeExecIOTransient,
+		"EINVOICE_VERIFY_FAILED":          ErrorCodeUnclassified,
 	})
 }
 

@@ -710,6 +710,34 @@
     ]
   },
   {
+    "toolId": "tool.pdf.einvoice",
+    "name": "E-Invoice Inspector",
+    "description": "Inspect Factur-X and ZUGFeRD invoice data, profile and arithmetic in a PDF",
+    "domain": "pdf",
+    "capability": "tool.pdf.einvoice",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "json"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "einvoice",
+      "factur-x",
+      "zugferd",
+      "cii",
+      "en16931"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.pdf.extract_images",
     "name": "PDF Extract Images",
     "description": "Extract embedded images into a folder with collision-safe names",

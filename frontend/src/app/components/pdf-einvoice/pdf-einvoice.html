@@ -1,0 +1,376 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t(copy.eyebrow) }}</p>
+        <h1 class="page-title">
+          {{ i18n.t(copy.titleLead) }}
+          <em>{{ i18n.t(copy.titleTail) }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t(copy.sub) }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="invoiceIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('pdfPageOps.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.intakeTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.intakeSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            [accept]="acceptAttribute"
+            [title]="i18n.t(copy.dropTitle)"
+            [hint]="i18n.t(copy.dropHint)"
+            [ariaLabel]="i18n.t(copy.dropAria)"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('pdfPageOps.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div class="banner error-banner" [class.banner-warning]="note.tone === 'warning'" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.outputTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.outputSub) }}</p>
+          </div>
+          <span class="badge badge-neutral" data-einvoice-badge>{{ outputBadge() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <p class="field-help einvoice-disclaimer">
+            {{ i18n.t('pdfEinvoice.note.structural') }}
+          </p>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('pdfPageOps.output.useOriginalFolders') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button type="button" class="btn btn-primary btn-lg action-primary" [disabled]="!canRun()" (click)="run()">
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('pdfPageOps.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('pdfPageOps.progress.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (results().length > 0) {
+      <section class="panel einvoice-results" data-einvoice-results aria-labelledby="einvoice-results-title">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="einvoice-results-title">{{ i18n.t('pdfEinvoice.results.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('pdfEinvoice.results.sub') }}</p>
+          </div>
+        </div>
+
+        <div class="panel-body einvoice-results-body">
+          @for (result of results(); track result.inputPath) {
+            <article class="einvoice-result" [attr.data-result]="result.inputPath">
+              <header class="einvoice-result-head">
+                <div class="einvoice-result-title">
+                  <h3 class="einvoice-file">{{ result.fileName }}</h3>
+                  <p class="field-help">{{ resultMeta(result) }}</p>
+                </div>
+                <div class="einvoice-verdict">
+                  <span
+                    class="badge"
+                    [class.badge-success]="result.valid"
+                    [class.badge-danger]="!result.valid"
+                    data-einvoice-verdict
+                  >
+                    {{ verdictLabel(result) }}
+                  </span>
+                  <p class="field-help einvoice-verdict-note">{{ result.note }}</p>
+                </div>
+              </header>
+
+              <div class="einvoice-summary" role="list">
+                <span class="badge badge-success" role="listitem" data-summary="pass">
+                  {{ i18n.t('pdfEinvoice.status.pass') }} {{ result.summary.pass }}
+                </span>
+                <span class="badge badge-danger" role="listitem" data-summary="fail">
+                  {{ i18n.t('pdfEinvoice.status.fail') }} {{ result.summary.fail }}
+                </span>
+                <span class="badge badge-warning" role="listitem" data-summary="warn">
+                  {{ i18n.t('pdfEinvoice.status.warn') }} {{ result.summary.warn }}
+                </span>
+                <span
+                  class="badge"
+                  [class.badge-success]="result.pdfa3"
+                  [class.badge-warning]="!result.pdfa3"
+                  role="listitem"
+                  data-pdfa3
+                >
+                  {{ pdfa3Label(result) }}
+                </span>
+              </div>
+
+              <section class="einvoice-block" aria-labelledby="einvoice-invoice-{{ $index }}">
+                <h4 class="einvoice-block-title" id="einvoice-invoice-{{ $index }}">
+                  {{ i18n.t('pdfEinvoice.results.invoice') }}
+                </h4>
+                <dl class="einvoice-facts">
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.number') }}</dt>
+                    <dd>{{ result.invoice.number }}</dd>
+                  </div>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.issueDate') }}</dt>
+                    <dd>{{ result.invoice.issueDate }}</dd>
+                  </div>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.seller') }}</dt>
+                    <dd>{{ result.invoice.seller }}</dd>
+                  </div>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.buyer') }}</dt>
+                    <dd>{{ result.invoice.buyer }}</dd>
+                  </div>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.currency') }}</dt>
+                    <dd>{{ result.invoice.currency }}</dd>
+                  </div>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.profile') }}</dt>
+                    <dd>{{ profileLabel(result.profile) }}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section class="einvoice-block" aria-labelledby="einvoice-totals-{{ $index }}">
+                <h4 class="einvoice-block-title" id="einvoice-totals-{{ $index }}">
+                  {{ i18n.t('pdfEinvoice.results.totals') }}
+                </h4>
+                <dl class="einvoice-totals" data-einvoice-totals>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.lineTotal') }}</dt>
+                    <dd>{{ result.invoice.totals.lineTotal }}</dd>
+                  </div>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.taxBasis') }}</dt>
+                    <dd>{{ result.invoice.totals.taxBasis }}</dd>
+                  </div>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.taxTotal') }}</dt>
+                    <dd>{{ result.invoice.totals.taxTotal }}</dd>
+                  </div>
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.grandTotal') }}</dt>
+                    <dd>{{ result.invoice.totals.grandTotal }}</dd>
+                  </div>
+                  @if (hasPrepaid(result)) {
+                    <div class="einvoice-fact">
+                      <dt>{{ i18n.t('pdfEinvoice.results.prepaid') }}</dt>
+                      <dd>{{ result.invoice.totals.prepaid }}</dd>
+                    </div>
+                  }
+                  <div class="einvoice-fact">
+                    <dt>{{ i18n.t('pdfEinvoice.results.duePayable') }}</dt>
+                    <dd>{{ result.invoice.totals.duePayable }}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              @if (result.invoice.taxes.length > 0) {
+                <section class="einvoice-block" aria-labelledby="einvoice-taxes-{{ $index }}">
+                  <h4 class="einvoice-block-title" id="einvoice-taxes-{{ $index }}">
+                    {{ i18n.t('pdfEinvoice.results.taxes') }}
+                  </h4>
+                  <table class="einvoice-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.tax.category') }}</th>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.tax.rate') }}</th>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.tax.basis') }}</th>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.tax.calculated') }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (tax of result.invoice.taxes; track $index) {
+                        <tr data-einvoice-tax>
+                          <th scope="row">{{ tax.category }}</th>
+                          <td>{{ tax.rate }}</td>
+                          <td>{{ tax.basis }}</td>
+                          <td>{{ tax.calculated }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </section>
+              }
+
+              @if (result.invoice.lines.length > 0) {
+                <section class="einvoice-block" aria-labelledby="einvoice-lines-{{ $index }}">
+                  <h4 class="einvoice-block-title" id="einvoice-lines-{{ $index }}">
+                    {{ i18n.t('pdfEinvoice.results.lines') }}
+                  </h4>
+                  <table class="einvoice-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.line.id') }}</th>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.line.name') }}</th>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.line.quantity') }}</th>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.line.unitPrice') }}</th>
+                        <th scope="col">{{ i18n.t('pdfEinvoice.line.total') }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (line of result.invoice.lines; track $index) {
+                        <tr data-einvoice-line>
+                          <th scope="row">{{ line.id }}</th>
+                          <td>{{ line.name }}</td>
+                          <td>{{ line.quantity }} {{ line.unitCode }}</td>
+                          <td>{{ line.unitPrice }}</td>
+                          <td>{{ line.lineTotal }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </section>
+              }
+
+              <section class="einvoice-block" aria-labelledby="einvoice-checks-{{ $index }}">
+                <h4 class="einvoice-block-title" id="einvoice-checks-{{ $index }}">
+                  {{ i18n.t('pdfEinvoice.results.checks') }}
+                </h4>
+                <table class="einvoice-table einvoice-checks">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ i18n.t('pdfEinvoice.results.check') }}</th>
+                      <th scope="col">{{ i18n.t('pdfEinvoice.results.status') }}</th>
+                      <th scope="col">{{ i18n.t('pdfEinvoice.results.reason') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (check of result.checks; track check.id) {
+                      <tr [attr.data-check]="check.id" [attr.data-status]="check.status">
+                        <th scope="row">{{ check.label }}</th>
+                        <td>
+                          <span class="status-pill" [attr.data-status]="check.status">
+                            {{ statusLabel(check.status) }}
+                          </span>
+                        </td>
+                        <td>
+                          <span>{{ check.reason }}</span>
+                          @if (checkNumbers(check); as numbers) {
+                            <span class="einvoice-check-numbers" data-check-numbers>{{ numbers }}</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </section>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        [toolLabel]="toolLabel"
+        [verbPast]="verbPast"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

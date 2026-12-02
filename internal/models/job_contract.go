@@ -286,6 +286,10 @@ var canonicalPDFCodes = canonicalCodeFamilies{
 	validation: []string{
 		"CONFORMANCE_MODE_INVALID",
 		"CONFORMANCE_PROFILE_INVALID",
+		"EINVOICE_NOT_CII",
+		"EINVOICE_NOT_FOUND",
+		"EINVOICE_PROFILE_UNKNOWN",
+		"EINVOICE_XML_INVALID",
 		"OCR_NO_TEXT",
 		"OCR_OUTPUT_ALREADY_EXISTS",
 		"OCR_OUTPUT_DIR_INVALID",
@@ -418,6 +422,8 @@ var canonicalPDFCodes = canonicalCodeFamilies{
 		"CONFORMANCE_ENGINE_FAILED",
 		"CONFORMANCE_FAILED",
 		"CONFORMANCE_REPORT_WRITE_FAILED",
+		"EINVOICE_FAILED",
+		"EINVOICE_REPORT_WRITE_FAILED",
 		"OCR_MERGE_FAILED",
 		"OCR_PUBLISH_FAILED",
 		"OCR_RASTERIZE_FAILED",
@@ -463,6 +469,7 @@ var canonicalPDFCodes = canonicalCodeFamilies{
 		// Verification failures mean the produced file does not match what was
 		// written; they are deterministic, not transient.
 		"CONFORMANCE_VERIFY_FAILED",
+		"EINVOICE_VERIFY_FAILED",
 		"OCR_VERIFY_FAILED",
 		"PDF_EXTRACT_IMAGES_COUNT_MISMATCH",
 		"PDF_IMAGES_VERIFY_FAILED",

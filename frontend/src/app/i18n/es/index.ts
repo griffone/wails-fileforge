@@ -38,6 +38,7 @@ import { pdfFromImagesEs } from './pdf-from-images';
 import { pdfFlattenEs } from './pdf-flatten';
 import { pdfFormsEs } from './pdf-forms';
 import { pdfConformanceEs } from './pdf-conformance';
+import { pdfEinvoiceEs } from './pdf-einvoice';
 import { pdfProtectEs } from './pdf-protect';
 import { pdfMergeEs } from './pdf-merge';
 import { pdfOcrEs } from './pdf-ocr';
@@ -119,6 +120,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...pdfFlattenEs,
   ...pdfFormsEs,
   ...pdfConformanceEs,
+  ...pdfEinvoiceEs,
   ...pdfProtectEs,
   ...recipesEs,
   ...recipeRunEs,

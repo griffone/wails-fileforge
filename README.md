@@ -11,7 +11,7 @@ Insights, the dashboard in the navigation rail, reads a bounded local aggregate 
 | Domain | Tools |
 | --- | --- |
 | Image | Convert (PNG/JPG/WebP/AVIF; reads HEIC/HEIF), Crop, Annotate (text, arrow, box, blur, redact), Compress to target size (AVIF output; HEIC input), Resize (presets, percent, exact; AVIF output; HEIC input), Watermark (text/logo), OCR, Remove background, Upscale 2x/4x — single and batch |
-| PDF | Merge (explicit order), Split (pages, ranges, page count or bookmarks), Crop (presets or margins), Optimize (compression + metadata), OCR (searchable PDF + text sidecar), Stamp (page numbers, Bates, watermark, image), N-up and booklet imposition, Forms (list/fill/lock, JSON and CSV), Protect (AES-128/256, decrypt, permissions), Flatten (field lock, visual annotation flatten), Conformance (PDF/A and PDF/UA readiness, optional veraPDF), Images → PDF, PDF → DOCX, Pages → PNG/JPEG (72–600 DPI) |
+| PDF | Merge (explicit order), Split (pages, ranges, page count or bookmarks), Crop (presets or margins), Optimize (compression + metadata), OCR (searchable PDF + text sidecar), Stamp (page numbers, Bates, watermark, image), N-up and booklet imposition, Forms (list/fill/lock, JSON and CSV), Protect (AES-128/256, decrypt, permissions), Flatten (field lock, visual annotation flatten), Conformance (PDF/A and PDF/UA readiness, optional veraPDF), E-Invoice (Factur-X/ZUGFeRD CII profile and arithmetic), Images → PDF, PDF → DOCX, Pages → PNG/JPEG (72–600 DPI) |
 | Documents | Markdown → PDF (optional header/footer, single and batch), DOCX → PDF (bundled pure-Go renderer, single and batch), Document → Markdown (DOCX/PDF/HTML/EPUB/TXT with a per-feature fidelity report) |
 | Files | Checksums (SHA-256, SHA-1, MD5: write `sha256sum`-compatible sidecars or verify files against them), Batch rename (template + counter + metadata tokens, in-place with preview and undo), Create archive (ZIP/TAR/TAR.GZ natively; 7z and AES-256 with 7-Zip), Extract archive (content-detected ZIP/TAR/TAR.GZ natively; 7z/RAR/split volumes with 7-Zip; integrity test) |
 | Library | Exact duplicates (SHA-256), Similar images and videos (64-bit dHash + Hamming threshold), Big files (top N + folder rollup), Broken files (image/PDF/media decode probes) — all read-only folder scans |
@@ -39,6 +39,12 @@ built-in readiness check reports the XMP identifier, output intent, embedded
 fonts, tagging, language and figure alt text, and veraPDF authoritative
 validation runs the reference validator when it is installed. The built-in
 result is not a certificate. See [docs/conformance.md](docs/conformance.md).
+
+PDF E-Invoice reads the Factur-X or ZUGFeRD CII XML inside a PDF, names the
+profile, parses the parties, lines, tax breakdown and totals, and re-adds the
+arithmetic. It is a structural and arithmetic inspection, not an EN 16931 or
+Schematron certification, and it never rewrites the PDF. See
+[docs/einvoice.md](docs/einvoice.md).
 
 ## Background tasks
 
