@@ -335,6 +335,43 @@ func TestCanonicalErrorCodeClassifiesPDFCodes(t *testing.T) {
 	})
 }
 
+func TestCanonicalErrorCodeClassifiesFormsProtectAndFlattenCodes(t *testing.T) {
+	assertCanonicalCodes(t, map[string]string{
+		"PDF_FORMS_MODE_INVALID":               ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_NO_FIELDS":                  ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_FIELD_LIMIT":                ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_PAGE_LIMIT":                 ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_UNKNOWN_FIELD":              ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_TYPE_MISMATCH":              ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_VALUE_INVALID":              ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_DATA_INVALID":               ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_DUPLICATE_FIELD":            ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_CSV_INVALID":                ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_CSV_INPUT_MISMATCH":         ErrorCodeValidationInvalidInput,
+		"PDF_FORMS_FAILED":                     ErrorCodeExecIOTransient,
+		"PDF_FORMS_LOCK_FAILED":                ErrorCodeExecIOTransient,
+		"PDF_FORMS_EXECUTION_MISSING_RESULT":   ErrorCodeExecIOTransient,
+		"PDF_FORMS_VERIFY_FAILED":              ErrorCodeUnclassified,
+		"PDF_PROTECT_MODE_INVALID":             ErrorCodeValidationInvalidInput,
+		"PDF_PROTECT_ENCRYPTION_INVALID":       ErrorCodeValidationInvalidInput,
+		"PDF_PROTECT_PASSWORD_REQUIRED":        ErrorCodeValidationInvalidInput,
+		"PDF_PROTECT_PASSWORD_INVALID":         ErrorCodeValidationInvalidInput,
+		"PDF_PROTECT_WRONG_PASSWORD":           ErrorCodeValidationInvalidInput,
+		"PDF_PROTECT_NOT_ENCRYPTED":            ErrorCodeValidationInvalidInput,
+		"PDF_PROTECT_PERMISSIONS_INVALID":      ErrorCodeValidationInvalidInput,
+		"PDF_PROTECT_PAGE_LIMIT":               ErrorCodeValidationInvalidInput,
+		"PDF_PROTECT_FAILED":                   ErrorCodeExecIOTransient,
+		"PDF_PROTECT_EXECUTION_MISSING_RESULT": ErrorCodeExecIOTransient,
+		"PDF_PROTECT_VERIFY_FAILED":            ErrorCodeUnclassified,
+		"PDF_FLATTEN_MODE_INVALID":             ErrorCodeValidationInvalidInput,
+		"PDF_FLATTEN_PAGE_LIMIT":               ErrorCodeValidationInvalidInput,
+		"PDF_FLATTEN_GHOSTSCRIPT_MISSING":      ErrorCodeRuntimeDepMissing,
+		"PDF_FLATTEN_FAILED":                   ErrorCodeExecIOTransient,
+		"PDF_FLATTEN_EXECUTION_MISSING_RESULT": ErrorCodeExecIOTransient,
+		"PDF_FLATTEN_VERIFY_FAILED":            ErrorCodeUnclassified,
+	})
+}
+
 func TestCanonicalErrorCodeClassifiesPDFToImagesCodes(t *testing.T) {
 	assertCanonicalCodes(t, map[string]string{
 		"PDF_TO_IMAGES_COLOR_MODE_INVALID":           ErrorCodeValidationInvalidInput,

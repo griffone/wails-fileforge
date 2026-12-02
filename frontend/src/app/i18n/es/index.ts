@@ -32,6 +32,7 @@ import { outputPlanEs } from './output-plan-card';
 import { paletteEs } from './palette';
 import { pdfCropEs } from './pdf-crop';
 import { pdfFromImagesEs } from './pdf-from-images';
+import { pdfFlattenEs } from './pdf-flatten';
 import { pdfFormsEs } from './pdf-forms';
 import { pdfProtectEs } from './pdf-protect';
 import { pdfMergeEs } from './pdf-merge';
@@ -108,6 +109,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...pdfToDocxEs,
   ...pdfToImagesEs,
   ...pdfFromImagesEs,
+  ...pdfFlattenEs,
   ...pdfFormsEs,
   ...pdfProtectEs,
   ...recipesEs,

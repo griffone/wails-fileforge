@@ -17,4 +17,7 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(NewPDFToImagesTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewStampTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewNUpTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewFormsTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewProtectTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewFlattenTool())
 }

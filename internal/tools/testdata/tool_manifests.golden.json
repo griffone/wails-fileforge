@@ -611,6 +611,62 @@
     "resourceClass": "cpu"
   },
   {
+    "toolId": "tool.pdf.flatten",
+    "name": "PDF Flatten",
+    "description": "Lock form fields read-only or visually flatten annotations into the page",
+    "domain": "pdf",
+    "capability": "tool.pdf.flatten",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "flatten",
+      "lock",
+      "annotations",
+      "forms"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
+    "toolId": "tool.pdf.forms",
+    "name": "PDF Forms",
+    "description": "List, fill and lock AcroForm fields, including batch CSV values",
+    "domain": "pdf",
+    "capability": "tool.pdf.forms",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf",
+      "json"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "forms",
+      "acroform",
+      "fill",
+      "lock",
+      "csv"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.pdf.images",
     "name": "Images to PDF",
     "description": "Place several images on a page grid and export one PDF.",
@@ -749,6 +805,34 @@
       "compress",
       "metadata"
     ]
+  },
+  {
+    "toolId": "tool.pdf.protect",
+    "name": "PDF Protect",
+    "description": "Encrypt with AES-128 or AES-256, remove encryption, or change print/copy/modify permissions",
+    "domain": "pdf",
+    "capability": "tool.pdf.protect",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "encrypt",
+      "decrypt",
+      "password",
+      "permissions",
+      "aes"
+    ],
+    "resourceClass": "cpu"
   },
   {
     "toolId": "tool.pdf.remove_pages",

@@ -33,6 +33,7 @@ var toolKeys = map[string][]string{
 	"tool.pdf.nup":            {"perSheet", "paper", "orientation", "border", "booklet", "binding"},
 	"tool.pdf.forms":          {"mode", "values", "formData", "csvPath", "csvData", "lock"},
 	"tool.pdf.protect":        {"mode", "userPassword", "ownerPassword", "encryption", "permissions"},
+	"tool.pdf.flatten":        {"mode"},
 	"tool.doc.md_to_pdf":      {"pageSize", "orientation", "margins", "header", "footer", "outputPath"},
 	"tool.doc.docx_to_pdf":    {"pageSelection", "pdfa", "outputPath"},
 

@@ -11,7 +11,7 @@ Insights, the dashboard in the navigation rail, reads a bounded local aggregate 
 | Domain | Tools |
 | --- | --- |
 | Image | Convert (PNG/JPG/WebP/AVIF; reads HEIC/HEIF), Crop, Annotate (text, arrow, box, blur, redact), Compress to target size (AVIF output; HEIC input), Resize (presets, percent, exact; AVIF output; HEIC input), Watermark (text/logo), OCR, Remove background, Upscale 2x/4x — single and batch |
-| PDF | Merge (explicit order), Split (pages, ranges, page count or bookmarks), Crop (presets or margins), Optimize (compression + metadata), OCR (searchable PDF + text sidecar), Stamp (page numbers, Bates, watermark, image), N-up and booklet imposition, Images → PDF, PDF → DOCX, Pages → PNG/JPEG (72–600 DPI) |
+| PDF | Merge (explicit order), Split (pages, ranges, page count or bookmarks), Crop (presets or margins), Optimize (compression + metadata), OCR (searchable PDF + text sidecar), Stamp (page numbers, Bates, watermark, image), N-up and booklet imposition, Forms (list/fill/lock, JSON and CSV), Protect (AES-128/256, decrypt, permissions), Flatten (field lock, visual annotation flatten), Images → PDF, PDF → DOCX, Pages → PNG/JPEG (72–600 DPI) |
 | Documents | Markdown → PDF (optional header/footer, single and batch), DOCX → PDF (bundled pure-Go renderer, single and batch) |
 | Files | Checksums (SHA-256, SHA-1, MD5: write `sha256sum`-compatible sidecars or verify files against them), Batch rename (template + counter + metadata tokens, in-place with preview and undo) |
 | Video | Convert, Trim, Merge, Transcribe (Whisper), Audio in Video (replace or section-based sync), GIF export (paletted clip), Contact sheet (sampled preview grid) |

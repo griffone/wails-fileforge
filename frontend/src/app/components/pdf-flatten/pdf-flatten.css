@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.flatten-note {
+  align-items: flex-start;
+}
+
+.flatten-method {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8125rem;
+}

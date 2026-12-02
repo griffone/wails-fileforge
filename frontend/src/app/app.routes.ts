@@ -159,6 +159,21 @@ export const routes: Routes = [
       import('./components/pdf-nup/pdf-nup').then((m) => m.PdfNUp),
   },
   {
+    path: 'pdf-forms',
+    loadComponent: () =>
+      import('./components/pdf-forms/pdf-forms').then((m) => m.PdfForms),
+  },
+  {
+    path: 'pdf-protect',
+    loadComponent: () =>
+      import('./components/pdf-protect/pdf-protect').then((m) => m.PdfProtect),
+  },
+  {
+    path: 'pdf-flatten',
+    loadComponent: () =>
+      import('./components/pdf-flatten/pdf-flatten').then((m) => m.PdfFlatten),
+  },
+  {
     path: 'pdf-to-docx',
     loadComponent: () =>
       import('./components/pdf-to-docx/pdf-to-docx').then(

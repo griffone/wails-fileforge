@@ -19,11 +19,11 @@ describe('ToolRegistryService', () => {
   });
 
   it('exposes the thirty-six conversion tools', () => {
-    expect(service.tools.length).toBe(38);
+    expect(service.tools.length).toBe(41);
   });
 
   it('exposes forty-three navigation entries', () => {
-    expect(service.navigation.length).toBe(45);
+    expect(service.navigation.length).toBe(48);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -124,7 +124,7 @@ describe('ToolRegistryService', () => {
     ).toBe(9);
     expect(
       service.navGroups.find((group) => group.id === 'pdf')?.items.length,
-    ).toBe(14);
+    ).toBe(17);
     expect(
       service.navGroups.find((group) => group.id === 'video')?.items.length,
     ).toBe(8);
@@ -208,6 +208,9 @@ describe('ToolRegistryService', () => {
       'tool.pdf.to_docx',
       'tool.pdf.stamp',
       'tool.pdf.nup',
+      'tool.pdf.forms',
+      'tool.pdf.protect',
+      'tool.pdf.flatten',
     ]);
 
     const rotate = service.findByRoute('/pdf-rotate');
@@ -236,6 +239,19 @@ describe('ToolRegistryService', () => {
       'TIFF',
       'JP2',
     ]);
+
+    const forms = service.findByRoute('/pdf-forms');
+    expect(forms?.id).toBe('tool.pdf.forms');
+    expect(forms?.category).toBe('pdf');
+    expect(forms?.formats).toEqual(['PDF', 'JSON', 'CSV']);
+
+    const protect = service.findByRoute('/pdf-protect');
+    expect(protect?.id).toBe('tool.pdf.protect');
+    expect(protect?.formats).toEqual(['PDF']);
+
+    const flatten = service.findByRoute('/pdf-flatten');
+    expect(flatten?.id).toBe('tool.pdf.flatten');
+    expect(flatten?.formats).toEqual(['PDF']);
   });
 
   it('registers the duplicates page as a non-tool system entry', () => {
@@ -257,8 +273,8 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(45);
-    expect(service.tools.length).toBe(38);
+    expect(service.navigation.length).toBe(48);
+    expect(service.tools.length).toBe(41);
   });
 
   it('resolves recipes by route', () => {

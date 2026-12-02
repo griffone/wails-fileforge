@@ -29,5 +29,5 @@
 }
 
 .protect-error {
-  color: var(--danger, #d9534f);
+  color: var(--danger);
 }

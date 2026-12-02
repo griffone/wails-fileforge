@@ -29,6 +29,7 @@ import { outputPlanEn } from './output-plan-card';
 import { paletteEn } from './palette';
 import { pdfCropEn } from './pdf-crop';
 import { pdfFromImagesEn } from './pdf-from-images';
+import { pdfFlattenEn } from './pdf-flatten';
 import { pdfFormsEn } from './pdf-forms';
 import { pdfProtectEn } from './pdf-protect';
 import { pdfMergeEn } from './pdf-merge';
@@ -105,6 +106,7 @@ export const en = {
   ...pdfToDocxEn,
   ...pdfToImagesEn,
   ...pdfFromImagesEn,
+  ...pdfFlattenEn,
   ...pdfFormsEn,
   ...pdfProtectEn,
   ...recipesEn,
