@@ -136,8 +136,10 @@ func Scan(ctx context.Context, request models.DuplicateScanRequest, onProgress f
 	switch plan.mode {
 	case models.ScanModeSimilarImages, models.ScanModeSimilarVideos:
 		return scanSimilar(ctx, plan, emit)
-	case models.ScanModeBigFiles, models.ScanModeBrokenFiles:
-		return result, fmt.Errorf("duplicates: %s scans are not available in this build", plan.mode)
+	case models.ScanModeBigFiles:
+		return scanBigFiles(ctx, plan, emit)
+	case models.ScanModeBrokenFiles:
+		return scanBroken(ctx, plan, emit)
 	default:
 		return scanExact(ctx, plan, emit)
 	}

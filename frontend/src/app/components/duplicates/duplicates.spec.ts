@@ -787,6 +787,108 @@ describe('Duplicates', () => {
     }
   });
 
+  it('renders the big-file list and its folder rollup', async () => {
+    await open([
+      sampleScan({
+        scanId: 'scan_big',
+        mode: 'bigFiles',
+        totals: {
+          filesScanned: 8,
+          filesHashed: 0,
+          filesProbed: 0,
+          groups: 0,
+          wastedBytes: 0,
+          bytesScanned: 10 * 1024 * 1024,
+          bytesHashed: 0,
+          comparisons: 0,
+        },
+        bigFiles: [
+          {
+            path: '/tmp/big/movie.mkv',
+            directory: '/tmp/big',
+            sizeBytes: 8 * 1024 * 1024,
+          },
+          {
+            path: '/tmp/big/source.zip',
+            directory: '/tmp/big',
+            sizeBytes: 2 * 1024 * 1024,
+          },
+        ],
+        folderRollup: [
+          { directory: '/tmp/big', files: 2, sizeBytes: 10 * 1024 * 1024 },
+        ],
+      }),
+    ]);
+
+    expect(queryAll('.duplicates-big-row').length).toBe(2);
+    expect(text('.duplicates-big-list')).toContain('/tmp/big/movie.mkv');
+    expect(text('.duplicates-big-list')).toContain('8 MB');
+    expect(queryAll('.duplicates-rollup-row').length).toBe(1);
+    expect(text('.duplicates-rollup-list')).toContain('2 files · 10 MB');
+    expect(component.resultMode()).toBe('bigFiles');
+  });
+
+  it('renders broken files with a typed reason and message', async () => {
+    await open([
+      sampleScan({
+        scanId: 'scan_broken',
+        mode: 'brokenFiles',
+        totals: {
+          filesScanned: 3,
+          filesHashed: 0,
+          filesProbed: 2,
+          groups: 0,
+          wastedBytes: 0,
+          bytesScanned: 2048,
+          bytesHashed: 0,
+          comparisons: 0,
+        },
+        brokenFiles: [
+          {
+            path: '/tmp/broken/image.png',
+            kind: 'image',
+            sizeBytes: 1024,
+            reason: 'image_decode_failed',
+            message: 'unexpected EOF',
+          },
+          {
+            path: '/tmp/broken/doc.pdf',
+            kind: 'pdf',
+            sizeBytes: 1024,
+            reason: 'pdf_invalid',
+            message: 'pdfcpu: invalid header',
+          },
+        ],
+      }),
+    ]);
+
+    expect(queryAll('.duplicates-broken-row').length).toBe(2);
+    expect(text('.duplicates-broken-list')).toContain('Image decode failed');
+    expect(text('.duplicates-broken-list')).toContain('unexpected EOF');
+    expect(text('.duplicates-broken-list')).toContain('Invalid PDF');
+    expect(queryAll('.duplicates-stat dd').map((entry) => entry.textContent?.trim())).toContain(
+      '2',
+    );
+  });
+
+  it('restores the scanned mode from history', async () => {
+    await open([
+      sampleScan({
+        scanId: 'scan_big',
+        mode: 'bigFiles',
+        bigFiles: [],
+        folderRollup: [],
+      }),
+    ]);
+
+    expect(component.mode()).toBe('bigFiles');
+    expect(
+      queryAll('.duplicates-mode').find((button) =>
+        button.classList.contains('is-active'),
+      )?.textContent,
+    ).toContain('Big files');
+  });
+
   function clickAll(selector: string): HTMLElement[] {
     return queryAll(selector);
   }

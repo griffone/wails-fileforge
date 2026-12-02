@@ -222,6 +222,29 @@
             </div>
           }
 
+          @if (isBigFilesMode()) {
+            <div class="field">
+              <label class="label" for="duplicates-big-limit">{{
+                i18n.t('duplicates.form.bigFilesLimit')
+              }}</label>
+              <input
+                id="duplicates-big-limit"
+                class="input mono"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="bigFilesLimitText()"
+                aria-describedby="duplicates-big-limit-help"
+                (input)="onBigFilesLimitInput($event)"
+              />
+              <p id="duplicates-big-limit-help" class="field-help">
+                {{ i18n.t('duplicates.form.bigFilesLimitHelp') }}
+              </p>
+            </div>
+          }
+
           <div class="field">
             <label class="label" for="duplicates-min-size">{{
               i18n.t('duplicates.form.minSize')
@@ -331,6 +354,20 @@
                 <div>
                   <dt>{{ i18n.t('duplicates.plan.threshold') }}</dt>
                   <dd class="mono">{{ scanPlan.caps.maxDistance }}</dd>
+                </div>
+              }
+              @if (isBigFilesMode()) {
+                <div>
+                  <dt>{{ i18n.t('duplicates.plan.topFiles') }}</dt>
+                  <dd class="mono">{{ scanPlan.caps.bigFilesLimit }}</dd>
+                </div>
+              }
+              @if (isBrokenMode()) {
+                <div>
+                  <dt>{{ i18n.t('duplicates.plan.probeLimit') }}</dt>
+                  <dd class="mono">
+                    {{ formatBytes(scanPlan.caps.maxProbeImageBytes) }}
+                  </dd>
                 </div>
               }
             </dl>
@@ -486,6 +523,12 @@
                   <dd class="mono">{{ summary.filesHashed }}</dd>
                 </div>
               }
+              @if (resultMode() === 'brokenFiles') {
+                <div class="duplicates-stat">
+                  <dt>{{ i18n.t('duplicates.totals.filesProbed') }}</dt>
+                  <dd class="mono">{{ summary.filesProbed }}</dd>
+                </div>
+              }
               @if (resultMode() === 'exact' || resultMode() === 'similarImages' || resultMode() === 'similarVideos') {
                 <div class="duplicates-stat">
                   <dt>{{ i18n.t('duplicates.totals.groups') }}</dt>
@@ -504,6 +547,26 @@
                   <dd class="mono">
                     {{ summary.comparisons.toLocaleString(i18n.locale()) }}
                   </dd>
+                </div>
+              }
+              @if (resultMode() === 'bigFiles') {
+                <div class="duplicates-stat">
+                  <dt>{{ i18n.t('duplicates.totals.scannedSize') }}</dt>
+                  <dd class="mono">{{ formatBytes(summary.bytesScanned) }}</dd>
+                </div>
+                <div class="duplicates-stat duplicates-stat-wasted">
+                  <dt>{{ i18n.t('duplicates.totals.topFiles') }}</dt>
+                  <dd class="mono">{{ bigFiles().length }}</dd>
+                </div>
+              }
+              @if (resultMode() === 'brokenFiles') {
+                <div class="duplicates-stat duplicates-stat-wasted">
+                  <dt>{{ i18n.t('duplicates.totals.broken') }}</dt>
+                  <dd class="mono">{{ brokenFiles().length }}</dd>
+                </div>
+                <div class="duplicates-stat">
+                  <dt>{{ i18n.t('duplicates.totals.scannedSize') }}</dt>
+                  <dd class="mono">{{ formatBytes(summary.bytesScanned) }}</dd>
                 </div>
               }
             </dl>
@@ -726,6 +789,163 @@
             }
           }
 
+          @if (resultMode() === 'bigFiles') {
+            <div class="duplicates-big">
+              <h3 class="duplicates-subtitle">
+                {{ i18n.t('duplicates.big.topTitle') }}
+              </h3>
+              @if (bigFiles().length === 0) {
+                <div class="empty-state duplicates-empty">
+                  <lucide-icon
+                    [img]="scanIcon"
+                    [size]="22"
+                    [strokeWidth]="1.5"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  <strong>{{ i18n.t('duplicates.empty.bigTitle') }}</strong>
+                  <p>{{ i18n.t('duplicates.empty.bigBody') }}</p>
+                </div>
+              } @else {
+                <ul class="duplicates-big-list">
+                  @for (file of bigFiles(); track file.path; let index = $index) {
+                    <li class="duplicates-big-row">
+                      <span class="mono duplicates-big-rank">{{ index + 1 }}</span>
+                      <span class="duplicates-big-copy">
+                        <span class="mono duplicates-path-text" [title]="file.path">
+                          {{ file.path }}
+                        </span>
+                        <span class="mono duplicates-big-directory">
+                          {{ file.directory }}
+                        </span>
+                      </span>
+                      <span class="mono duplicates-big-size">
+                        {{ bigFileSize(file) }}
+                      </span>
+                      <span class="duplicates-path-actions">
+                        <button
+                          type="button"
+                          class="icon-btn duplicates-reveal"
+                          [attr.aria-label]="
+                            i18n.t('duplicates.group.reveal', { path: file.path })
+                          "
+                          [title]="i18n.t('duplicates.group.revealLabel')"
+                          (click)="revealPath(file.path)"
+                        >
+                          <lucide-icon
+                            [img]="revealIcon"
+                            [size]="15"
+                            [strokeWidth]="1.75"
+                            aria-hidden="true"
+                          ></lucide-icon>
+                        </button>
+                        <button
+                          type="button"
+                          class="icon-btn duplicates-copy"
+                          [attr.aria-label]="
+                            i18n.t('duplicates.group.copy', { path: file.path })
+                          "
+                          [title]="i18n.t('duplicates.group.copyLabel')"
+                          (click)="copyPath(file.path)"
+                        >
+                          <lucide-icon
+                            [img]="copyIcon"
+                            [size]="15"
+                            [strokeWidth]="1.75"
+                            aria-hidden="true"
+                          ></lucide-icon>
+                        </button>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (folderRollup().length > 0) {
+                <h3 class="duplicates-subtitle">
+                  {{ i18n.t('duplicates.big.rollupTitle') }}
+                </h3>
+                <ul class="duplicates-rollup-list">
+                  @for (rollup of folderRollup(); track rollup.directory) {
+                    <li class="duplicates-rollup-row">
+                      <span class="mono duplicates-path-text" [title]="rollup.directory">
+                        {{ rollup.directory }}
+                      </span>
+                      <span class="mono duplicates-rollup-size">
+                        {{ rollupLabel(rollup) }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+
+          @if (resultMode() === 'brokenFiles') {
+            @if (brokenFiles().length === 0) {
+              <div class="empty-state duplicates-empty">
+                <lucide-icon
+                  [img]="scanIcon"
+                  [size]="22"
+                  [strokeWidth]="1.5"
+                  aria-hidden="true"
+                ></lucide-icon>
+                <strong>{{ i18n.t('duplicates.empty.brokenTitle') }}</strong>
+                <p>{{ i18n.t('duplicates.empty.brokenBody') }}</p>
+              </div>
+            } @else {
+              <ul class="duplicates-broken-list">
+                @for (file of brokenFiles(); track file.path) {
+                  <li class="duplicates-broken-row">
+                    <span class="mono duplicates-path-text" [title]="file.path">
+                      {{ file.path }}
+                    </span>
+                    <span class="duplicates-broken-meta">
+                      <span class="badge badge-neutral">{{ brokenKindLabel(file.kind) }}</span>
+                      <span class="badge badge-warning">{{ brokenReasonLabel(file.reason) }}</span>
+                      <span class="mono duplicates-path-size">
+                        {{ formatBytes(file.sizeBytes) }}
+                      </span>
+                    </span>
+                    <span class="duplicates-broken-message">{{ file.message }}</span>
+                    <span class="duplicates-path-actions">
+                      <button
+                        type="button"
+                        class="icon-btn duplicates-reveal"
+                        [attr.aria-label]="
+                          i18n.t('duplicates.group.reveal', { path: file.path })
+                        "
+                        [title]="i18n.t('duplicates.group.revealLabel')"
+                        (click)="revealPath(file.path)"
+                      >
+                        <lucide-icon
+                          [img]="revealIcon"
+                          [size]="15"
+                          [strokeWidth]="1.75"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                      </button>
+                      <button
+                        type="button"
+                        class="icon-btn duplicates-copy"
+                        [attr.aria-label]="
+                          i18n.t('duplicates.group.copy', { path: file.path })
+                        "
+                        [title]="i18n.t('duplicates.group.copyLabel')"
+                        (click)="copyPath(file.path)"
+                      >
+                        <lucide-icon
+                          [img]="copyIcon"
+                          [size]="15"
+                          [strokeWidth]="1.75"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                      </button>
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          }
         </div>
       </section>
     }

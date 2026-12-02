@@ -82,6 +82,12 @@ export const DUPLICATE_MODE_OPTIONS: readonly ModeOption[] = [
     labelKey: 'duplicates.mode.similarVideos',
     hintKey: 'duplicates.mode.similarVideosHint',
   },
+  { id: 'bigFiles', labelKey: 'duplicates.mode.bigFiles', hintKey: 'duplicates.mode.bigFilesHint' },
+  {
+    id: 'brokenFiles',
+    labelKey: 'duplicates.mode.brokenFiles',
+    hintKey: 'duplicates.mode.brokenFilesHint',
+  },
 ] as const;
 
 /**
