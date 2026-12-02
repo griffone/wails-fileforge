@@ -127,7 +127,7 @@ func TestInitializeNegotiatesUnknownProtocolVersion(t *testing.T) {
 	}
 }
 
-func TestToolsListReturnsExactlyTheSixSafeTools(t *testing.T) {
+func TestToolsListReturnsExactlyTheEightSafeTools(t *testing.T) {
 	responses := serveExchange(t, protocolServer(), `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
 	result := rpcResult(t, responses[0])
 
@@ -136,7 +136,7 @@ func TestToolsListReturnsExactlyTheSixSafeTools(t *testing.T) {
 		t.Fatalf("expected a tools array, got %#v", result["tools"])
 	}
 
-	want := []string{"list_tools", "plan_job", "run_job", "list_recipes", "plan_recipe", "run_recipe"}
+	want := []string{"list_tools", "plan_job", "run_job", "job_status", "cancel_job", "list_recipes", "plan_recipe", "run_recipe"}
 	if len(tools) != len(want) {
 		t.Fatalf("expected %d tools, got %d: %#v", len(want), len(tools), tools)
 	}

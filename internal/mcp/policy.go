@@ -1,12 +1,14 @@
 // Package mcp implements FileForge's local Model Context Protocol server.
 //
-// The server speaks newline-delimited JSON-RPC 2.0 over stdio. It exposes six
-// tools that can inspect the catalog, plan a job or recipe, and run it. It never
-// exposes automation, organize, duplicate scans, or any permission change.
+// The server speaks newline-delimited JSON-RPC 2.0 over stdio. It exposes eight
+// tools that can inspect the catalog, plan a job or recipe, run it, and follow
+// or cancel a job. It never exposes automation, organize, duplicate scans, or
+// any permission change.
 //
 // Every path in a call must resolve, after following symbolic links, inside one
 // of the roots the user granted from the terminal. An empty allowlist denies
-// everything.
+// everything. Every catalog tool must additionally be granted in the per-tool
+// allow/deny list; the deny list wins.
 package mcp
 
 import (
@@ -23,8 +25,13 @@ import (
 )
 
 const (
-	// ConfigVersion is the on-disk shape of mcp.json.
-	ConfigVersion = 1
+	// ConfigVersion is the on-disk shape of mcp.json. Version 2 adds the
+	// per-tool grant block; a version 1 file still loads and receives the
+	// default grants.
+	ConfigVersion = 2
+
+	// legacyConfigVersion is the folder-only shape written before grants.
+	legacyConfigVersion = 1
 
 	configFileName = "mcp.json"
 	configFileMode = 0o644
@@ -32,13 +39,19 @@ const (
 	// grantCommand is the only way to add a root. Keeping it in one constant
 	// makes every denial message actionable and consistent.
 	grantCommand = "fileforge-cli mcp allow <dir>"
+
+	// toolGrantCommand is the only way to change the per-tool gate.
+	toolGrantCommand = "fileforge-cli mcp allow <tool-id>"
 )
 
 // Config is the versioned mcp.json payload. AllowedRoots are absolute,
-// symlink-resolved directories written by `fileforge-cli mcp allow`.
+// symlink-resolved directories written by `fileforge-cli mcp allow`. ToolGrants
+// is nil when the file predates per-tool grants, which means the defaults
+// apply; an explicitly empty ToolGrants block denies every tool.
 type Config struct {
-	Version      int      `json:"version"`
-	AllowedRoots []string `json:"allowedRoots"`
+	Version      int           `json:"version"`
+	AllowedRoots []string      `json:"allowedRoots"`
+	ToolGrants   *GrantsConfig `json:"toolGrants,omitempty"`
 }
 
 // DefaultDir returns the FileForge config directory that holds mcp.json and
@@ -100,6 +113,78 @@ func (s *Store) Roots() ([]string, error) {
 	}
 
 	return config.AllowedRoots, nil
+}
+
+// Grants returns the effective per-tool grants, expanding an absent block to
+// the shipped defaults.
+func (s *Store) Grants() (GrantsConfig, error) {
+	config, err := s.Load()
+	if err != nil {
+		return GrantsConfig{}, err
+	}
+
+	return EffectiveGrants(config.ToolGrants), nil
+}
+
+// AllowTool grants one exact tool ID or domain prefix. Allowing a tool that a
+// deny entry blocks removes that exact deny entry; a broader denied prefix
+// still wins, because deny always wins.
+func (s *Store) AllowTool(entry string) (string, error) {
+	normalized, err := NormalizeGrantEntry(entry)
+	if err != nil {
+		return "", err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	config, err := s.loadLocked()
+	if err != nil {
+		return "", err
+	}
+
+	grants := EffectiveGrants(config.ToolGrants)
+	grants.Deny = removeGrant(grants.Deny, normalized)
+	if !coveredByAnyGrant(grants.Allow, normalized) {
+		grants.Allow = append(grants.Allow, normalized)
+	}
+	grants = EffectiveGrants(&grants)
+	config.ToolGrants = &grants
+	if err := s.saveLocked(config); err != nil {
+		return "", err
+	}
+
+	return normalized, nil
+}
+
+// DenyTool denies one exact tool ID or domain prefix. It removes an exact
+// allow entry so the stored file never lists the same entry on both sides.
+func (s *Store) DenyTool(entry string) (string, error) {
+	normalized, err := NormalizeGrantEntry(entry)
+	if err != nil {
+		return "", err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	config, err := s.loadLocked()
+	if err != nil {
+		return "", err
+	}
+
+	grants := EffectiveGrants(config.ToolGrants)
+	grants.Allow = removeGrant(grants.Allow, normalized)
+	if !coveredByAnyGrant(grants.Deny, normalized) {
+		grants.Deny = append(grants.Deny, normalized)
+	}
+	grants = EffectiveGrants(&grants)
+	config.ToolGrants = &grants
+	if err := s.saveLocked(config); err != nil {
+		return "", err
+	}
+
+	return normalized, nil
 }
 
 // Allow resolves folder, stores it and returns the normalized absolute path.
@@ -186,22 +271,55 @@ func (s *Store) loadLocked() (Config, error) {
 		return Config{}, fmt.Errorf("decode %s: %w", s.path, err)
 	}
 	if config.Version == 0 {
-		config.Version = ConfigVersion
+		config.Version = legacyConfigVersion
 	}
-	if config.Version != ConfigVersion {
+	switch config.Version {
+	case legacyConfigVersion:
+		// Version 1 predates grants. Leaving ToolGrants nil makes the
+		// defaults apply without rewriting the file on a read.
+		config.Version = ConfigVersion
+	case ConfigVersion:
+	default:
 		return Config{}, fmt.Errorf("%s has unsupported version %d (supported: %d)", s.path, config.Version, ConfigVersion)
 	}
 	if config.AllowedRoots == nil {
 		config.AllowedRoots = []string{}
 	}
+	if config.ToolGrants != nil {
+		if err := validateGrants(*config.ToolGrants); err != nil {
+			return Config{}, fmt.Errorf("decode %s: %w", s.path, err)
+		}
+		grants := EffectiveGrants(config.ToolGrants)
+		config.ToolGrants = &grants
+	}
 
 	return config, nil
+}
+
+func validateGrants(grants GrantsConfig) error {
+	for _, entry := range append(append([]string{}, grants.Allow...), grants.Deny...) {
+		if _, err := NormalizeGrantEntry(entry); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (s *Store) saveLocked(config Config) error {
 	config.Version = ConfigVersion
 	if config.AllowedRoots == nil {
 		config.AllowedRoots = []string{}
+	}
+	if config.ToolGrants == nil {
+		grants := DefaultGrants()
+		config.ToolGrants = &grants
+	}
+	if config.ToolGrants.Allow == nil {
+		config.ToolGrants.Allow = []string{}
+	}
+	if config.ToolGrants.Deny == nil {
+		config.ToolGrants.Deny = []string{}
 	}
 
 	payload, err := json.MarshalIndent(config, "", "  ")

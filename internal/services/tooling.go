@@ -234,7 +234,19 @@ func (s *ToolingService) PlanJob(req models.JobRequest) models.PlanJobResponse {
 }
 
 func (s *ToolingService) RunJob(req models.JobRequest) models.RunJobResponse {
-	res, err := s.engine.Submit(s.contextOrBackground(), req)
+	return s.RunJobWithProgress(req, nil)
+}
+
+// RunJobWithProgress submits a tool job and forwards the engine's coalesced
+// progress updates to onProgress. RunJob is the same call with no listener.
+// The listener never receives a terminal update; engine state events cover
+// completion.
+func (s *ToolingService) RunJobWithProgress(req models.JobRequest, onProgress func(models.JobProgress)) models.RunJobResponse {
+	res, err := s.engine.SubmitWithOptions(s.contextOrBackground(), req, jobs.SubmitOptions{
+		Kind:       jobs.KindTool,
+		Priority:   jobs.PriorityInteractive,
+		OnProgress: onProgress,
+	})
 	if err != nil {
 		log.Printf("tooling.run.submit_failed toolId=%s mode=%s err=%v", req.ToolID, req.Mode, err)
 		message := "job submission failed"

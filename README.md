@@ -145,21 +145,26 @@ would be unreachable. Run it from the extracted directory instead.
 ### MCP server
 
 `fileforge-cli mcp serve` exposes the toolbox to MCP clients (Claude Desktop,
-Cursor, OpenCode, any stdio client) with a terminal-managed folder allowlist.
-The server offers six tools — `list_tools`, `plan_job`, `run_job`,
-`list_recipes`, `plan_recipe`, `run_recipe` — and nothing that moves or deletes
-existing files. Prefer `plan_*` before `run_*`: the plan shows the exact
-destination without writing anything.
+Cursor, OpenCode, any stdio client) with terminal-managed folder and per-tool
+grants. The server offers eight tools — `list_tools`, `plan_job`, `run_job`,
+`job_status`, `cancel_job`, `list_recipes`, `plan_recipe`, `run_recipe` — with
+progress notifications and request cancellation on stdio. Nothing it exposes
+moves or deletes existing files. Prefer `plan_*` before `run_*`: the plan shows
+the exact destination without writing anything.
 
 ```bash
 fileforge-cli mcp allow ~/Documents/Exports   # grant a folder first
-fileforge-cli mcp list
+fileforge-cli mcp list tools                  # review allow/deny tool grants
+fileforge-cli mcp deny tool.pdf.protect       # deny a tool or domain
 ```
 
 An empty allowlist denies everything, paths are resolved through symlinks before
-the check, and every run is appended to `mcp_audit.log`. No MCP tool can grant
-permissions; only the terminal can. See [docs/mcp.md](docs/mcp.md) for client
-configuration, the tool arguments and the limitations.
+the check, a deny entry wins over an allow entry, and `tool.files.*` plus
+`tool.pdf.protect` are denied by default. Every run is appended to
+`mcp_audit.log` without option values. No MCP tool can grant permissions; only
+the terminal can, and clients must be restarted to reload grants. See
+[docs/mcp.md](docs/mcp.md) for client configuration, the grant schema, progress
+and cancellation, and the limitations.
 
 The Windows build stages the exe and copies only the libvips DLLs reachable
 from it (`scripts/prune-windows-dlls.py`), writes the portable ZIP with maximum
@@ -338,7 +343,7 @@ odd/tasks/                       Organic development task tracking
 - **Drag reorder is pointer-only.** The queues use native HTML5 drag events with no touch path; the move-up/move-down buttons remain the accessible and touch fallback (`components/tool-flow/file-queue.ts`).
 - **Option memory covers the pages that have an option model.** Image Annotate, PDF Merge and PDF to DOCX keep per-input or per-run state by design. "Run again" is available on every tool page because the run controller stores the last request centrally (`utils/tool-options.ts`, `utils/tool-run-controller.ts`).
 - **Redaction asks before it runs.** Any annotation set containing a `redact` operation goes through a blocking confirmation that states the change is irreversible (`components/image-annotate/`).
-- **MCP reads its allowlist at startup.** Changing grants requires restarting the MCP client; calls are synchronous with no progress notifications or cancel tool, and there is a 50-input cap (`internal/mcp/`).
+- **MCP reads its folder and tool grants at startup.** Changing either requires restarting the MCP client. Tool calls run in the server with progress notifications and `cancel_job`; there is no durable task handle, so a job cannot outlive the server process, and there is a 50-input cap (`internal/mcp/`).
 - **The CLI is not inside the Linux AppImage.** The generated `AppRun` launches the app only, so the CLI ships beside the AppImage instead of being unreachable inside it.
 - **Auto-update needs a public release feed and a pinned key.** Development builds and builds without an injected public key report updates as unavailable, an AppImage replaces itself, and a deb/rpm/arch install is told to use its package manager and is never offered a download (`internal/update/gate.go`).
 - **Windows auto-update is unverified.** The path downloads the signed installer and runs it after consent, but it has not been exercised on a Windows host.

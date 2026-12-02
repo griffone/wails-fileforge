@@ -226,13 +226,14 @@ checkboxes. A lost password cannot be recovered.
 
 ### MCP
 
-The MCP allowlist is prefix-based (`tool.pdf.`), so `tool.pdf.protect` is
-reachable by an agent. The audit log records the tool, input count, output
-directory, status and error code, and never option values, so nothing
-password-shaped is logged. There is no per-tool exclusion mechanism in the MCP
-surface today; adding a deny list (and hiding `tool.pdf.protect` from
-`tools/list`) is a documented follow-up if agents should not be able to encrypt
-at all.
+The MCP surface has a per-tool allow/deny list (`mcp.json` → `toolGrants`), and
+`tool.pdf.protect` is denied by default, so an agent cannot encrypt a document
+until the user grants that exact tool from the terminal. A deny entry wins over
+an allow entry, and a denied tool is absent from `list_tools`, refused by
+`run_job` with `MCP_TOOL_NOT_ALLOWED`, and audited as `denied`. The audit log
+records the tool, input count, output directory, status and error code, and
+never option values, so nothing password-shaped is logged. See
+[docs/mcp.md](mcp.md#per-tool-grants).
 
 ## PDF Flatten
 

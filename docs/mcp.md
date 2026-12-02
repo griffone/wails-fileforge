@@ -10,13 +10,15 @@ client starts it as a child process. There is no port, no daemon and no token.
 
 ## What it can and cannot do
 
-**Six tools, nothing else:**
+**Eight tools, nothing else:**
 
 | Tool | What it does |
 | --- | --- |
-| `list_tools` | The FileForge catalog: id, name, description, input and output extensions, batch support, accepted option keys |
+| `list_tools` | The FileForge catalog, filtered to granted tools: id, name, description, input and output extensions, batch support, accepted option keys |
 | `plan_job` | Validate a job and return the planned output paths and warnings. Writes nothing |
-| `run_job` | Plan and run a job, returning status, outputs and a canonical error |
+| `run_job` | Plan and run a job, returning status, outputs and a canonical error. Emits progress when asked |
+| `job_status` | Status, progress and outputs of a job started by `run_job` or `run_recipe` |
+| `cancel_job` | Cancel a queued or running job through the engine |
 | `list_recipes` | The recipe catalog |
 | `plan_recipe` | Validate a recipe and return its planned outputs. Runs no step |
 | `run_recipe` | Plan and run a recipe |
@@ -27,9 +29,12 @@ can convert files through FileForge; it cannot reorganize your folders.
 
 ## Security model
 
-Access is a folder allowlist, stored at
+Access has two independent gates, both stored at
 `<user config dir>/fileforge/mcp.json` (on Linux `~/.config/fileforge/mcp.json`,
-on Windows `%APPDATA%\fileforge\mcp.json`).
+on Windows `%APPDATA%\fileforge\mcp.json`). The file is versioned; a version 1
+file still loads and receives the default grants.
+
+### Folder allowlist
 
 - **An empty allowlist denies everything.** There is no default to the home
   directory or the working directory.
@@ -39,8 +44,49 @@ on Windows `%APPDATA%\fileforge\mcp.json`).
 - **Every path is resolved.** Inputs, output directories and path-valued options
   are resolved through symlinks and must land inside an allowed root. `..` is
   resolved before comparison, and a symlink pointing outside is refused.
-- **Nothing destructive is reachable**, even if a future tool of that kind is
-  registered: `run_job` only accepts the conversion domains.
+
+### Per-tool grants
+
+The `toolGrants` block lists `allow` and `deny` entries. An entry is an exact
+tool ID (`tool.pdf.merge`) or a domain prefix ending in a dot (`tool.pdf.`).
+**A deny entry always wins**, even when an allow entry also matches.
+
+Defaults when the block is absent:
+
+```json
+{
+  "version": 2,
+  "allowedRoots": [],
+  "toolGrants": {
+    "allow": ["tool.audio.", "tool.doc.", "tool.image.", "tool.pdf.", "tool.video."],
+    "deny": ["tool.files.", "tool.pdf.protect"]
+  }
+}
+```
+
+- The five granted domains match the conversion surface the server has always
+  exposed. `tool.files.*` stays denied and outside the exposed domains: the
+  grant list is an **additional** gate, never a replacement for the domain gate.
+- `tool.pdf.protect` is denied by default so an agent cannot encrypt a document
+  with a password it chose.
+- An explicitly empty grant block (`"allow": [], "deny": []`) grants no tool.
+  Silence is not permission.
+- A denied tool is absent from `list_tools` and `run_job` refuses it with the
+  typed error `MCP_TOOL_NOT_ALLOWED`, audited as `denied`.
+- Change grants from the terminal:
+
+  ```bash
+  fileforge-cli mcp allow tool.pdf.protect   # allow one denied tool
+  fileforge-cli mcp deny tool.pdf.            # deny a whole domain
+  fileforge-cli mcp list tools                # effective allow/deny entries
+  fileforge-cli mcp deny --tool not-a-tool    # validate an explicit tool scope
+  ```
+
+- **Grants are read at startup.** Restart the MCP client after changing the
+  allowlist or the tool grants; a running server keeps the grants it loaded.
+
+### Audit
+
 - **Every run is audited** to `mcp_audit.log` as one JSON line:
 
   ```json
@@ -48,9 +94,11 @@ on Windows `%APPDATA%\fileforge\mcp.json`).
    "outputDir":"/home/you/Documents/Exports","status":"success"}
   ```
 
-  `status` is `success`, `denied` (path outside the allowlist, with
-  `errorCode`) or `rejected` (failed validation before running). File contents
-  and option values are never recorded.
+  `status` is the terminal job status (`success`, `partial_success`, `failed`,
+  `cancelled`) or the request outcome (`denied` for a path or grant denial,
+  `rejected` for validation before running, `not_found`/`cancel_failed` for
+  `cancel_job`). `errorCode` is present when the request failed. File contents,
+  option keys and option values, prompts and passwords are never recorded.
 
 ## Setup
 
@@ -58,16 +106,17 @@ on Windows `%APPDATA%\fileforge\mcp.json`).
    - Windows installer: `%ProgramFiles%\FileForge\FileForge Desktop\fileforge-cli.exe`
    - Linux deb/rpm/Arch: `/usr/local/bin/fileforge-cli`
    - AppImage: the CLI ships beside the `.AppImage` file; move it onto your `PATH`
-2. Grant at least one folder:
+2. Grant at least one folder and review the tool grants:
 
    ```bash
    fileforge-cli mcp allow ~/Documents/Exports
    fileforge-cli mcp list
+   fileforge-cli mcp list tools
    ```
 
 3. Point your MCP client at `fileforge-cli mcp serve` (below).
-4. Restart the client after changing the allowlist. Grants are read when the
-   server starts.
+4. Restart the client after changing the allowlist or the tool grants. Both are
+   read when the server starts.
 
 ## Client configuration
 
@@ -132,9 +181,52 @@ extension.
 `plan_recipe` and `run_recipe` take `recipeId` instead of `toolId`, with the same
 `inputPaths`, `outputDir` and `options`.
 
+`job_status` and `cancel_job` take one argument:
+
+| Argument | Required | Notes |
+| --- | --- | --- |
+| `jobId` | yes | The id returned by `run_job` or `run_recipe`. Jobs live in the server process that started them |
+
 Every tool and recipe error carries the canonical code the desktop app uses
 (`VALIDATION_INVALID_INPUT`, `RUNTIME_DEP_MISSING`, `EXEC_TIMEOUT_TRANSIENT`, …),
-so a client can branch on the code instead of parsing messages.
+so a client can branch on the code instead of parsing messages. MCP-specific
+codes are `MCP_INPUT_LIMIT_EXCEEDED`, `MCP_TOOL_NOT_ALLOWED`,
+`MCP_JOB_NOT_FOUND`, `MCP_PATH_NOT_ALLOWED` and `MCP_OUTPUT_NOT_ALLOWED`.
+
+### Progress
+
+A client may attach `_meta.progressToken` to a `run_job` or `run_recipe`
+request. The server then emits `notifications/progress` while the job runs:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "abc123",
+    "progress": 2,
+    "total": 5,
+    "message": "converted 2 of 5"
+  }
+}
+```
+
+`progress` increases with every notification, `total` is omitted when unknown,
+and the final response is always the last line for that request. No token means
+no notifications.
+
+### Cancellation
+
+Send `notifications/cancelled` with the in-flight request id to stop it:
+
+```json
+{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7,"reason":"user"}}
+```
+
+The server cancels the job through the same engine the desktop app uses, writes
+no response for that request, and a cancelled job leaves no output. To stop a
+job started by another request, call `cancel_job` with its `jobId` instead;
+`job_status` then reports the terminal `cancelled` state.
 
 ## A worked session
 
@@ -168,13 +260,13 @@ executing, so a wrong path never becomes a half-written file.
 
 ## Limitations
 
-- **No grants over MCP.** Change the allowlist from the terminal and restart the
-  client.
-- **Grants are read at startup**, not watched. A running server keeps the list it
-  loaded.
-- **Calls are synchronous and sequential.** A long job blocks the next call, and
-  there are no MCP progress notifications or cancel tool. Use the desktop app for
-  long interactive work.
+- **No grants over MCP.** Change the folder allowlist or the tool grants from the
+  terminal and restart the client.
+- **Grants are read at startup**, not watched. A running server keeps the grants
+  it loaded.
+- **No durable task handle.** Progress and cancellation work while the request
+  is in flight; a job that outlives the server process is reported as
+  interrupted, not resumed. The spec's durable tasks extension is not adopted.
 - **50 inputs per call** is a hard cap, enforced in the schema and in validation.
 - **The server is the CLI**, so it needs the same runtime as the CLI. On Windows
   the binary is ~21 MB because it links libvips for the image tools.
@@ -186,8 +278,11 @@ executing, so a wrong path never becomes a half-written file.
 | Symptom | Cause |
 | --- | --- |
 | `MCP_PATH_NOT_ALLOWED` | The path is outside every allowed root. Run `fileforge-cli mcp allow <dir>` and restart the client |
+| `MCP_TOOL_NOT_ALLOWED` | The tool is denied by the grant list. Run `fileforge-cli mcp allow <tool-id>` and restart the client |
+| `MCP_JOB_NOT_FOUND` | The job id is unknown to this server process, or the server restarted |
 | `no allowed roots are configured` | The allowlist is empty. Nothing is allowed by default |
-| The client lists no tools | The command path is wrong, or the client is not spawning a stdio server |
+| The client lists no tools | The command path is wrong, the client is not spawning a stdio server, or every tool is denied |
+| A tool is missing from `list_tools` | Check `fileforge-cli mcp list tools`; a deny entry or an absent allow entry hides it |
 | Protocol errors after a first successful call | Something is writing to stdout. Only JSON-RPC may go there; FileForge logs to stderr |
 | A granted folder still denied | The path resolves elsewhere after symlinks, or the server has not been restarted |
 

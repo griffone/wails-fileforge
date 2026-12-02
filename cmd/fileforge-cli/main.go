@@ -193,9 +193,9 @@ Usage:
   fileforge-cli run tool <toolID> --input PATH [--input PATH...] [--out DIR] [--option key=value...] [--json]
   fileforge-cli run recipe <recipeID> --input PATH [--input PATH...] [--out DIR] [--option key=value...] [--json]
   fileforge-cli mcp serve
-  fileforge-cli mcp allow <dir>
-  fileforge-cli mcp deny <dir>
-  fileforge-cli mcp list
+  fileforge-cli mcp allow <dir|tool-id>
+  fileforge-cli mcp deny <dir|tool-id>
+  fileforge-cli mcp list [tools]
   fileforge-cli help
 
 Options:
@@ -208,8 +208,8 @@ Every run is planned first. A failed plan prints the canonical code and
 message and exits 2 without starting a job.
 
 The mcp commands manage the local Model Context Protocol server. The serve
-command writes JSON-RPC on stdout only; the folder allowlist is managed from the
-terminal and is never exposed to an MCP client.
+command writes JSON-RPC on stdout only; the folder allowlist and the per-tool
+grants are managed from the terminal and are never exposed to an MCP client.
 
 Exit codes:
   0  success
