@@ -1,0 +1,319 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t(copy.eyebrow) }}</p>
+        <h1 class="page-title">
+          {{ i18n.t(copy.titleLead) }}
+          <em>{{ i18n.t(copy.titleTail) }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t(copy.sub) }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('pdfPageOps.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.intakeTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.intakeSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            [accept]="acceptAttribute"
+            [title]="i18n.t(copy.dropTitle)"
+            [hint]="i18n.t(copy.dropHint)"
+            [ariaLabel]="i18n.t(copy.dropAria)"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('pdfPageOps.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div class="banner error-banner" [class.banner-warning]="note.tone === 'warning'" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.outputTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.outputSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ outputBadge() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="pdf-forms-mode-label">{{ i18n.t('pdfForms.mode.label') }}</span>
+            <div class="preset-grid" role="group" [attr.aria-labelledby]="'pdf-forms-mode-label'">
+              @for (option of ['list', 'fill', 'lock']; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === mode()"
+                  [attr.aria-pressed]="option === mode()"
+                  [attr.data-forms-mode]="option"
+                  (click)="selectMode($any(option))"
+                >
+                  <span class="preset-label">{{ modeLabel($any(option)) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ modeHelp(mode()) }}</p>
+          </div>
+
+          @if (mode() === 'fill') {
+            <div class="field">
+              <label class="toggle-row">
+                <input type="checkbox" [checked]="lockAfterFill()" (change)="onLockToggle($event)" />
+                {{ i18n.t('pdfForms.fill.lock') }}
+              </label>
+              <p class="field-help">{{ i18n.t('pdfForms.fill.lock.help') }}</p>
+            </div>
+          }
+
+          <div class="field">
+            <div class="panel-head forms-fields-head">
+              <div>
+                <span class="label">{{ i18n.t('pdfForms.fields.title') }}</span>
+                <p class="field-help">{{ i18n.t('pdfForms.fields.sub') }}</p>
+              </div>
+              <span class="badge badge-neutral" data-forms-field-count>{{ fieldCountLabel() }}</span>
+            </div>
+
+            @if (fields().length === 0) {
+              <p class="field-help">{{ i18n.t('pdfForms.fields.empty') }}</p>
+            } @else {
+              <table class="forms-table" data-forms-table>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ i18n.t('pdfForms.fields.title') }}</th>
+                    <th scope="col">{{ i18n.t('pdfForms.fields.value') }}</th>
+                    <th scope="col">{{ i18n.t('pdfForms.fields.flags') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (field of fields(); track field.name) {
+                    <tr [attr.data-field]="field.name" [attr.data-field-type]="field.type">
+                      <th scope="row">
+                        <span class="forms-field-name">{{ field.name }}</span>
+                        <span class="forms-field-type">{{ fieldTypeLabel(field) }}</span>
+                        @if (field.options?.length) {
+                          <span class="field-help">
+                            {{ i18n.t('pdfForms.field.options', { options: (field.options ?? []).join(', ') }) }}
+                          </span>
+                        }
+                      </th>
+                      <td>
+                        @switch (field.type) {
+                          @case ('checkbox') {
+                            <input
+                              type="checkbox"
+                              [attr.aria-label]="field.name"
+                              [checked]="boolValue(field)"
+                              [disabled]="field.readOnly"
+                              (change)="setCheckbox(field, $event)"
+                            />
+                          }
+                          @case ('combo') {
+                            <select
+                              class="select"
+                              [attr.aria-label]="field.name"
+                              [disabled]="field.readOnly"
+                              (change)="setSelect(field, $event)"
+                            >
+                              @for (option of field.options ?? []; track option) {
+                                <option [value]="option" [selected]="option === textValue(field)">{{ option }}</option>
+                              }
+                            </select>
+                          }
+                          @case ('radio') {
+                            <select
+                              class="select"
+                              [attr.aria-label]="field.name"
+                              [disabled]="field.readOnly"
+                              (change)="setSelect(field, $event)"
+                            >
+                              @for (option of field.options ?? []; track option) {
+                                <option [value]="option" [selected]="option === textValue(field)">{{ option }}</option>
+                              }
+                            </select>
+                          }
+                          @case ('list') {
+                            <select
+                              class="select forms-multi"
+                              multiple
+                              [attr.aria-label]="field.name"
+                              [disabled]="field.readOnly"
+                              (change)="setMultiSelect(field, $event)"
+                            >
+                              @for (option of field.options ?? []; track option) {
+                                <option [value]="option" [selected]="listValue(field).includes(option)">{{ option }}</option>
+                              }
+                            </select>
+                          }
+                          @default {
+                            <input
+                              type="text"
+                              class="input"
+                              [attr.aria-label]="field.name"
+                              [value]="textValue(field)"
+                              [disabled]="field.readOnly"
+                              (input)="setText(field, $event)"
+                            />
+                          }
+                        }
+                      </td>
+                      <td class="forms-flags">
+                        @if (field.required) {
+                          <span class="badge badge-neutral">{{ i18n.t('pdfForms.field.required') }}</span>
+                        }
+                        @if (field.readOnly) {
+                          <span class="badge badge-neutral">{{ i18n.t('pdfForms.field.readOnly') }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+
+          <div class="field">
+            <span class="label">{{ i18n.t('pdfForms.json.title') }}</span>
+            <p class="field-help">{{ i18n.t('pdfForms.json.sub') }}</p>
+            <textarea
+              class="forms-json"
+              rows="6"
+              [placeholder]="i18n.t('pdfForms.json.placeholder')"
+              [value]="jsonText()"
+              (input)="jsonText.set($any($event.target).value)"
+              aria-label="{{ i18n.t('pdfForms.json.title') }}"
+            ></textarea>
+            <div class="toolbar">
+              <button type="button" class="btn btn-secondary btn-sm" data-action="export-form-json" (click)="exportValues()">
+                {{ i18n.t('pdfForms.json.export') }}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="import-form-json" (click)="importValues()">
+                {{ i18n.t('pdfForms.json.import') }}
+              </button>
+            </div>
+          </div>
+
+          <p class="field-help">{{ i18n.t('pdfForms.csv.note') }}</p>
+          <p class="field-help">{{ i18n.t('pdfForms.note.verification') }}</p>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('pdfPageOps.output.useOriginalFolders') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button type="button" class="btn btn-primary btn-lg action-primary" [disabled]="!canRun()" (click)="run()">
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('pdfPageOps.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('pdfPageOps.progress.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        [toolLabel]="toolLabel"
+        [verbPast]="verbPast"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>
