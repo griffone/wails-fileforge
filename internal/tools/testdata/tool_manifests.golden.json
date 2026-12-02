@@ -375,6 +375,42 @@
     ]
   },
   {
+    "toolId": "tool.image.anonymize",
+    "name": "Anonymize Faces",
+    "description": "Blur or mosaic detected faces in images locally with a pinned ONNX model",
+    "domain": "image",
+    "capability": "tool.image.anonymize",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "jpg",
+      "jpeg",
+      "png",
+      "webp",
+      "tiff",
+      "tif"
+    ],
+    "outputExtensions": [
+      "jpg",
+      "jpeg",
+      "png",
+      "webp",
+      "tiff",
+      "tif"
+    ],
+    "runtimeDependencies": [
+      "onnx-face-model"
+    ],
+    "tags": [
+      "image",
+      "privacy",
+      "face",
+      "blur",
+      "anonymize"
+    ]
+  },
+  {
     "toolId": "tool.image.background",
     "name": "Remove Background",
     "description": "Remove image backgrounds locally with a transparent PNG or a chosen background color",

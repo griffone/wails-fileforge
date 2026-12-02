@@ -36,20 +36,24 @@ type Options struct {
 // ManagedRuntime is the managed-toolchain snapshot rendered by the capability
 // panel. It is a value, not a live service, so tests can inject a machine state.
 type ManagedRuntime struct {
-	DataDir            string
-	DataDirError       error
-	PDF2DOCX           bool
-	RembgReady         bool
-	RembgReason        string
-	RembgModelReady    bool
-	RembgModelReason   string
-	UpscaleReady       bool
-	UpscaleReason      string
-	UpscaleModelReady  bool
-	UpscaleModelReason string
-	UpscaleAnimeReady  bool
-	UpscaleAnimeReason string
-	Whisper            engine.TranscriptionCapabilities
+	DataDir              string
+	DataDirError         error
+	PDF2DOCX             bool
+	RembgReady           bool
+	RembgReason          string
+	RembgModelReady      bool
+	RembgModelReason     string
+	UpscaleReady         bool
+	UpscaleReason        string
+	UpscaleModelReady    bool
+	UpscaleModelReason   string
+	UpscaleAnimeReady    bool
+	UpscaleAnimeReason   string
+	AnonymizeReady       bool
+	AnonymizeReason      string
+	AnonymizeModelReady  bool
+	AnonymizeModelReason string
+	Whisper              engine.TranscriptionCapabilities
 }
 
 // Detect probes the real machine: binaries through exec.LookPath, OCR
@@ -186,6 +190,21 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 		upscaleDetail = "Engine installed, but the illustration model is not ready"
 		upscaleSuggestion = managedReason(managedState.UpscaleAnimeReason,
 			"Run Install / repair to download the illustration upscale model.")
+	}
+
+	anonymizeAvailable := managedState.AnonymizeReady && managedState.AnonymizeModelReady
+	anonymizeDetail := "Not installed"
+	anonymizeSuggestion := ""
+	switch {
+	case anonymizeAvailable:
+		anonymizeDetail = "Face detection engine and model"
+	case !managedState.AnonymizeReady:
+		anonymizeSuggestion = managedReason(managedState.AnonymizeReason,
+			"Run Install / repair to install the face detection engine.")
+	case !managedState.AnonymizeModelReady:
+		anonymizeDetail = "Engine installed, but the face detection model is not ready"
+		anonymizeSuggestion = managedReason(managedState.AnonymizeModelReason,
+			"Run Install / repair to download the face detection model.")
 	}
 
 	whisper := managedState.Whisper
@@ -334,6 +353,14 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 			Suggestion: upscaleSuggestion,
 		},
 		{
+			ID:         "anonymize",
+			Label:      "Face anonymisation pack",
+			Available:  anonymizeAvailable,
+			Required:   false,
+			Detail:     anonymizeDetail,
+			Suggestion: anonymizeSuggestion,
+		},
+		{
 			ID:         "whisper",
 			Label:      "Whisper model",
 			Available:  whisperAvailable,
@@ -370,6 +397,8 @@ func detectManagedRuntime() ManagedRuntime {
 	state.UpscaleReady, state.UpscaleReason = toolchain.ManagedUpscaleRuntimeState(dataDir)
 	state.UpscaleModelReady, state.UpscaleModelReason = toolchain.ManagedUpscaleModelState(dataDir)
 	state.UpscaleAnimeReady, state.UpscaleAnimeReason = toolchain.ManagedUpscaleAnimeModelState(dataDir)
+	state.AnonymizeReady, state.AnonymizeReason = toolchain.ManagedAnonymizeRuntimeState(dataDir)
+	state.AnonymizeModelReady, state.AnonymizeModelReason = toolchain.ManagedAnonymizeModelState(dataDir)
 	state.Whisper = engine.DetectTranscriptionCapabilities("", "")
 
 	return state

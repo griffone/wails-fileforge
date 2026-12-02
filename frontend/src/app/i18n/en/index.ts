@@ -20,6 +20,7 @@ import { homeEn } from './home';
 import { imageAnnotateEn } from './image-annotate';
 import { imageBackgroundEn } from './image-background';
 import { imageResizeEn } from './image-resize';
+import { imageAnonymizeEn } from './image-anonymize';
 import { imageUpscaleEn } from './image-upscale';
 import { imageCompressEn } from './image-compress';
 import { imageConverterEn } from './image-converter';
@@ -103,6 +104,7 @@ export const en = {
   ...imageBackgroundEn,
   ...imageUpscaleEn,
   ...imageResizeEn,
+  ...imageAnonymizeEn,
   ...pdfMergeEn,
   ...pdfSplitEn,
   ...pdfNupEn,

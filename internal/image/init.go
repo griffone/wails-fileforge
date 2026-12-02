@@ -15,6 +15,7 @@ func init() {
 	rembgTool := NewBackgroundRemoveTool()
 	upscaleTool := NewUpscaleTool()
 	resizeTool := NewResizeTool()
+	anonymizeTool := NewAnonymizeTool()
 
 	registry.GetGlobalRegistry().SafeRegisterTool(adapter)
 	registry.GetGlobalRegistry().SafeRegisterTool(cropTool)
@@ -25,6 +26,7 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(rembgTool)
 	registry.GetGlobalRegistry().SafeRegisterTool(upscaleTool)
 	registry.GetGlobalRegistry().SafeRegisterTool(resizeTool)
+	registry.GetGlobalRegistry().SafeRegisterTool(anonymizeTool)
 
 	// Optionally log any initialization errors (non-blocking)
 	go func() {

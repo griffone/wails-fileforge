@@ -19,6 +19,7 @@ import (
 //	rembg/                REMBG_HOME/U2NET_HOME with models/<model>/<model>.onnx
 //	upscale/              UPSCALE_HOME with models/general/<model>.onnx + .data
 //	                      and models/anime/<model>.onnx
+//	anonymize/            face detection model for the anonymisation tools
 //	manifest.json
 //
 // The helpers below are the single source of truth for those paths.
@@ -149,6 +150,35 @@ func ManagedUpscaleModelState(dataDir string) (bool, string) {
 // model is installed and complete. The reason is user-facing.
 func ManagedUpscaleAnimeModelState(dataDir string) (bool, string) {
 	return upscaleAnimeModelState(ToolchainDir(dataDir))
+}
+
+// ManagedAnonymizePythonPath returns the interpreter of the shared ONNX virtual
+// environment, which also runs the face detection bridge.
+func ManagedAnonymizePythonPath(dataDir string) (string, bool) {
+	path := onnxVenvPythonPath(ToolchainDir(dataDir), runtime.GOOS)
+
+	return path, fileWithContent(path)
+}
+
+// ManagedAnonymizeModelPath returns the pinned YuNet ONNX file when it is
+// present with the expected size.
+func ManagedAnonymizeModelPath(dataDir string) (string, bool) {
+	root := ToolchainDir(dataDir)
+	path := anonymizeModelPath(root)
+
+	return path, anonymizeModelState(root)
+}
+
+// ManagedAnonymizeRuntimeState reports whether the shared ONNX engine is
+// installed and verified.
+func ManagedAnonymizeRuntimeState(dataDir string) (bool, string) {
+	return anonymizeRuntimeState(ToolchainDir(dataDir), runtime.GOOS)
+}
+
+// ManagedAnonymizeModelState reports whether the pinned face detection model is
+// installed and complete. The reason is user-facing.
+func ManagedAnonymizeModelState(dataDir string) (bool, string) {
+	return anonymizeModelReadyState(ToolchainDir(dataDir))
 }
 
 // tessdataPDFAssets lists the Tesseract data files required by the searchable
@@ -543,6 +573,46 @@ func upscaleAnimeModelState(root string) (bool, string) {
 	}
 
 	return false, "The illustration upscale model is not installed. Run Install / repair to download it."
+}
+
+// anonymizeHomeDir returns the folder that holds the face detection model.
+func anonymizeHomeDir(root string) string {
+	return filepath.Join(root, "anonymize")
+}
+
+// anonymizeModelPath returns the pinned YuNet ONNX file.
+func anonymizeModelPath(root string) string {
+	return filepath.Join(anonymizeHomeDir(root), faceModelSpec.FileName)
+}
+
+// anonymizeModelState reports whether the pinned model is present with its
+// exact size. The checksum is only verified during install because hashing the
+// file on every status poll would be wasteful.
+func anonymizeModelState(root string) bool {
+	return fileHasExactSize(anonymizeModelPath(root), faceModelSpec.SizeBytes)
+}
+
+// anonymizeModelReadyState is the user-facing readiness of the pinned model.
+func anonymizeModelReadyState(root string) (bool, string) {
+	if anonymizeModelState(root) {
+		return true, "Local face detection model"
+	}
+	if fileWithContent(anonymizeModelPath(root)) {
+		return false, "The face detection model is incomplete. Run Install / repair to download it again."
+	}
+
+	return false, "The face detection model is not installed. Run Install / repair to download it."
+}
+
+// anonymizeRuntimeState verifies the face detection engine, which runs on the
+// shared ONNX environment.
+func anonymizeRuntimeState(root, goos string) (bool, string) {
+	ready, reason := onnxRuntimeState(root, goos)
+	if ready {
+		return true, "Local face detection engine"
+	}
+
+	return false, reason
 }
 
 func manifestFilePath(root string) string {

@@ -53,6 +53,11 @@ export const toolsEs = {
   'tools.tool.image.upscale.description':
     'Amplía imágenes 2x o 4x localmente con un paquete opcional de modelos ONNX.',
 
+  'tools.tool.image.anonymize.name': 'Anonimizar rostros',
+  'tools.tool.image.anonymize.navName': 'Anonimizar',
+  'tools.tool.image.anonymize.description':
+    'Difumina o aplica mosaico a los rostros detectados en imágenes localmente con un modelo ONNX fijado.',
+
   'tools.tool.pdf.merge.name': 'Unir PDF',
   'tools.tool.pdf.merge.navName': 'Unir',
   'tools.tool.pdf.merge.description':
@@ -152,6 +157,7 @@ export const toolsEs = {
   'tools.tool.video.contact_sheet.navName': 'Contactos',
   'tools.tool.video.contact_sheet.description':
     'Organiza cuadros muestreados de un video en una sola grilla de vista previa.',
+
 
   'tools.tool.audio.extract.name': 'Extraer audio',
   'tools.tool.audio.extract.navName': 'Extraer',

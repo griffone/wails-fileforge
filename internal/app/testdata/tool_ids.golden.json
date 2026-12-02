@@ -10,6 +10,7 @@
   "tool.files.extract",
   "tool.files.rename",
   "tool.image.annotate",
+  "tool.image.anonymize",
   "tool.image.background",
   "tool.image.compress",
   "tool.image.convert",

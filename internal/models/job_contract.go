@@ -65,6 +65,14 @@ type canonicalCodeFamilies struct {
 
 var canonicalImageCodes = canonicalCodeFamilies{
 	validation: []string{
+		"ANONYMIZE_INPUT_INVALID",
+		"ANONYMIZE_INPUT_NOT_FOUND",
+		"ANONYMIZE_OPTION_INVALID",
+		"ANONYMIZE_OUTPUT_ALREADY_EXISTS",
+		"ANONYMIZE_OUTPUT_INVALID",
+		"ANONYMIZE_LIMIT_EXCEEDED",
+		"IMAGE_ANONYMIZE_MODE_INVALID",
+		"IMAGE_ANONYMIZE_SINGLE_INPUT_INVALID",
 		"IMAGE_ANNOTATE_ARROW_INVALID",
 		"IMAGE_ANNOTATE_BATCH_INPUT_REQUIRED",
 		"IMAGE_ANNOTATE_BLUR_INTENSITY_INVALID",
@@ -201,6 +209,8 @@ var canonicalImageCodes = canonicalCodeFamilies{
 		"IMAGE_WATERMARK_TEXT_TOO_MANY_LINES",
 	},
 	runtime: []string{
+		"ANONYMIZE_MODEL_UNAVAILABLE",
+		"ANONYMIZE_RUNTIME_UNAVAILABLE",
 		"IMAGE_BACKGROUND_MODEL_UNAVAILABLE",
 		"IMAGE_BACKGROUND_RUNTIME_UNAVAILABLE",
 		"IMAGE_OCR_LANGUAGE_UNAVAILABLE",
@@ -209,6 +219,7 @@ var canonicalImageCodes = canonicalCodeFamilies{
 		"IMAGE_UPSCALE_RUNTIME_UNAVAILABLE",
 	},
 	unsupported: []string{
+		"ANONYMIZE_INPUT_UNSUPPORTED",
 		"IMAGE_ANNOTATE_OPERATION_UNSUPPORTED",
 		"IMAGE_BACKGROUND_INPUT_UNSUPPORTED",
 		"IMAGE_COMPRESS_INPUT_UNSUPPORTED",
@@ -224,6 +235,7 @@ var canonicalImageCodes = canonicalCodeFamilies{
 		"IMAGE_WATERMARK_TILE_UNSUPPORTED",
 	},
 	cancelled: []string{
+		"ANONYMIZE_CANCELLED",
 		"IMAGE_ANNOTATE_CANCELLED",
 		"IMAGE_BACKGROUND_CANCELLED",
 		"IMAGE_BATCH_CANCELLED",
@@ -235,6 +247,9 @@ var canonicalImageCodes = canonicalCodeFamilies{
 		"IMAGE_WATERMARK_CANCELLED",
 	},
 	execution: []string{
+		"ANONYMIZE_PROCESS_FAILED",
+		"ANONYMIZE_PUBLISH_FAILED",
+		"IMAGE_ANONYMIZE_EXECUTION",
 		"IMAGE_ANNOTATE_BATCH_ITEM",
 		"IMAGE_ANNOTATE_EXECUTION",
 		"IMAGE_ANNOTATE_PREVIEW_EXECUTION",
@@ -271,6 +286,10 @@ var canonicalImageCodes = canonicalCodeFamilies{
 		"IMAGE_WATERMARK_EXECUTION",
 	},
 	unclassified: []string{
+		// An anonymous-looking output that failed verification is deterministic;
+		// retrying the same input cannot help.
+		"ANONYMIZE_BATCH_FAILED",
+		"ANONYMIZE_VERIFY_FAILED",
 		// A missed output is deterministic: the encoder or its runtime produced
 		// nothing, so retrying the same input cannot help.
 		"IMAGE_BACKGROUND_VERIFY_FAILED",

@@ -254,6 +254,7 @@ func TestOutputPathAllowlistFollowsPlannerReads(t *testing.T) {
 		"tool.pdf.extract_images",
 		"tool.image.ocr",
 		"tool.image.background",
+		"tool.image.anonymize",
 		"tool.video.transcribe",
 	}
 	for _, toolID := range rejecting {

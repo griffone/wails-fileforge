@@ -14,7 +14,7 @@ import (
 var allChecks = []string{
 	"pdftoppm", "tesseract", "pdftotext", "gs", "verapdf", "sevenzip", "ffmpeg", "ffprobe",
 	"libvips", "heif-read", "avif-read", "avif-write", "cwebp", "pdf2docx",
-	"rembg", "upscale", "whisper",
+	"rembg", "upscale", "anonymize", "whisper",
 }
 
 var allBinaries = []string{
@@ -52,18 +52,22 @@ func fakeVips(version string, formats int) func() (string, int) {
 // environment, background removal pack and Whisper runtime/model.
 func managedReadyRuntime() ManagedRuntime {
 	return ManagedRuntime{
-		DataDir:            "/data/fileforge",
-		PDF2DOCX:           true,
-		RembgReady:         true,
-		RembgReason:        "Local background removal engine",
-		RembgModelReady:    true,
-		RembgModelReason:   "Local background removal model",
-		UpscaleReady:       true,
-		UpscaleReason:      "Local upscale engine",
-		UpscaleModelReady:  true,
-		UpscaleModelReason: "Local upscale model",
-		UpscaleAnimeReady:  true,
-		UpscaleAnimeReason: "Local illustration upscale model",
+		DataDir:              "/data/fileforge",
+		PDF2DOCX:             true,
+		RembgReady:           true,
+		RembgReason:          "Local background removal engine",
+		RembgModelReady:      true,
+		RembgModelReason:     "Local background removal model",
+		UpscaleReady:         true,
+		UpscaleReason:        "Local upscale engine",
+		UpscaleModelReady:    true,
+		UpscaleModelReason:   "Local upscale model",
+		UpscaleAnimeReady:    true,
+		UpscaleAnimeReason:   "Local illustration upscale model",
+		AnonymizeReady:       true,
+		AnonymizeReason:      "Local face detection engine",
+		AnonymizeModelReady:  true,
+		AnonymizeModelReason: "Local face detection model",
 		Whisper: engine.TranscriptionCapabilities{
 			WhisperPath:    "/data/fileforge/toolchain/whisper/whisper-cli",
 			WhisperPresent: true,
@@ -151,6 +155,7 @@ func TestDetectWithAllToolsAvailable(t *testing.T) {
 		"pdf2docx":  false,
 		"rembg":     false,
 		"upscale":   false,
+		"anonymize": false,
 		"whisper":   true,
 	}
 	for id, wantRequired := range required {
@@ -186,6 +191,9 @@ func TestDetectWithAllToolsAvailable(t *testing.T) {
 	}
 	if got := byID["upscale"].Detail; got != "Upscale engine and both models (photo and illustration)" {
 		t.Fatalf("unexpected upscale detail: %q", got)
+	}
+	if got := byID["anonymize"].Detail; got != "Face detection engine and model" {
+		t.Fatalf("unexpected anonymize detail: %q", got)
 	}
 	if got := byID["whisper"].Detail; got != "Model: ggml-medium.bin" {
 		t.Fatalf("unexpected whisper detail: %q", got)

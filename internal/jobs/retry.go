@@ -66,6 +66,13 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 		"IMAGE_UPSCALE_PROCESS_FAILED": {},
 		"IMAGE_UPSCALE_PUBLISH_FAILED": {},
 	},
+	// Face anonymisation failures come from the detection bridge process and
+	// from publishing the blurred copy. Missing runtime/model, unsupported
+	// inputs and verification failures are deterministic and stay out.
+	"tool.image.anonymize": {
+		"ANONYMIZE_PROCESS_FAILED": {},
+		"ANONYMIZE_PUBLISH_FAILED": {},
+	},
 	// Watermarks render in-process; the only transient outcome is the generic
 	// render/write failure for a single item or a batch item.
 	"tool.image.watermark": {

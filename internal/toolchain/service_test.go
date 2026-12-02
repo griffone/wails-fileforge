@@ -510,6 +510,7 @@ func TestStatusBeforeInstall(t *testing.T) {
 		"ghostscript", "yt-dlp", "deno", "whisper-cli", "whisper-model",
 		"tesseract-eng", "tesseract-spa", "tesseract-pdf", "pdf2docx", "rembg",
 		"rembg-model", "upscale", "upscale-model", "upscale-anime-model",
+		"anonymize", "anonymize-model",
 	}
 	if len(status.Components) != len(expected) {
 		t.Fatalf("expected %d components, got %d: %+v", len(expected), len(status.Components), status.Components)

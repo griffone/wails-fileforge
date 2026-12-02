@@ -55,6 +55,11 @@ export const toolsEn = {
   'tools.tool.image.upscale.description':
     'Enlarge images 2x or 4x locally with an optional ONNX model pack.',
 
+  'tools.tool.image.anonymize.name': 'Anonymize Faces',
+  'tools.tool.image.anonymize.navName': 'Anonymize',
+  'tools.tool.image.anonymize.description':
+    'Blur or mosaic detected faces in images locally with a pinned ONNX model.',
+
   'tools.tool.pdf.merge.name': 'PDF Merge',
   'tools.tool.pdf.merge.navName': 'Merge',
   'tools.tool.pdf.merge.description':
@@ -149,6 +154,7 @@ export const toolsEn = {
   'tools.tool.video.contact_sheet.navName': 'Contact sheet',
   'tools.tool.video.contact_sheet.description':
     'Tile sampled frames from a video into one preview grid.',
+
 
   'tools.tool.web.download.name': 'Download Media',
   'tools.tool.web.download.navName': 'Download',

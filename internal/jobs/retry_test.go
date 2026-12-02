@@ -16,6 +16,7 @@ var registeredToolIDs = []string{
 	"tool.image.ocr",
 	"tool.image.background",
 	"tool.image.watermark",
+	"tool.image.anonymize",
 	"tool.image.resize",
 	"tool.pdf.merge",
 	"tool.pdf.split",
@@ -96,6 +97,15 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "image background batch item", toolID: "tool.image.background", detailCode: "IMAGE_BACKGROUND_BATCH_ITEM", want: true},
 		{name: "image background process", toolID: "tool.image.background", detailCode: "IMAGE_BACKGROUND_PROCESS_FAILED", want: true},
 		{name: "image background publish", toolID: "tool.image.background", detailCode: "IMAGE_BACKGROUND_PUBLISH_FAILED", want: true},
+
+		// image.anonymize: detection bridge process and output I/O. A missing
+		// runtime/model or an unsupported input is deterministic.
+		{name: "image anonymize process", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_PROCESS_FAILED", want: true},
+		{name: "image anonymize publish", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_PUBLISH_FAILED", want: true},
+		{name: "image anonymize runtime missing", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_RUNTIME_UNAVAILABLE", want: false},
+		{name: "image anonymize model missing", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_MODEL_UNAVAILABLE", want: false},
+		{name: "image anonymize unsupported input", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_INPUT_UNSUPPORTED", want: false},
+		{name: "image anonymize cancelled", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_CANCELLED", want: false},
 
 		// image.watermark: in-process render/write.
 		{name: "image watermark single execution", toolID: "tool.image.watermark", detailCode: "IMAGE_WATERMARK_EXECUTION", want: true},

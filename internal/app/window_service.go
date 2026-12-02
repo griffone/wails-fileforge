@@ -52,6 +52,7 @@ var toolWindowRoutes = map[string]string{
 	"/image-ocr":           "tool.image.ocr",
 	"/image-background":    "tool.image.background",
 	"/image-upscale":       "tool.image.upscale",
+	"/image-anonymize":     "tool.image.anonymize",
 	"/image-resize":        "tool.image.resize",
 	"/pdf-merge":           "tool.pdf.merge",
 	"/pdf-split":           "tool.pdf.split",

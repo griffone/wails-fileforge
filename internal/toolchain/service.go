@@ -31,6 +31,7 @@ const (
 	PhaseONNX        = "onnx"
 	PhaseRembg       = "rembg"
 	PhaseUpscale     = "upscale"
+	PhaseAnonymize   = "anonymize"
 	PhaseFinalize    = "finalize"
 	PhaseReady       = "ready"
 	PhaseCancelled   = "cancelled"
@@ -64,6 +65,8 @@ const (
 	upscaleModelEndPercent         = 98
 	upscaleAnimeModelStartPercent  = 98
 	upscaleAnimeModelEndPercent    = 99
+	anonymizeModelStartPercent     = 99
+	anonymizeModelEndPercent       = 100
 	readyPercent                   = 100
 
 	condaPackagesMessage = "Installing FFmpeg, Tesseract, Poppler, Ghostscript and Python…"
@@ -896,7 +899,7 @@ func (s *Service) installPdf2Docx(ctx context.Context, force bool) error {
 
 // componentIDsONNXVenv lists the components that depend on the shared ONNX
 // virtual environment. A venv failure is recorded against all of them.
-var componentIDsONNXVenv = []string{"rembg", "upscale"}
+var componentIDsONNXVenv = []string{"rembg", "upscale", "anonymize"}
 
 // installONNXPacks creates the shared ONNX environment once and installs the
 // pinned models for both engines. Each engine and each model is an independent
@@ -942,6 +945,15 @@ func (s *Service) installONNXPacks(ctx context.Context, force bool) error {
 		s.recordComponentFailure(err.Error(), "upscale-anime-model")
 	} else {
 		s.clearComponentFailure("upscale-anime-model")
+	}
+
+	if err := s.installFaceModel(ctx, force); err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		s.recordComponentFailure(err.Error(), "anonymize-model")
+	} else {
+		s.clearComponentFailure("anonymize-model")
 	}
 
 	return nil
@@ -1218,6 +1230,63 @@ func (s *Service) installUpscaleModel(ctx context.Context, force bool) error {
 	}
 
 	s.progress(PhaseUpscale, upscaleModelEndPercent, "The photo upscale model is installed.", false)
+
+	return nil
+}
+
+// installFaceModel downloads the pinned YuNet face detection model with size
+// and checksum verification. It stages the download next to its destination and
+// publishes it atomically, so a failed download or a bad checksum leaves the
+// previous model untouched.
+func (s *Service) installFaceModel(ctx context.Context, force bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	spec := faceModelSpec
+	target := anonymizeModelPath(s.root)
+	if !force && anonymizeModelState(s.root) {
+		s.progress(PhaseAnonymize, anonymizeModelEndPercent, "The face detection model is already installed.", false)
+
+		return nil
+	}
+
+	s.progress(PhaseAnonymize, anonymizeModelStartPercent, "Downloading the face detection model…", false)
+
+	modelDir := anonymizeHomeDir(s.root)
+	if err := os.MkdirAll(modelDir, 0o755); err != nil {
+		return fmt.Errorf("create the face detection model folder: %w", err)
+	}
+
+	tempFile, err := os.CreateTemp(modelDir, ".fileforge-face-model-*")
+	if err != nil {
+		return fmt.Errorf("create a temporary face detection model file: %w", err)
+	}
+	tempPath := tempFile.Name()
+	_ = tempFile.Close()
+	defer func() {
+		_ = os.Remove(tempPath)
+	}()
+
+	if err := s.downloader.DownloadArtifact(ctx, FaceModelArtifact(), tempPath, s.progressRange(
+		PhaseAnonymize, "Downloading the face detection model…",
+		anonymizeModelStartPercent, anonymizeModelEndPercent,
+	)); err != nil {
+		return fmt.Errorf("download the face detection model: %w", err)
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+
+	artifact := Artifact{FileName: spec.FileName, SHA256: spec.SHA256, SizeBytes: spec.SizeBytes}
+	if err := artifact.Verify(tempPath); err != nil {
+		return fmt.Errorf("verify the face detection model: %w", err)
+	}
+	if err := fsx.ReplaceFile(tempPath, target); err != nil {
+		return fmt.Errorf("install the face detection model: %w", err)
+	}
+
+	s.progress(PhaseAnonymize, anonymizeModelEndPercent, "The face detection model is installed.", false)
 
 	return nil
 }
@@ -1718,6 +1787,38 @@ func (s *Service) buildComponents(model string, languages []string, probeVersion
 		upscaleAnimeModelComponent.Path = upscaleAnimeModelPath(s.root)
 	}
 	components = append(components, upscaleAnimeModelComponent)
+
+	// The face detection engine runs on the same shared ONNX environment, and
+	// its pinned model is part of the standard install. Neither blocks startup.
+	anonymizeReady, anonymizeDetail := anonymizeRuntimeState(s.root, s.platform.OS)
+	anonymizeComponent := models.ToolchainComponent{
+		ID:       "anonymize",
+		Label:    "Face detection engine",
+		Ready:    anonymizeReady,
+		Required: false,
+		Standard: true,
+		Detail:   anonymizeDetail,
+		Error:    s.componentFailure("anonymize"),
+	}
+	if anonymizeReady {
+		anonymizeComponent.Path = onnxVenvPythonPath(s.root, s.platform.OS)
+	}
+	components = append(components, anonymizeComponent)
+
+	anonymizeModelReady, anonymizeModelDetail := anonymizeModelReadyState(s.root)
+	anonymizeModelComponent := models.ToolchainComponent{
+		ID:       "anonymize-model",
+		Label:    "Face detection model",
+		Ready:    anonymizeModelReady,
+		Required: false,
+		Standard: true,
+		Detail:   anonymizeModelDetail,
+		Error:    s.componentFailure("anonymize-model"),
+	}
+	if anonymizeModelReady {
+		anonymizeModelComponent.Path = anonymizeModelPath(s.root)
+	}
+	components = append(components, anonymizeModelComponent)
 
 	return components
 }

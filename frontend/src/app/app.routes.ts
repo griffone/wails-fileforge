@@ -96,6 +96,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'image-anonymize',
+    loadComponent: () =>
+      import('./components/image-anonymize/image-anonymize').then(
+        (m) => m.ImageAnonymize,
+      ),
+  },
+  {
     path: 'pdf-merge',
     loadComponent: () =>
       import('./components/pdf-merge/pdf-merge').then((m) => m.PdfMerge),
