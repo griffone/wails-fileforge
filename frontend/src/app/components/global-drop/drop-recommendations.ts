@@ -195,6 +195,7 @@ export function recommendDropTools(
     routes.add('/audio-extract');
     routes.add('/audio-convert');
     routes.add('/audio-normalize');
+    routes.add('/audio-chapters');
   }
 
   if (archiveCount > 0) {

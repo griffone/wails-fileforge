@@ -1,0 +1,459 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t(copy.eyebrow) }}</p>
+        <h1 class="page-title">
+          {{ i18n.t(copy.titleLead) }}
+          <em>{{ i18n.t(copy.titleTail) }}</em>
+        </h1>
+        <p class="page-sub">
+          {{ i18n.t(copy.sub) }}
+        </p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon
+          [img]="shieldIcon"
+          [size]="12"
+          [strokeWidth]="2"
+          aria-hidden="true"
+        ></lucide-icon>
+        {{ i18n.t("audioTool.page.localBadge") }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.intakeTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.intakeSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            [accept]="acceptAttribute"
+            [title]="i18n.t(copy.dropTitle)"
+            [hint]="i18n.t(copy.dropHint)"
+            [ariaLabel]="i18n.t(copy.dropAria)"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div
+            class="toolbar"
+            role="group"
+            [attr.aria-label]="i18n.t('audioTool.intake.actionsAria')"
+          >
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              (click)="chooseFiles()"
+            >
+              <lucide-icon
+                [img]="folderIcon"
+                [size]="14"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              {{ i18n.t("audioTool.intake.choose") }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon
+                [img]="closeIcon"
+                [size]="14"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              {{ i18n.t("audioTool.intake.clear") }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue
+              [items]="fileItems()"
+              (remove)="removeFile($event)"
+            ></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t("audioTool.output.title") }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.outputSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ outputBadge() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <div
+            class="chapter-modes"
+            role="group"
+            [attr.aria-label]="i18n.t('audioChapters.mode.aria')"
+          >
+            @for (mode of modes; track mode) {
+              <button
+                type="button"
+                class="chapter-mode"
+                [class.is-active]="mode === chapterMode()"
+                [attr.aria-pressed]="mode === chapterMode()"
+                [attr.data-mode]="mode"
+                (click)="selectMode(mode)"
+              >
+                <span class="chapter-mode-title">{{ modeLabel(mode) }}</span>
+                <span class="chapter-mode-hint">{{ modeHint(mode) }}</span>
+              </button>
+            }
+          </div>
+
+          <div class="audio-options">
+            @if (chapterMode() === "silence") {
+              <div class="field">
+                <label class="label" for="audio-chapters-noise">{{
+                  i18n.t("audioChapters.option.noiseDb.label")
+                }}</label>
+                <input
+                  id="audio-chapters-noise"
+                  class="input"
+                  type="number"
+                  inputmode="decimal"
+                  step="1"
+                  min="-100"
+                  max="0"
+                  [value]="noiseDbInput()"
+                  (input)="onNoiseDbInput($event)"
+                />
+                <p class="field-help">
+                  {{ i18n.t("audioChapters.option.noiseDb.help") }}
+                </p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="audio-chapters-min-silence">{{
+                  i18n.t("audioChapters.option.minSilence.label")
+                }}</label>
+                <input
+                  id="audio-chapters-min-silence"
+                  class="input"
+                  type="number"
+                  inputmode="decimal"
+                  step="0.1"
+                  min="0.1"
+                  max="60"
+                  [value]="minSilenceInput()"
+                  (input)="onMinSilenceInput($event)"
+                />
+                <p class="field-help">
+                  {{ i18n.t("audioChapters.option.minSilence.help") }}
+                </p>
+              </div>
+            }
+
+            @if (chapterMode() === "fixed") {
+              <div class="field">
+                <label class="label" for="audio-chapters-minutes">{{
+                  i18n.t("audioChapters.option.minutes.label")
+                }}</label>
+                <input
+                  id="audio-chapters-minutes"
+                  class="input"
+                  type="number"
+                  inputmode="decimal"
+                  step="1"
+                  min="1"
+                  max="1440"
+                  [value]="minutesInput()"
+                  (input)="onMinutesInput($event)"
+                />
+                <p class="field-help">
+                  {{ i18n.t("audioChapters.option.minutes.help") }}
+                </p>
+              </div>
+            }
+
+            <div class="field">
+              <label class="label" for="audio-chapters-min-chapter">{{
+                i18n.t("audioChapters.option.minChapter.label")
+              }}</label>
+              <input
+                id="audio-chapters-min-chapter"
+                class="input"
+                type="number"
+                inputmode="decimal"
+                step="1"
+                min="0"
+                max="3600"
+                [value]="minChapterInput()"
+                (input)="onMinChapterInput($event)"
+              />
+              <p class="field-help">
+                {{ i18n.t("audioChapters.option.minChapter.help") }}
+              </p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="audio-chapters-pad">{{
+                i18n.t("audioChapters.option.padIndex.label")
+              }}</label>
+              <select
+                id="audio-chapters-pad"
+                class="select"
+                (change)="onPadIndexChange($event)"
+              >
+                @for (width of [0, 1, 2, 3, 4, 5, 6]; track width) {
+                  <option [value]="width" [selected]="width === padIndex()">
+                    {{ width }}
+                  </option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="audio-chapters-naming">{{
+              i18n.t("audioChapters.option.naming.label")
+            }}</label>
+            <input
+              id="audio-chapters-naming"
+              class="input"
+              type="text"
+              [value]="namingInput()"
+              [attr.aria-invalid]="namingError() ? 'true' : null"
+              (input)="onNamingInput($event)"
+            />
+            <p class="field-help">
+              {{ i18n.t("audioChapters.option.naming.help") }}
+            </p>
+          </div>
+
+          @if (numericError(); as error) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>{{ error }}</span>
+            </div>
+          }
+
+          @if (namingError(); as error) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>{{ error }}</span>
+            </div>
+          }
+
+          <div
+            class="chapter-preview"
+            [attr.aria-label]="i18n.t('audioChapters.preview.title')"
+          >
+            <div class="chapter-preview-head">
+              <div>
+                <h3 class="chapter-preview-title">
+                  {{ i18n.t("audioChapters.preview.title") }}
+                </h3>
+                <p class="field-help">
+                  {{ i18n.t("audioChapters.preview.sub") }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                (click)="chooseOutputFolder()"
+              >
+                {{ i18n.t("audioChapters.preview.change") }}
+              </button>
+            </div>
+
+            <div class="chapter-preview-grid">
+              <div class="chapter-preview-cell">
+                <span class="chapter-preview-label">{{
+                  i18n.t("audioChapters.preview.chapters")
+                }}</span>
+                <strong class="chapter-preview-value">{{
+                  planChapterCount()
+                }}</strong>
+              </div>
+              <div class="chapter-preview-cell">
+                <span class="chapter-preview-label">{{
+                  i18n.t("audioChapters.preview.cut")
+                }}</span>
+                <strong class="chapter-preview-value">{{
+                  cutStrategyLabel()
+                }}</strong>
+              </div>
+              <div class="chapter-preview-cell">
+                <span class="chapter-preview-label">{{
+                  i18n.t("audioChapters.preview.destination")
+                }}</span>
+                <strong class="chapter-preview-value">{{
+                  destinationLabel()
+                }}</strong>
+              </div>
+            </div>
+
+            @if (plan()?.warnings?.length) {
+              <ul class="chapter-warnings">
+                @for (warning of plan()?.warnings; track warning) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+            }
+
+            @if (selectedPaths().length === 0) {
+              <p class="chapter-preview-empty">
+                {{ i18n.t("audioChapters.preview.empty") }}
+              </p>
+            }
+          </div>
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t("audioTool.action.cancel") }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section
+        class="panel progress-panel"
+        [attr.aria-label]="i18n.t('audioTool.progress.aria')"
+      >
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="file"
+        [verbPast]="verbPast"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+
+    @if (chapterRows().length > 0) {
+      <section
+        class="panel chapter-results"
+        [attr.aria-label]="i18n.t('audioChapters.results.title')"
+      >
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              {{ i18n.t("audioChapters.results.title") }}
+            </h2>
+            <p class="panel-sub">{{ i18n.t("audioChapters.results.sub") }}</p>
+          </div>
+          @if (summaryLabel(); as summary) {
+            <span class="badge badge-neutral">{{ summary }}</span>
+          }
+        </div>
+
+        <div class="panel-body">
+          <ul class="chapter-list">
+            @for (row of chapterRows(); track row.path) {
+              <li class="chapter-row">
+                <span class="chapter-name" [title]="row.path">{{
+                  row.name
+                }}</span>
+                <span class="chapter-range mono">{{ row.label }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+  </div>
+</div>

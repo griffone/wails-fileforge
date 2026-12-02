@@ -88,7 +88,12 @@ describe('App', () => {
     const labels = Array.from(
       audio?.querySelectorAll('.nav-item-label') ?? [],
     ).map((label) => label.textContent?.trim());
-    expect(labels).toEqual(['Extract', 'Convert', 'Normalize']);
+    expect(labels).toEqual([
+      'Extract',
+      'Convert',
+      'Normalize',
+      'Chapters',
+    ]);
   });
 
   it('opens the command palette with Ctrl+K', () => {

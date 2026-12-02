@@ -63,6 +63,7 @@ var toolKeys = map[string][]string{
 	"tool.audio.extract":   {"format", "bitrateKbps", "startTime", "endTime", "outputPath"},
 	"tool.audio.convert":   {"format", "bitrateKbps", "outputPath"},
 	"tool.audio.normalize": {"bitrateKbps", "targetLufs", "truePeak", "outputPath"},
+	"tool.audio.chapters":  {"mode", "noiseDb", "minSilence", "minChapter", "minutes", "padIndex", "naming", "format"},
 
 	"tool.web.download": {"kind", "maxHeight", "audioBitrateKbps", "items", "outputPath"},
 

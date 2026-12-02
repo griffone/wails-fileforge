@@ -85,3 +85,28 @@ export const AUDIO_NORMALIZE_COPY: AudioToolPageCopy = {
   errorStatus: 'audioNormalize.error.status',
   errorInspect: 'audioNormalize.error.inspect',
 };
+
+export const AUDIO_CHAPTERS_COPY: AudioToolPageCopy = {
+  eyebrow: 'audioChapters.page.eyebrow',
+  titleLead: 'audioChapters.page.titleLead',
+  titleTail: 'audioChapters.page.titleTail',
+  sub: 'audioChapters.page.sub',
+  intakeTitle: 'audioChapters.intake.title',
+  intakeSub: 'audioChapters.intake.sub',
+  dropTitle: 'audioChapters.intake.dropTitle',
+  dropHint: 'audioChapters.intake.dropHint',
+  dropAria: 'audioChapters.intake.dropAria',
+  outputSub: 'audioChapters.output.sub',
+  actionIdle: 'audioChapters.action.idle',
+  actionOne: 'audioChapters.action.one',
+  actionMany: 'audioChapters.action.many',
+  actionBusy: 'audioChapters.action.busy',
+  helperAddOne: 'audioChapters.helper.addOne',
+  errorStart: 'audioChapters.error.start',
+  errorPlan: 'audioChapters.error.plan',
+  errorCancel: 'audioChapters.error.cancel',
+  errorOpenFile: 'audioChapters.error.openFile',
+  errorOpenFolder: 'audioChapters.error.openFolder',
+  errorStatus: 'audioChapters.error.status',
+  errorInspect: 'audioChapters.error.inspect',
+};

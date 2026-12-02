@@ -185,6 +185,11 @@ export const toolsEn = {
   'tools.tool.audio.normalize.description':
     'Two-pass EBU R128 loudness normalization to streaming, broadcast or podcast targets',
 
+  'tools.tool.audio.chapters.name': 'Audio Chapters',
+  'tools.tool.audio.chapters.navName': 'Chapters',
+  'tools.tool.audio.chapters.description':
+    'Split a long recording into chapter files by silence, a fixed interval, or embedded chapter marks',
+
   'tools.tool.pdf.images.name': 'Images to PDF',
   'tools.tool.pdf.images.navName': 'Images to PDF',
   'tools.tool.pdf.images.description':

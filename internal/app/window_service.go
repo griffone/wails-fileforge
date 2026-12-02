@@ -88,6 +88,7 @@ var toolWindowRoutes = map[string]string{
 	"/audio-extract":       "tool.audio.extract",
 	"/audio-convert":       "tool.audio.convert",
 	"/audio-normalize":     "tool.audio.normalize",
+	"/audio-chapters":      "tool.audio.chapters",
 	"/checksum":            "tool.files.checksum",
 	"/rename":              "tool.files.rename",
 	"/archive-create":      "tool.files.archive",

@@ -1,4 +1,5 @@
 [
+  "tool.audio.chapters",
   "tool.audio.convert",
   "tool.audio.extract",
   "tool.audio.normalize",

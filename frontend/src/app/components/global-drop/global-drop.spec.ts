@@ -176,7 +176,12 @@ describe('GlobalDrop', () => {
   it('recommends the audio tools for audio files', () => {
     show(['/tmp/song.mp3', '/tmp/voice.wav']);
 
-    expect(cardNames()).toEqual(['Extract Audio', 'Audio Convert', 'Normalize Audio']);
+    expect(cardNames()).toEqual([
+      'Extract Audio',
+      'Audio Convert',
+      'Normalize Audio',
+      'Audio Chapters',
+    ]);
     expect(fixture.nativeElement.querySelector('.drop-files-warning')).toBeNull();
   });
 

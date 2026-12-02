@@ -222,6 +222,11 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 		"AUDIO_EXECUTION_FAILED": {},
 		"AUDIO_LOUDNORM_FAILED":  {},
 	},
+	// Chapter cutting is an ffmpeg process. Every boundary and verification
+	// failure is deterministic and stays out.
+	"tool.audio.chapters": {
+		"AUDIO_EXECUTION_FAILED": {},
+	},
 	// A failed yt-dlp run is a network or server hiccup more often than not.
 	// Validation, runtime, unsupported-site and cancellation codes stay out.
 	"tool.web.download": {

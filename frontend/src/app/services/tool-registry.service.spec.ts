@@ -19,11 +19,11 @@ describe('ToolRegistryService', () => {
   });
 
   it('exposes the forty-six conversion tools', () => {
-    expect(service.tools.length).toBe(48);
+    expect(service.tools.length).toBe(49);
   });
 
   it('exposes fifty-three navigation entries', () => {
-    expect(service.navigation.length).toBe(55);
+    expect(service.navigation.length).toBe(56);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -130,16 +130,17 @@ describe('ToolRegistryService', () => {
     ).toBe(9);
     expect(
       service.navGroups.find((group) => group.id === 'audio')?.items.length,
-    ).toBe(3);
+    ).toBe(4);
   });
 
-  it('registers the three audio tools with their manifest routes and formats', () => {
+  it('registers the four audio tools with their manifest routes and formats', () => {
     const audioGroup = service.navGroups.find((group) => group.id === 'audio');
     expect(audioGroup?.label).toBe('Audio');
     expect(audioGroup?.items.map((item) => item.id)).toEqual([
       'tool.audio.extract',
       'tool.audio.convert',
       'tool.audio.normalize',
+      'tool.audio.chapters',
     ]);
 
     const extract = service.findByRoute('/audio-extract');
@@ -156,6 +157,11 @@ describe('ToolRegistryService', () => {
     expect(normalize?.id).toBe('tool.audio.normalize');
     expect(normalize?.category).toBe('audio');
     expect(normalize?.formats).toEqual(['MP3', 'M4A', 'OPUS', 'WAV', 'FLAC']);
+
+    const chapters = service.findByRoute('/audio-chapters');
+    expect(chapters?.id).toBe('tool.audio.chapters');
+    expect(chapters?.category).toBe('audio');
+    expect(chapters?.formats).toEqual(['MP3', 'M4A', 'OPUS', 'WAV', 'FLAC']);
   });
 
   it('registers the resize tool in the Image group', () => {
@@ -277,8 +283,8 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(55);
-    expect(service.tools.length).toBe(48);
+    expect(service.navigation.length).toBe(56);
+    expect(service.tools.length).toBe(49);
   });
 
   it('resolves recipes by route', () => {

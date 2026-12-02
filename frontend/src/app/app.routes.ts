@@ -320,6 +320,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'audio-chapters',
+    loadComponent: () =>
+      import('./components/audio-chapters/audio-chapters').then(
+        (m) => m.AudioChapters,
+      ),
+  },
+  {
     path: 'archive-create',
     loadComponent: () =>
       import('./components/archive-create/archive-create').then(

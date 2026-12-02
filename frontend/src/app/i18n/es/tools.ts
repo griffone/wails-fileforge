@@ -183,6 +183,11 @@ export const toolsEs = {
   'tools.tool.audio.normalize.description':
     'Normalización de sonoridad EBU R128 en dos pasadas para objetivos de streaming, difusión o pódcast',
 
+  'tools.tool.audio.chapters.name': 'Capítulos de audio',
+  'tools.tool.audio.chapters.navName': 'Capítulos',
+  'tools.tool.audio.chapters.description':
+    'Divide una grabación larga en archivos de capítulo por silencio, intervalo fijo o marcas de capítulo incrustadas',
+
   'tools.tool.pdf.images.name': 'Imágenes a PDF',
   'tools.tool.pdf.images.navName': 'Imágenes a PDF',
   'tools.tool.pdf.images.description':
