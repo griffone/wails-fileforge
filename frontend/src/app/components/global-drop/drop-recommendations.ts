@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../config/tools';
+import { DOCUMENT_EDITOR_TOOL, type ToolDefinition } from '../../config/tools';
 import { fileExtension, fileName, formatCount } from '../../utils/format';
 
 const IMAGE_EXTENSIONS = new Set([
@@ -10,11 +10,21 @@ const IMAGE_EXTENSIONS = new Set([
   'bmp',
   'tiff',
   'tif',
+  'avif',
+  'heic',
+  'heif',
 ]);
 
-const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'mkv', 'webm']);
+const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'mkv', 'webm', 'avi']);
+
+const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac', 'opus']);
 
 const MARKDOWN_EXTENSIONS = new Set(['md', 'markdown']);
+
+/** Document formats the Markdown exporter reads. DOCX also has its own route. */
+const DOCUMENT_EXTENSIONS = new Set(['docx', 'epub', 'html', 'txt']);
+
+const ARCHIVE_EXTENSIONS = new Set(['zip', '7z', 'rar']);
 
 export interface DropFileSummary {
   total: number;
@@ -35,9 +45,12 @@ export function isSupportedDropPath(path: string): boolean {
   return (
     IMAGE_EXTENSIONS.has(extension) ||
     VIDEO_EXTENSIONS.has(extension) ||
+    AUDIO_EXTENSIONS.has(extension) ||
     MARKDOWN_EXTENSIONS.has(extension) ||
+    DOCUMENT_EXTENSIONS.has(extension) ||
+    ARCHIVE_EXTENSIONS.has(extension) ||
     extension === 'pdf' ||
-    extension === 'docx'
+    extension === 'ffdoc'
   );
 }
 
@@ -71,6 +84,10 @@ export function summarizeDropFiles(paths: readonly string[]): DropFileSummary {
 /**
  * Maps the dropped files to the tools that can open them, preserving the
  * registry order. Merge tools only appear when there is something to merge.
+ *
+ * The document editor is not part of the conversion tool registry, so it is
+ * appended as the last candidate: `.ffdoc` is its input and it sits after every
+ * tool in the navigation model too.
  */
 export function recommendDropTools(
   paths: readonly string[],
@@ -79,8 +96,12 @@ export function recommendDropTools(
   let imageCount = 0;
   let pdfCount = 0;
   let videoCount = 0;
+  let audioCount = 0;
   let markdownCount = 0;
+  let documentCount = 0;
   let docxCount = 0;
+  let archiveCount = 0;
+  let ffdocCount = 0;
 
   for (const path of paths) {
     const extension = extensionOf(path);
@@ -88,12 +109,21 @@ export function recommendDropTools(
       imageCount += 1;
     } else if (VIDEO_EXTENSIONS.has(extension)) {
       videoCount += 1;
+    } else if (AUDIO_EXTENSIONS.has(extension)) {
+      audioCount += 1;
     } else if (MARKDOWN_EXTENSIONS.has(extension)) {
       markdownCount += 1;
+    } else if (DOCUMENT_EXTENSIONS.has(extension)) {
+      documentCount += 1;
+      if (extension === 'docx') {
+        docxCount += 1;
+      }
+    } else if (ARCHIVE_EXTENSIONS.has(extension)) {
+      archiveCount += 1;
     } else if (extension === 'pdf') {
       pdfCount += 1;
-    } else if (extension === 'docx') {
-      docxCount += 1;
+    } else if (extension === 'ffdoc') {
+      ffdocCount += 1;
     }
   }
 
@@ -108,6 +138,8 @@ export function recommendDropTools(
     routes.add('/image-ocr');
     routes.add('/image-background');
     routes.add('/image-upscale');
+    routes.add('/image-resize');
+    routes.add('/image-anonymize');
     routes.add('/pdf-from-images');
   }
 
@@ -121,18 +153,29 @@ export function recommendDropTools(
     routes.add('/pdf-rotate');
     routes.add('/pdf-remove-pages');
     routes.add('/pdf-reorder');
+    routes.add('/pdf-extract-images');
+    routes.add('/pdf-to-images');
+    routes.add('/pdf-to-docx');
     routes.add('/pdf-stamp');
     routes.add('/pdf-nup');
-    routes.add('/pdf-extract-images');
-    routes.add('/pdf-to-docx');
+    routes.add('/pdf-forms');
+    routes.add('/pdf-protect');
+    routes.add('/pdf-flatten');
+    routes.add('/pdf-conformance');
+    routes.add('/pdf-einvoice');
   }
 
   if (markdownCount > 0) {
     routes.add('/doc-md-to-pdf');
+    routes.add('/doc-to-markdown');
   }
 
   if (docxCount > 0) {
     routes.add('/doc-docx-to-pdf');
+  }
+
+  if (documentCount > 0) {
+    routes.add('/doc-to-markdown');
   }
 
   if (videoCount > 0) {
@@ -141,9 +184,32 @@ export function recommendDropTools(
     if (videoCount >= 2) {
       routes.add('/video-merge');
     }
+    routes.add('/video-transcribe');
+    routes.add('/video-audio-sync');
+    routes.add('/video-gif');
+    routes.add('/video-contact-sheet');
+    routes.add('/video-anonymize');
   }
 
-  return tools.filter((tool) => routes.has(tool.route));
+  if (audioCount > 0) {
+    routes.add('/audio-extract');
+    routes.add('/audio-convert');
+    routes.add('/audio-normalize');
+  }
+
+  if (archiveCount > 0) {
+    routes.add('/archive-extract');
+  }
+
+  if (ffdocCount > 0) {
+    routes.add('/document-editor');
+  }
+
+  const candidates = tools.some((tool) => tool.route === DOCUMENT_EDITOR_TOOL.route)
+    ? tools
+    : [...tools, DOCUMENT_EDITOR_TOOL];
+
+  return candidates.filter((tool) => routes.has(tool.route));
 }
 
 function extensionOf(path: string): string {

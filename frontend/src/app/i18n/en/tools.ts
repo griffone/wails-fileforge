@@ -115,6 +115,11 @@ export const toolsEn = {
   'tools.tool.doc.docx_to_pdf.description':
     'Convert DOCX documents to PDF in single or batch mode.',
 
+  'tools.tool.doc.to_markdown.name': 'Document → Markdown',
+  'tools.tool.doc.to_markdown.navName': 'Markdown export',
+  'tools.tool.doc.to_markdown.description':
+    'Export DOCX, PDF, HTML, EPUB and TXT documents to Markdown with a fidelity report.',
+
   'tools.docs.editor.name': 'Document Editor',
   'tools.docs.editor.navName': 'Editor',
   'tools.docs.editor.description':
@@ -199,6 +204,31 @@ export const toolsEn = {
   'tools.tool.pdf.nup.navName': 'N-up',
   'tools.tool.pdf.nup.description':
     'Place several pages on one sheet or impose a folded booklet.',
+
+  'tools.tool.pdf.forms.name': 'PDF Forms',
+  'tools.tool.pdf.forms.navName': 'Forms',
+  'tools.tool.pdf.forms.description':
+    'Read, fill and lock AcroForm fields, with JSON import and CSV batch values.',
+
+  'tools.tool.pdf.protect.name': 'PDF Protect',
+  'tools.tool.pdf.protect.navName': 'Protect',
+  'tools.tool.pdf.protect.description':
+    'Encrypt with AES-128 or AES-256, remove encryption, or set print, copy, modify and annotate permissions.',
+
+  'tools.tool.pdf.flatten.name': 'PDF Flatten',
+  'tools.tool.pdf.flatten.navName': 'Flatten',
+  'tools.tool.pdf.flatten.description':
+    'Lock form fields read-only or visually flatten annotations into the page with Ghostscript.',
+
+  'tools.tool.pdf.conformance.name': 'PDF Conformance',
+  'tools.tool.pdf.conformance.navName': 'Conformance',
+  'tools.tool.pdf.conformance.description':
+    'Check PDF/A and PDF/UA readiness, and run veraPDF authoritative validation when it is installed.',
+
+  'tools.tool.pdf.einvoice.name': 'E-Invoice Inspector',
+  'tools.tool.pdf.einvoice.navName': 'E-Invoice',
+  'tools.tool.pdf.einvoice.description':
+    'Inspect the Factur-X or ZUGFeRD invoice XML inside a PDF: profile, parties, totals and arithmetic.',
 
   'tools.system.status.name': 'System Status',
   'tools.system.status.navName': 'Status',

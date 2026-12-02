@@ -113,6 +113,11 @@ export const toolsEs = {
   'tools.tool.doc.docx_to_pdf.description':
     'Convierte documentos DOCX a PDF en modo individual o por lotes.',
 
+  'tools.tool.doc.to_markdown.name': 'Documento → Markdown',
+  'tools.tool.doc.to_markdown.navName': 'Exportar a Markdown',
+  'tools.tool.doc.to_markdown.description':
+    'Exporta documentos DOCX, PDF, HTML, EPUB y TXT a Markdown con un informe de fidelidad.',
+
   'tools.docs.editor.name': 'Editor de documentos',
   'tools.docs.editor.navName': 'Editor',
   'tools.docs.editor.description':
@@ -197,6 +202,31 @@ export const toolsEs = {
   'tools.tool.pdf.nup.navName': 'N-up',
   'tools.tool.pdf.nup.description':
     'Coloca varias páginas en una hoja o impone un folleto plegado.',
+
+  'tools.tool.pdf.forms.name': 'Formularios de PDF',
+  'tools.tool.pdf.forms.navName': 'Formularios',
+  'tools.tool.pdf.forms.description':
+    'Lee, completa y bloquea campos AcroForm, con importación JSON y valores CSV por lotes.',
+
+  'tools.tool.pdf.protect.name': 'Proteger PDF',
+  'tools.tool.pdf.protect.navName': 'Proteger',
+  'tools.tool.pdf.protect.description':
+    'Cifra con AES-128 o AES-256, quita el cifrado o define permisos de impresión, copia, modificación y anotación.',
+
+  'tools.tool.pdf.flatten.name': 'Aplanar PDF',
+  'tools.tool.pdf.flatten.navName': 'Aplanar',
+  'tools.tool.pdf.flatten.description':
+    'Bloquea los campos de formulario como solo lectura o aplana visualmente las anotaciones en la página con Ghostscript.',
+
+  'tools.tool.pdf.conformance.name': 'Conformidad PDF',
+  'tools.tool.pdf.conformance.navName': 'Conformidad',
+  'tools.tool.pdf.conformance.description':
+    'Comprueba la preparación para PDF/A y PDF/UA y ejecuta la validación autoritativa de veraPDF cuando está instalado.',
+
+  'tools.tool.pdf.einvoice.name': 'Inspector de facturas electrónicas',
+  'tools.tool.pdf.einvoice.navName': 'Factura electrónica',
+  'tools.tool.pdf.einvoice.description':
+    'Inspecciona el XML de factura Factur-X o ZUGFeRD dentro de un PDF: perfil, partes, totales y aritmética.',
 
   'tools.system.status.name': 'Estado del sistema',
   'tools.system.status.navName': 'Estado',
