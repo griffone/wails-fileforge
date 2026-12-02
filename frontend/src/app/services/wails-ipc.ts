@@ -206,6 +206,12 @@ export class WailsIpc {
     return DuplicatesService.StartScan(request);
   }
 
+  previewDuplicateScan(
+    request: Models.DuplicateScanRequest,
+  ): Promise<Models.DuplicateScanPlanResponse> {
+    return DuplicatesService.PreviewScan(request);
+  }
+
   getDuplicateScan(scanId: string): Promise<Models.DuplicateScanStatusResponse> {
     return DuplicatesService.GetScan(scanId);
   }

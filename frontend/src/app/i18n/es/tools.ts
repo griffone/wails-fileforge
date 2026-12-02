@@ -203,10 +203,10 @@ export const toolsEs = {
   'tools.system.automations.description':
     'Vigila una carpeta y ejecuta una receta cuando llega un archivo.',
 
-  'tools.system.duplicates.name': 'Duplicados',
+  'tools.system.duplicates.name': 'Análisis de biblioteca',
   'tools.system.duplicates.navName': 'Duplicados',
   'tools.system.duplicates.description':
-    'Busca archivos idénticos en tus carpetas y muestra cuánto espacio ocupan de más.',
+    'Analiza carpetas para encontrar duplicados exactos, imágenes y videos similares, archivos grandes o archivos dañados.',
 
   'tools.system.settings.name': 'Configuración',
   'tools.system.settings.navName': 'Ajustes',

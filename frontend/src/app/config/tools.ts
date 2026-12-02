@@ -200,15 +200,15 @@ export const AUTOMATION_TOOL: ToolDefinition = {
 };
 
 /**
- * Duplicate scan page. It is a folder-level report, not a tool: no file drop,
+ * Library scan page. It is a folder-level report, not a tool: no file drop,
  * no job queue and no plan card. Read-only by design.
  */
 export const DUPLICATES_TOOL: ToolDefinition = {
   id: 'system.duplicates',
-  name: 'Duplicates',
+  name: 'Library Scan',
   navName: 'Duplicates',
   description:
-    'Scan folders for identical files and see how much space they waste.',
+    'Scan folders for exact duplicates, similar images and videos, big files or broken files.',
   route: '/duplicates',
   category: 'system',
   icon: ScanSearch,
@@ -219,6 +219,17 @@ export const DUPLICATES_TOOL: ToolDefinition = {
     'copy',
     'identical',
     'hash',
+    'similar',
+    'perceptual',
+    'dhash',
+    'images',
+    'videos',
+    'big files',
+    'large files',
+    'broken',
+    'corrupt',
+    'decode',
+    'probe',
     'space',
     'wasted',
     'scan',

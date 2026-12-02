@@ -1,12 +1,17 @@
-// Package duplicates finds groups of files with identical content. It is
-// strictly read-only: nothing is deleted, moved, renamed or modified.
+// Package duplicates runs read-only reports over folders: exact content
+// duplicates, perceptually similar images and videos, the largest files and
+// files that fail a decode probe. Nothing is ever deleted, moved, renamed or
+// written.
 //
-// A scan has two phases. Phase one walks the requested folders, applies the
-// name, extension and size filters and buckets the surviving files by exact
+// Exact mode has two phases. Phase one walks the requested folders, applies
+// the name, extension and size filters and buckets the surviving files by exact
 // byte size. A file whose size is unique cannot have a content duplicate, so it
 // is never read. Phase two hashes only the files that share a size with another
 // candidate, streaming SHA-256 through a bounded worker pool, and groups the
 // files whose hashes match.
+//
+// The other modes reuse the same walk and add their own bounded phase: dHash
+// thumbnails and pairwise comparison, a size report, or a decode probe.
 package duplicates
 
 import (
@@ -61,9 +66,14 @@ const (
 // Result is the output of one scan. Every slice is non-nil so callers can
 // serialize an empty result without nulls.
 type Result struct {
-	Groups   []models.DuplicateScanGroup
-	Totals   models.DuplicateScanTotals
-	Warnings []models.DuplicateScanWarning
+	Mode          string
+	Groups        []models.DuplicateScanGroup
+	SimilarGroups []models.DuplicateScanSimilarGroup
+	BigFiles      []models.DuplicateScanBigFile
+	FolderRollup  []models.DuplicateScanFolderRollup
+	BrokenFiles   []models.DuplicateScanBrokenFile
+	Totals        models.DuplicateScanTotals
+	Warnings      []models.DuplicateScanWarning
 }
 
 // fileCandidate is one file that passed the walk filters.
@@ -74,13 +84,19 @@ type fileCandidate struct {
 
 // scanPlan is the validated, normalised form of a request.
 type scanPlan struct {
-	directories []string
-	recursive   bool
-	minSize     int64
-	extensions  map[string]struct{}
-	maxFiles    int
-	workers     int
-	warnings    []models.DuplicateScanWarning
+	mode          string
+	directories   []string
+	recursive     bool
+	minSize       int64
+	extensions    map[string]struct{}
+	maxFiles      int
+	workers       int
+	maxDistance   int
+	bigFilesLimit int
+	// skipEmpty keeps zero-byte files out of the exact scanner at any minimum,
+	// while a broken-files scan keeps them as findings.
+	skipEmpty bool
+	warnings  []models.DuplicateScanWarning
 }
 
 // ValidateRequest resolves and validates a request without scanning anything.
@@ -91,18 +107,15 @@ func ValidateRequest(request models.DuplicateScanRequest) error {
 	return err
 }
 
-// Scan runs one read-only duplicate scan. Progress callbacks are optional and
-// are invoked serially from the scanning goroutine, so a caller does not need
-// its own lock around them.
+// Scan runs one read-only scan in the requested mode. Progress callbacks are
+// optional and are invoked serially from the scanning goroutine, so a caller
+// does not need its own lock around them.
 //
 // A cancelled context returns promptly with context.Canceled (or the deadline
 // error) and a partial result. A folder that cannot be read is a warning, not a
 // failure; only an invalid request or a cancellation stops the scan.
 func Scan(ctx context.Context, request models.DuplicateScanRequest, onProgress func(models.JobProgress)) (Result, error) {
-	result := Result{
-		Groups:   []models.DuplicateScanGroup{},
-		Warnings: []models.DuplicateScanWarning{},
-	}
+	result := newResult(models.ScanModeExact)
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -111,6 +124,7 @@ func Scan(ctx context.Context, request models.DuplicateScanRequest, onProgress f
 	if err != nil {
 		return result, err
 	}
+	result.Mode = plan.mode
 	result.Warnings = append(result.Warnings, plan.warnings...)
 
 	emit := func(progress models.JobProgress) {
@@ -118,6 +132,34 @@ func Scan(ctx context.Context, request models.DuplicateScanRequest, onProgress f
 			onProgress(progress)
 		}
 	}
+
+	switch plan.mode {
+	case models.ScanModeSimilarImages, models.ScanModeSimilarVideos:
+		return scanSimilar(ctx, plan, emit)
+	case models.ScanModeBigFiles, models.ScanModeBrokenFiles:
+		return result, fmt.Errorf("duplicates: %s scans are not available in this build", plan.mode)
+	default:
+		return scanExact(ctx, plan, emit)
+	}
+}
+
+// newResult returns a result with every slice non-nil.
+func newResult(mode string) Result {
+	return Result{
+		Mode:          mode,
+		Groups:        []models.DuplicateScanGroup{},
+		SimilarGroups: []models.DuplicateScanSimilarGroup{},
+		BigFiles:      []models.DuplicateScanBigFile{},
+		FolderRollup:  []models.DuplicateScanFolderRollup{},
+		BrokenFiles:   []models.DuplicateScanBrokenFile{},
+		Warnings:      []models.DuplicateScanWarning{},
+	}
+}
+
+// scanExact is the original SHA-256 duplicate flow.
+func scanExact(ctx context.Context, plan scanPlan, emit func(models.JobProgress)) (Result, error) {
+	result := newResult(plan.mode)
+	result.Warnings = append(result.Warnings, plan.warnings...)
 
 	emit(models.JobProgress{Stage: StageWalking, Message: "Scanning folders"})
 	files, walkWarnings, err := walkFiles(ctx, plan, emit)
@@ -154,23 +196,65 @@ func Scan(ctx context.Context, request models.DuplicateScanRequest, onProgress f
 		Current: result.Totals.FilesScanned,
 		Total:   result.Totals.FilesScanned,
 		Stage:   StageDone,
-		Message: resultMessage(result.Totals),
+		Message: resultMessage(result),
 	})
 
 	return result, nil
 }
 
-func resultMessage(totals models.DuplicateScanTotals) string {
-	if totals.Groups == 0 {
-		return "No duplicate files found"
+// sumScannedBytes totals the source sizes of the files a scan kept.
+func sumScannedBytes(files []fileCandidate) int64 {
+	var total int64
+	for _, file := range files {
+		total += file.size
 	}
 
-	return fmt.Sprintf(
-		"Found %d duplicate %s wasting %s",
-		totals.Groups,
-		pluralize("group", totals.Groups),
-		formatBytes(totals.WastedBytes),
-	)
+	return total
+}
+
+func resultMessage(result Result) string {
+	switch result.Mode {
+	case models.ScanModeSimilarImages, models.ScanModeSimilarVideos:
+		if len(result.SimilarGroups) == 0 {
+			return "No similar files found"
+		}
+
+		return fmt.Sprintf(
+			"Found %d similar %s wasting %s",
+			len(result.SimilarGroups),
+			pluralize("group", len(result.SimilarGroups)),
+			formatBytes(result.Totals.WastedBytes),
+		)
+	case models.ScanModeBigFiles:
+		return fmt.Sprintf(
+			"Reported %d of %d scanned files using %s",
+			len(result.BigFiles),
+			result.Totals.FilesScanned,
+			formatBytes(result.Totals.BytesScanned),
+		)
+	case models.ScanModeBrokenFiles:
+		if len(result.BrokenFiles) == 0 {
+			return fmt.Sprintf("No broken files found in %d probed files", result.Totals.FilesProbed)
+		}
+
+		return fmt.Sprintf(
+			"Found %d broken %s in %d probed files",
+			len(result.BrokenFiles),
+			pluralize("file", len(result.BrokenFiles)),
+			result.Totals.FilesProbed,
+		)
+	default:
+		if result.Totals.Groups == 0 {
+			return "No duplicate files found"
+		}
+
+		return fmt.Sprintf(
+			"Found %d duplicate %s wasting %s",
+			result.Totals.Groups,
+			pluralize("group", result.Totals.Groups),
+			formatBytes(result.Totals.WastedBytes),
+		)
+	}
 }
 
 // prepareRequest normalises the request and resolves every folder. Folders are
@@ -178,12 +262,27 @@ func resultMessage(totals models.DuplicateScanTotals) string {
 // works while symlinked folders discovered during the walk are still not
 // followed.
 func prepareRequest(request models.DuplicateScanRequest) (scanPlan, error) {
+	mode, modeErr := parseMode(request.Mode)
+	if modeErr != nil {
+		return scanPlan{}, modeErr
+	}
+	maxDistance, distanceErr := resolveMaxDistance(request.MaxDistance)
+	if distanceErr != nil {
+		return scanPlan{}, distanceErr
+	}
+	bigLimit, bigWarnings := resolveBigFilesLimit(request.BigFilesLimit)
+
 	plan := scanPlan{
-		recursive:  true,
-		minSize:    DefaultMinSizeBytes,
-		maxFiles:   DefaultMaxFiles,
-		workers:    DefaultWorkers,
-		extensions: map[string]struct{}{},
+		mode:          mode,
+		recursive:     true,
+		minSize:       defaultMinSize(mode),
+		maxFiles:      defaultMaxFiles(mode),
+		workers:       DefaultWorkers,
+		maxDistance:   maxDistance,
+		bigFilesLimit: bigLimit,
+		extensions:    map[string]struct{}{},
+		skipEmpty:     mode == models.ScanModeExact,
+		warnings:      append([]models.DuplicateScanWarning(nil), bigWarnings...),
 	}
 
 	if len(request.Directories) == 0 {
@@ -343,7 +442,12 @@ func walkFiles(ctx context.Context, plan scanPlan, emit func(models.JobProgress)
 			if !plan.acceptsExtension(entry.Name()) {
 				return nil
 			}
-			if info.Size() <= 0 || info.Size() < plan.minSize {
+			if info.Size() < plan.minSize {
+				return nil
+			}
+			// Exact mode never hashes empty files. A broken-files scan keeps
+			// them: an empty file is a finding, not noise.
+			if plan.skipEmpty && info.Size() == 0 {
 				return nil
 			}
 
@@ -397,12 +501,23 @@ func walkFiles(ctx context.Context, plan scanPlan, emit func(models.JobProgress)
 }
 
 func (p scanPlan) acceptsExtension(name string) bool {
-	if len(p.extensions) == 0 {
+	extension := normalizeExtension(filepath.Ext(name))
+	if len(p.extensions) > 0 {
+		if _, accepted := p.extensions[extension]; !accepted {
+			return false
+		}
+	}
+
+	switch p.mode {
+	case models.ScanModeSimilarImages:
+		_, accepted := imageExtensions[extension]
+		return accepted
+	case models.ScanModeSimilarVideos:
+		_, accepted := videoExtensions[extension]
+		return accepted
+	default:
 		return true
 	}
-	_, accepted := p.extensions[normalizeExtension(filepath.Ext(name))]
-
-	return accepted
 }
 
 // duplicateSizeCandidates is the prefilter: only sizes shared by at least two

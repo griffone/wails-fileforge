@@ -205,10 +205,10 @@ export const toolsEn = {
   'tools.system.automations.description':
     'Watch a folder and run a recipe when a file arrives.',
 
-  'tools.system.duplicates.name': 'Duplicates',
+  'tools.system.duplicates.name': 'Library Scan',
   'tools.system.duplicates.navName': 'Duplicates',
   'tools.system.duplicates.description':
-    'Scan folders for identical files and see how much space they waste.',
+    'Scan folders for exact duplicates, similar images and videos, big files or broken files.',
 
   'tools.system.settings.name': 'Settings',
   'tools.system.settings.navName': 'Settings',

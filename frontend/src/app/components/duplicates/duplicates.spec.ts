@@ -20,8 +20,12 @@ import {
 const EMPTY_TOTALS: DuplicateScanTotals = {
   filesScanned: 0,
   filesHashed: 0,
+  filesProbed: 0,
   groups: 0,
   wastedBytes: 0,
+  bytesScanned: 0,
+  bytesHashed: 0,
+  comparisons: 0,
 };
 
 const DONE_PROGRESS: JobProgress = {
@@ -48,11 +52,16 @@ function sampleScan(
   return {
     scanId: 'scan_1',
     kind: 'duplicates',
+    mode: 'exact',
     success: true,
     message: 'No duplicate files found',
     status: 'success',
     progress: DONE_PROGRESS,
     groups: [],
+    similarGroups: [],
+    bigFiles: [],
+    folderRollup: [],
+    brokenFiles: [],
     totals: EMPTY_TOTALS,
     warnings: [],
     startedAt: Date.now() - 60_000,
@@ -60,6 +69,23 @@ function sampleScan(
     ...overrides,
   };
 }
+
+const EMPTY_PLAN = {
+  success: true,
+  message: 'Ready',
+  mode: 'exact',
+  comparisons: 0,
+  caps: {
+    maxFiles: 20_000,
+    maxCandidates: 0,
+    frameSamples: 0,
+    maxDistance: 5,
+    bigFilesLimit: 100,
+    maxHashedBytes: 20 * 1024 * 1024 * 1024,
+    maxProbeImageBytes: 256 * 1024 * 1024,
+  },
+  warnings: [],
+};
 
 describe('Duplicates', () => {
   let fixture: ComponentFixture<Duplicates>;
@@ -141,10 +167,12 @@ describe('Duplicates', () => {
     wailsSpy = jasmine.createSpyObj<Wails>('Wails', [
       'listDuplicateScans',
       'startDuplicateScan',
+      'previewDuplicateScan',
       'getDuplicateScan',
       'cancelDuplicateScan',
       'openDirectoryDialog',
       'revealInFolder',
+      'getThumbnail',
     ]);
 
     wailsSpy.listDuplicateScans.and.resolveTo({
@@ -161,6 +189,8 @@ describe('Duplicates', () => {
       success: false,
       message: 'not started',
     });
+    wailsSpy.previewDuplicateScan.and.resolveTo({ ...EMPTY_PLAN });
+    wailsSpy.getThumbnail.and.resolveTo(null);
     wailsSpy.cancelDuplicateScan.and.resolveTo({
       success: true,
       message: 'cancellation requested',
@@ -404,7 +434,7 @@ describe('Duplicates', () => {
           filesScanned: 10,
           filesHashed: 6,
           groups: 2,
-          wastedBytes: 3 * 1024 * 1024,
+          wastedBytes: 3 * 1024 * 1024, filesProbed: 0, bytesScanned: 0, bytesHashed: 0, comparisons: 0,
         },
         groups: [
           sampleGroup({
@@ -483,7 +513,7 @@ describe('Duplicates', () => {
     await open([
       sampleScan({
         scanId: 'scan_1',
-        totals: { filesScanned: 2, filesHashed: 2, groups: 1, wastedBytes: 1024 },
+        totals: { filesScanned: 2, filesHashed: 2, groups: 1, wastedBytes: 1024, filesProbed: 0, bytesScanned: 0, bytesHashed: 0, comparisons: 0 },
         groups: [sampleGroup()],
       }),
     ]);
@@ -536,7 +566,7 @@ describe('Duplicates', () => {
     await open([
       sampleScan({
         scanId: 'scan_1',
-        totals: { filesScanned: 2, filesHashed: 2, groups: 1, wastedBytes: 1024 },
+        totals: { filesScanned: 2, filesHashed: 2, groups: 1, wastedBytes: 1024, filesProbed: 0, bytesScanned: 0, bytesHashed: 0, comparisons: 0 },
         groups: [sampleGroup()],
       }),
     ]);
@@ -562,7 +592,7 @@ describe('Duplicates', () => {
     await open([
       sampleScan({
         scanId: 'scan_1',
-        totals: { filesScanned: 5, filesHashed: 5, groups: 1, wastedBytes: 4096 },
+        totals: { filesScanned: 5, filesHashed: 5, groups: 1, wastedBytes: 4096, filesProbed: 0, bytesScanned: 0, bytesHashed: 0, comparisons: 0 },
         groups: [
           sampleGroup({ sizeBytes: 1024, count: 5, wastedBytes: 4096, paths }),
         ],
@@ -591,7 +621,7 @@ describe('Duplicates', () => {
       sampleScan({
         scanId: 'scan_new',
         startedAt: now - 10_000,
-        totals: { filesScanned: 4, filesHashed: 2, groups: 1, wastedBytes: 2048 },
+        totals: { filesScanned: 4, filesHashed: 2, groups: 1, wastedBytes: 2048, filesProbed: 0, bytesScanned: 0, bytesHashed: 0, comparisons: 0 },
         groups: [sampleGroup({ wastedBytes: 2048 })],
       }),
       sampleScan({
@@ -636,4 +666,128 @@ describe('Duplicates', () => {
     expect(query('.duplicates-results')).toBeNull();
     expect(query('.duplicates-history-list')).toBeNull();
   });
+
+  it('switches to similarity mode with a threshold and shows the plan', async () => {
+    await open();
+    await addFolder('/tmp/photos');
+
+    clickAll('.duplicates-mode')[1].click();
+    fixture.detectChanges();
+
+    expect(component.mode()).toBe('similarImages');
+    expect(component.maxFilesText()).toBe('500000');
+    expect(query('#duplicates-threshold')).not.toBeNull();
+
+    const range = query<HTMLInputElement>('#duplicates-threshold');
+    if (!range) {
+      throw new Error('Missing threshold slider');
+    }
+    range.value = '12';
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    range.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(component.maxDistance()).toBe(12);
+    expect(component.thresholdWarning()).toContain('high');
+
+    wailsSpy.previewDuplicateScan.and.resolveTo({
+      ...EMPTY_PLAN,
+      mode: 'similarImages',
+      comparisons: 12_497_500,
+      caps: {
+        ...EMPTY_PLAN.caps,
+        maxFiles: 500_000,
+        maxCandidates: 5_000,
+        maxDistance: 12,
+      },
+      warnings: ['Images are capped at 5000 per run.'],
+    });
+    wailsSpy.startDuplicateScan.and.resolveTo({
+      success: true,
+      message: 'scan started',
+      scanId: 'scan_sim',
+    });
+
+    click('.duplicates-start');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(wailsSpy.startDuplicateScan).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        mode: 'similarImages',
+        maxDistance: 12,
+        maxFiles: 500_000,
+      }),
+    );
+    expect(text('.duplicates-plan')).toContain('Images are capped at 5000');
+    expect(text('.duplicates-plan')).toContain('Candidate cap');
+  });
+
+  it('renders similar groups with the representative, distances and frames', async () => {
+    wailsSpy.getThumbnail.and.resolveTo('data:image/webp;base64,abc');
+
+    await open([
+      sampleScan({
+        scanId: 'scan_sim',
+        mode: 'similarVideos',
+        totals: {
+          filesScanned: 4,
+          filesHashed: 2,
+          filesProbed: 0,
+          groups: 1,
+          wastedBytes: 2048,
+          bytesScanned: 8192,
+          bytesHashed: 4096,
+          comparisons: 1,
+        },
+        similarGroups: [
+          {
+            hash: 'abc123',
+            representative: '/tmp/media/original.mp4',
+            representativeSizeBytes: 4096,
+            count: 2,
+            wastedBytes: 2048,
+            maxDistance: 3,
+            members: [
+              {
+                path: '/tmp/media/original.mp4',
+                sizeBytes: 4096,
+                distance: 0,
+              },
+              {
+                path: '/tmp/media/copy.mp4',
+                sizeBytes: 2048,
+                distance: 3,
+                frameA: 1.5,
+                frameB: 0.5,
+              },
+            ],
+          },
+        ],
+      }),
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(queryAll('.duplicates-similar-group').length).toBe(1);
+    expect(queryAll('.duplicates-similar-member').length).toBe(2);
+    expect(text('.duplicates-similar-group')).toContain('3 bits');
+    expect(text('.duplicates-similar-group')).toContain('Frames 1.5s / 0.5s');
+    expect(query('.duplicates-similar-thumb')).not.toBeNull();
+
+    const results = query('.duplicates-results') as HTMLElement;
+    const actions = Array.from(
+      results.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    expect(actions.length).toBe(4);
+    for (const action of actions) {
+      expect(action.getAttribute('aria-label') ?? '').toMatch(
+        /^(Reveal|Copy path) /,
+      );
+    }
+  });
+
+  function clickAll(selector: string): HTMLElement[] {
+    return queryAll(selector);
+  }
 });

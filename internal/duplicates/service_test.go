@@ -236,6 +236,67 @@ func TestServiceCapEvictsOldestTerminalScan(t *testing.T) {
 	}
 }
 
+func TestServiceSimilarScanCarriesModeAndGroups(t *testing.T) {
+	directory := t.TempDir()
+	original := filepath.Join(directory, "photo.png")
+	copyPath := filepath.Join(directory, "photo-copy.jpg")
+	writePatternPNG(t, original, 320, 240, 0)
+	reencodeImage(t, original, copyPath, 160, 120, 60)
+
+	service := NewService(Config{})
+	t.Cleanup(func() {
+		_ = service.Shutdown(context.Background())
+	})
+
+	preview := service.PreviewScan(models.DuplicateScanRequest{
+		Directories: []string{directory},
+		Mode:        models.ScanModeSimilarImages,
+		MaxDistance: threshold(3),
+	})
+	if !preview.Success || preview.Caps.MaxDistance != 3 {
+		t.Fatalf("preview = %+v, want a success with the requested threshold", preview)
+	}
+
+	response := service.StartScan(context.Background(), models.DuplicateScanRequest{
+		Directories: []string{directory},
+		Mode:        models.ScanModeSimilarImages,
+		MaxDistance: threshold(3),
+	})
+	if !response.Success {
+		t.Fatalf("start scan: %s", response.Message)
+	}
+
+	state := waitForTerminal(t, service, response.ScanID)
+	if state.Status != models.JobStatusSuccess {
+		t.Fatalf("status = %s, want success (%s)", state.Status, state.Message)
+	}
+	if state.Mode != models.ScanModeSimilarImages {
+		t.Fatalf("mode = %q, want %q", state.Mode, models.ScanModeSimilarImages)
+	}
+	if len(state.SimilarGroups) != 1 || state.SimilarGroups[0].Count != 2 {
+		t.Fatalf("similar groups = %+v, want one group of two", state.SimilarGroups)
+	}
+	if state.Groups == nil || state.BigFiles == nil || state.BrokenFiles == nil || state.FolderRollup == nil {
+		t.Fatalf("state slices must be non-nil for serialization: %+v", state)
+	}
+}
+
+func TestServicePreviewRejectsBadThreshold(t *testing.T) {
+	service := NewService(Config{})
+	t.Cleanup(func() {
+		_ = service.Shutdown(context.Background())
+	})
+
+	preview := service.PreviewScan(models.DuplicateScanRequest{
+		Directories: []string{t.TempDir()},
+		Mode:        models.ScanModeSimilarImages,
+		MaxDistance: threshold(MaxDistanceLimit + 1),
+	})
+	if preview.Success {
+		t.Fatal("expected the preview to reject the threshold")
+	}
+}
+
 func TestServiceRejectsInvalidRequestsAndUnknownScans(t *testing.T) {
 	service := NewService(Config{})
 	t.Cleanup(func() {

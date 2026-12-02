@@ -317,6 +317,51 @@ export interface DuplicateScanActionResponse {
 }
 
 /**
+ * DuplicateScanBigFile is one entry in the bigFiles report.
+ */
+export interface DuplicateScanBigFile {
+    "path": string;
+    "directory": string;
+    "sizeBytes": number;
+}
+
+/**
+ * DuplicateScanBrokenFile is a file that failed its decode probe. Reason is a
+ * stable code; Message is the bounded underlying error and never plain
+ * "corrupt".
+ */
+export interface DuplicateScanBrokenFile {
+    "path": string;
+    "kind": string;
+    "sizeBytes": number;
+    "reason": string;
+    "message": string;
+}
+
+/**
+ * DuplicateScanCaps are the effective limits of one scan. They are returned by
+ * PreviewScan so the form can warn before anything is read.
+ */
+export interface DuplicateScanCaps {
+    "maxFiles": number;
+    "maxCandidates": number;
+    "frameSamples": number;
+    "maxDistance": number;
+    "bigFilesLimit": number;
+    "maxHashedBytes": number;
+    "maxProbeImageBytes": number;
+}
+
+/**
+ * DuplicateScanFolderRollup aggregates the scanned files of one folder.
+ */
+export interface DuplicateScanFolderRollup {
+    "directory": string;
+    "files": number;
+    "sizeBytes": number;
+}
+
+/**
  * DuplicateScanGroup is one set of files with identical content. Paths are
  * sorted; WastedBytes is the space recoverable by keeping a single copy.
  */
@@ -338,6 +383,19 @@ export interface DuplicateScanListResponse {
 }
 
 /**
+ * DuplicateScanPlanResponse validates a request without reading file contents.
+ * It reports the effective limits and the warnings the run would carry.
+ */
+export interface DuplicateScanPlanResponse {
+    "success": boolean;
+    "message": string;
+    "mode": string;
+    "caps": DuplicateScanCaps;
+    "comparisons": number;
+    "warnings": string[] | null;
+}
+
+/**
  * DuplicateScanProgressEvent is emitted on duplicates/progress. Its shape
  * mirrors JobProgressEvent so the activity drawer can merge it the same way;
  * ScanID replaces JobID because the work is not a job-engine job.
@@ -350,7 +408,7 @@ export interface DuplicateScanProgressEvent {
 }
 
 /**
- * DuplicateScanRequest describes a read-only duplicate scan. It is not a job
+ * DuplicateScanRequest describes a read-only folder scan. It is not a job
  * request: the inputs are folders, not files, and nothing is ever written.
  */
 export interface DuplicateScanRequest {
@@ -366,8 +424,8 @@ export interface DuplicateScanRequest {
     "recursive"?: boolean | null;
 
     /**
-     * MinSizeBytes skips files smaller than this. Zero uses the service default
-     * (4 KiB); a negative value skips only empty files.
+     * MinSizeBytes skips files smaller than this. Zero uses the mode default;
+     * a negative value skips only empty files.
      */
     "minSizeBytes"?: number;
 
@@ -378,15 +436,62 @@ export interface DuplicateScanRequest {
     "extensions"?: string[] | null;
 
     /**
-     * MaxFiles bounds how many files one scan records. Zero uses the default; a
-     * negative value disables the cap.
+     * MaxFiles bounds how many files one scan records. Zero uses the mode
+     * default; a negative value disables the cap.
      */
     "maxFiles"?: number;
 
     /**
-     * Workers is the hashing concurrency. Zero uses the service default.
+     * Workers is the hashing/probing concurrency. Zero uses the service default.
      */
     "workers"?: number;
+
+    /**
+     * Mode is exact, similarImages, similarVideos, bigFiles or brokenFiles.
+     * Omitted means exact.
+     */
+    "mode"?: string;
+
+    /**
+     * MaxDistance is the dHash Hamming threshold for the similarity modes.
+     * Omitted uses 5; 0 is a valid threshold and is honoured through the
+     * pointer.
+     */
+    "maxDistance"?: number | null;
+
+    /**
+     * BigFilesLimit is how many of the largest files bigFiles reports. Zero
+     * uses 100.
+     */
+    "bigFilesLimit"?: number;
+}
+
+/**
+ * DuplicateScanSimilarGroup is one set of perceptually similar files. The
+ * representative is the largest member (the copy worth keeping), and
+ * WastedBytes is the total size minus the representative's size.
+ */
+export interface DuplicateScanSimilarGroup {
+    "hash": string;
+    "representative": string;
+    "representativeSizeBytes": number;
+    "count": number;
+    "wastedBytes": number;
+    "maxDistance": number;
+    "members": DuplicateScanSimilarMember[] | null;
+}
+
+/**
+ * DuplicateScanSimilarMember is one file inside a perceptual group. Distance
+ * is the Hamming distance to the group's representative. FrameA and FrameB are
+ * the matched sample times in seconds for videos and are nil for images.
+ */
+export interface DuplicateScanSimilarMember {
+    "path": string;
+    "sizeBytes": number;
+    "distance": number;
+    "frameA"?: number | null;
+    "frameB"?: number | null;
 }
 
 /**
@@ -397,11 +502,16 @@ export interface DuplicateScanRequest {
 export interface DuplicateScanState {
     "scanId": string;
     "kind"?: string;
+    "mode": string;
     "success": boolean;
     "message": string;
     "status": string;
     "progress": JobProgress;
     "groups": DuplicateScanGroup[] | null;
+    "similarGroups": DuplicateScanSimilarGroup[] | null;
+    "bigFiles": DuplicateScanBigFile[] | null;
+    "folderRollup": DuplicateScanFolderRollup[] | null;
+    "brokenFiles": DuplicateScanBrokenFile[] | null;
     "totals": DuplicateScanTotals;
     "warnings": DuplicateScanWarning[] | null;
     "startedAt": number;
@@ -421,13 +531,18 @@ export interface DuplicateScanStatusResponse {
 /**
  * DuplicateScanTotals summarises one scan. FilesScanned counts the files that
  * passed the name, extension and size filters; FilesHashed counts the subset
- * that the hashing phase opened (including files that turned out unreadable).
+ * that a similarity mode hashed. FilesProbed counts the files a brokenFiles
+ * scan decoded.
  */
 export interface DuplicateScanTotals {
     "filesScanned": number;
     "filesHashed": number;
+    "filesProbed": number;
     "groups": number;
     "wastedBytes": number;
+    "bytesScanned": number;
+    "bytesHashed": number;
+    "comparisons": number;
 }
 
 /**

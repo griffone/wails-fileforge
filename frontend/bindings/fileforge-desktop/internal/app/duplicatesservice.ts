@@ -37,6 +37,14 @@ export function ListScans(): $CancellablePromise<models$0.DuplicateScanListRespo
 }
 
 /**
+ * PreviewScan validates a request and reports the effective limits without
+ * reading any folder, so the form can warn before a run.
+ */
+export function PreviewScan(request: models$0.DuplicateScanRequest): $CancellablePromise<models$0.DuplicateScanPlanResponse> {
+    return $Call.ByName("fileforge-desktop/internal/app.DuplicatesService.PreviewScan", request);
+}
+
+/**
  * StartScan validates a request, starts a background scan and returns its id.
  */
 export function StartScan(request: models$0.DuplicateScanRequest): $CancellablePromise<models$0.DuplicateStartResponse> {

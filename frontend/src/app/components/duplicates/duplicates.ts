@@ -20,9 +20,15 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 
 import {
+  DuplicateScanBigFile,
+  DuplicateScanBrokenFile,
+  DuplicateScanFolderRollup,
   DuplicateScanGroup,
+  DuplicateScanPlanResponse,
   DuplicateScanProgressEvent,
   DuplicateScanRequest,
+  DuplicateScanSimilarGroup,
+  DuplicateScanSimilarMember,
   DuplicateScanState,
   JobProgress,
   Wails,
@@ -31,6 +37,14 @@ import { I18nService } from '../../services/i18n.service';
 import { ClipboardService } from '../../services/clipboard.service';
 import { fileName, formatBytes, formatRelativeTime } from '../../utils/format';
 import { isTerminalJobStatus } from '../../utils/job-status';
+import type { TranslationKey } from '../../i18n';
+
+export type DuplicateScanMode =
+  | 'exact'
+  | 'similarImages'
+  | 'similarVideos'
+  | 'bigFiles'
+  | 'brokenFiles';
 
 type ActionTone = 'success' | 'warning' | 'danger';
 
@@ -39,15 +53,39 @@ interface ActionMessage {
   text: string;
 }
 
+interface ModeOption {
+  id: DuplicateScanMode;
+  labelKey: TranslationKey;
+  hintKey: TranslationKey;
+}
+
 /** Paths visible per group before the "show all" control. */
 const VISIBLE_PATHS = 3;
 
 /** Interface defaults, mirrored from the duplicates service. */
 export const DUPLICATES_DEFAULT_MIN_SIZE_KIB = 4;
 export const DUPLICATES_DEFAULT_MAX_FILES = 20_000;
+export const DUPLICATES_MODE_MAX_FILES = 500_000;
+export const DUPLICATES_DEFAULT_MAX_DISTANCE = 5;
+export const DUPLICATES_MAX_DISTANCE = 16;
+export const DUPLICATES_DEFAULT_BIG_FILES = 100;
+
+export const DUPLICATE_MODE_OPTIONS: readonly ModeOption[] = [
+  { id: 'exact', labelKey: 'duplicates.mode.exact', hintKey: 'duplicates.mode.exactHint' },
+  {
+    id: 'similarImages',
+    labelKey: 'duplicates.mode.similarImages',
+    hintKey: 'duplicates.mode.similarImagesHint',
+  },
+  {
+    id: 'similarVideos',
+    labelKey: 'duplicates.mode.similarVideos',
+    hintKey: 'duplicates.mode.similarVideosHint',
+  },
+] as const;
 
 /**
- * Read-only duplicate scanner page.
+ * Read-only library scan page.
  *
  * Inputs are folders, not files, so this page deliberately has no file drop,
  * job queue or plan card. It starts a scan, renders the events it emits, and
@@ -77,15 +115,25 @@ export class Duplicates implements OnInit, OnDestroy {
 
   /** Exposed to the template; the helper is pure. */
   readonly formatBytes = formatBytes;
+  readonly fileName = fileName;
+
+  readonly modeOptions = DUPLICATE_MODE_OPTIONS;
+  readonly maxDistanceLimit = DUPLICATES_MAX_DISTANCE;
 
   readonly folders = signal<string[]>([]);
+  readonly mode = signal<DuplicateScanMode>('exact');
   readonly recursive = signal(true);
   readonly minSizeKiB = signal(String(DUPLICATES_DEFAULT_MIN_SIZE_KIB));
   readonly extensionsText = signal('');
   readonly maxFilesText = signal(String(DUPLICATES_DEFAULT_MAX_FILES));
   readonly unlimitedFiles = signal(false);
+  readonly maxDistance = signal(DUPLICATES_DEFAULT_MAX_DISTANCE);
+  readonly bigFilesLimitText = signal(String(DUPLICATES_DEFAULT_BIG_FILES));
   readonly formError = signal('');
   readonly formAttempted = signal(false);
+
+  readonly plan = signal<DuplicateScanPlanResponse | null>(null);
+  readonly planLoading = signal(false);
 
   readonly scans = signal<DuplicateScanState[]>([]);
   readonly historyLoading = signal(true);
@@ -99,19 +147,17 @@ export class Duplicates implements OnInit, OnDestroy {
   readonly actionMessage = signal<ActionMessage | null>(null);
 
   readonly expandedGroups = signal<ReadonlySet<string>>(new Set());
+  readonly thumbnails = signal<ReadonlyMap<string, string | null>>(new Map());
 
   /** A state event can arrive before the start RPC resolves; keep it aside. */
   private pendingState: DuplicateScanState | null = null;
 
   private readonly destroy$ = new Subject<void>();
+  private planTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly scanning = computed(() => {
     const scan = this.activeScan();
-    return (
-      !!scan &&
-      !!scan.scanId &&
-      !isTerminalJobStatus(scan.status)
-    );
+    return !!scan && !!scan.scanId && !isTerminalJobStatus(scan.status);
   });
 
   readonly scanFailed = computed(
@@ -127,6 +173,20 @@ export class Duplicates implements OnInit, OnDestroy {
     return status === 'success' || status === 'partial_success';
   });
 
+  readonly resultMode = computed<DuplicateScanMode>(
+    () => normalizeMode(this.activeScan()?.mode) ?? this.mode(),
+  );
+
+  readonly isExactMode = computed(() => this.mode() === 'exact');
+  readonly isSimilarMode = computed(
+    () => this.mode() === 'similarImages' || this.mode() === 'similarVideos',
+  );
+  readonly isVideoSimilarity = computed(
+    () => this.mode() === 'similarVideos',
+  );
+  readonly isBigFilesMode = computed(() => this.mode() === 'bigFiles');
+  readonly isBrokenMode = computed(() => this.mode() === 'brokenFiles');
+
   /** Groups are re-sorted defensively: largest waste first, always. */
   readonly groups = computed<DuplicateScanGroup[]>(() =>
     [...(this.activeScan()?.groups ?? [])].sort(
@@ -137,9 +197,53 @@ export class Duplicates implements OnInit, OnDestroy {
     ),
   );
 
+  readonly similarGroups = computed<DuplicateScanSimilarGroup[]>(() => {
+    const groups = this.activeScan()?.similarGroups ?? [];
+    return [...groups].sort(
+      (left, right) =>
+        right.count - left.count ||
+        left.representative.localeCompare(right.representative),
+    );
+  });
+
+  readonly bigFiles = computed<DuplicateScanBigFile[]>(
+    () => this.activeScan()?.bigFiles ?? [],
+  );
+
+  readonly folderRollup = computed<DuplicateScanFolderRollup[]>(
+    () => this.activeScan()?.folderRollup ?? [],
+  );
+
+  readonly brokenFiles = computed<DuplicateScanBrokenFile[]>(
+    () => this.activeScan()?.brokenFiles ?? [],
+  );
+
   readonly warnings = computed(() => this.activeScan()?.warnings ?? []);
 
   readonly totals = computed(() => this.activeScan()?.totals ?? null);
+
+  readonly planWarnings = computed(() => this.plan()?.warnings ?? []);
+
+  readonly comparisonLabel = computed(() => {
+    const comparisons = this.plan()?.comparisons ?? 0;
+    if (comparisons <= 0) {
+      return '';
+    }
+
+    return comparisons.toLocaleString(this.i18n.locale());
+  });
+
+  readonly thresholdWarning = computed(() => {
+    const distance = this.maxDistance();
+    if (distance > DUPLICATES_DEFAULT_MAX_DISTANCE) {
+      return this.i18n.t('duplicates.threshold.high');
+    }
+    if (distance === 0) {
+      return this.i18n.t('duplicates.threshold.exactOnly');
+    }
+
+    return this.i18n.t('duplicates.threshold.live');
+  });
 
   readonly currentProgress = computed<JobProgress | null>(
     () => this.liveProgress() ?? this.activeScan()?.progress ?? null,
@@ -157,7 +261,10 @@ export class Duplicates implements OnInit, OnDestroy {
     }
 
     const progress = this.currentProgress();
-    if (!progress || progress.stage !== 'hashing' || progress.total <= 0) {
+    if (!progress || progress.total <= 0) {
+      return null;
+    }
+    if (progress.stage !== 'hashing' && progress.stage !== 'comparing' && progress.stage !== 'probing') {
       return null;
     }
 
@@ -176,6 +283,10 @@ export class Duplicates implements OnInit, OnDestroy {
         return this.i18n.t('duplicates.scan.stage.walking');
       case 'hashing':
         return this.i18n.t('duplicates.scan.stage.hashing');
+      case 'comparing':
+        return this.i18n.t('duplicates.scan.stage.comparing');
+      case 'probing':
+        return this.i18n.t('duplicates.scan.stage.probing');
       case 'done':
         return this.i18n.t('duplicates.scan.stage.done');
       default:
@@ -189,19 +300,35 @@ export class Duplicates implements OnInit, OnDestroy {
       return '';
     }
 
-    if (progress.stage === 'hashing' && progress.total > 0) {
-      return this.i18n.t('duplicates.scan.hashed', {
-        current: progress.current,
-        total: progress.total,
-      });
+    switch (progress.stage) {
+      case 'hashing':
+        return progress.total > 0
+          ? this.i18n.t('duplicates.scan.hashed', {
+              current: progress.current,
+              total: progress.total,
+            })
+          : '';
+      case 'comparing':
+        return progress.total > 0
+          ? this.i18n.t('duplicates.scan.compared', {
+              current: progress.current,
+              total: progress.total,
+            })
+          : '';
+      case 'probing':
+        return progress.total > 0
+          ? this.i18n.t('duplicates.scan.probed', {
+              current: progress.current,
+              total: progress.total,
+            })
+          : '';
+      case 'walking':
+        return progress.current > 0
+          ? this.i18n.t('duplicates.scan.walked', { count: progress.current })
+          : '';
+      default:
+        return progress.message?.trim() ?? '';
     }
-    if (progress.stage === 'walking') {
-      return progress.current > 0
-        ? this.i18n.t('duplicates.scan.walked', { count: progress.current })
-        : '';
-    }
-
-    return progress.message?.trim() ?? '';
   });
 
   constructor() {
@@ -223,6 +350,9 @@ export class Duplicates implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.planTimer !== null) {
+      clearTimeout(this.planTimer);
+    }
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -239,17 +369,31 @@ export class Duplicates implements OnInit, OnDestroy {
       folders.includes(directory) ? folders : [...folders, directory],
     );
     this.formError.set('');
+    this.schedulePlan();
   }
 
   removeFolder(path: string): void {
     this.folders.update((folders) => folders.filter((folder) => folder !== path));
     this.formError.set('');
+    this.schedulePlan();
+  }
+
+  selectMode(mode: DuplicateScanMode): void {
+    if (this.mode() === mode || this.scanning()) {
+      return;
+    }
+
+    this.mode.set(mode);
+    this.applyModeDefaults(mode);
+    this.formError.set('');
+    this.schedulePlan();
   }
 
   onRecursiveToggle(event: Event): void {
     this.recursive.set(
       (event.target as HTMLInputElement | null)?.checked ?? false,
     );
+    this.schedulePlan();
   }
 
   onMinSizeInput(event: Event): void {
@@ -274,6 +418,23 @@ export class Duplicates implements OnInit, OnDestroy {
     );
   }
 
+  onMaxDistanceInput(event: Event): void {
+    const value = Number((event.target as HTMLInputElement | null)?.value ?? '');
+    if (Number.isFinite(value)) {
+      this.maxDistance.set(value);
+    }
+  }
+
+  onMaxDistanceChange(): void {
+    this.schedulePlan();
+  }
+
+  onBigFilesLimitInput(event: Event): void {
+    this.bigFilesLimitText.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+  }
+
   async startScan(): Promise<void> {
     if (this.starting() || this.scanning()) {
       return;
@@ -287,6 +448,8 @@ export class Duplicates implements OnInit, OnDestroy {
     if (!request) {
       return;
     }
+
+    await this.refreshPlan(request);
 
     this.starting.set(true);
     const response = await this.wailsService.startDuplicateScan(request);
@@ -347,6 +510,35 @@ export class Duplicates implements OnInit, OnDestroy {
       tone: 'warning',
       text: this.i18n.t('duplicates.scan.requested'),
     });
+  }
+
+  // ---- Plan ---------------------------------------------------------------
+
+  private schedulePlan(): void {
+    if (this.planTimer !== null) {
+      clearTimeout(this.planTimer);
+    }
+    this.planTimer = setTimeout(() => {
+      this.planTimer = null;
+      const request = this.buildRequest(false);
+      if (request) {
+        void this.refreshPlan(request);
+      } else {
+        this.plan.set(null);
+      }
+    }, 180);
+  }
+
+  private async refreshPlan(request: DuplicateScanRequest): Promise<void> {
+    if (this.folders().length === 0) {
+      this.plan.set(null);
+      return;
+    }
+
+    this.planLoading.set(true);
+    const plan = await this.wailsService.previewDuplicateScan(request);
+    this.planLoading.set(false);
+    this.plan.set(plan);
   }
 
   // ---- Results ------------------------------------------------------------
@@ -413,6 +605,68 @@ export class Duplicates implements OnInit, OnDestroy {
     });
   }
 
+  similarTitle(group: DuplicateScanSimilarGroup): string {
+    return fileName(group.representative) || group.hash.slice(0, 12);
+  }
+
+  similarCountLabel(group: DuplicateScanSimilarGroup): string {
+    return group.count === 1
+      ? this.i18n.t('duplicates.group.filesOne', { count: group.count })
+      : this.i18n.t('duplicates.group.filesMany', { count: group.count });
+  }
+
+  similarWastedLabel(group: DuplicateScanSimilarGroup): string {
+    return this.i18n.t('duplicates.group.wasted', {
+      size: formatBytes(group.wastedBytes),
+    });
+  }
+
+  memberDistanceLabel(member: DuplicateScanSimilarMember): string {
+    return this.i18n.t('duplicates.similar.distance', {
+      distance: member.distance,
+    });
+  }
+
+  memberFrameLabel(member: DuplicateScanSimilarMember): string {
+    if (member.frameA === undefined || member.frameB === undefined) {
+      return '';
+    }
+    if (member.frameA === null || member.frameB === null) {
+      return '';
+    }
+
+    return this.i18n.t('duplicates.similar.frames', {
+      left: member.frameA.toFixed(1),
+      right: member.frameB.toFixed(1),
+    });
+  }
+
+  representativeThumbnail(path: string): string | null {
+    return this.thumbnails().get(path) ?? null;
+  }
+
+  bigFileSize(file: DuplicateScanBigFile): string {
+    return formatBytes(file.sizeBytes);
+  }
+
+  rollupLabel(rollup: DuplicateScanFolderRollup): string {
+    return this.i18n.t('duplicates.big.rollupRow', {
+      files: rollup.files,
+      size: formatBytes(rollup.sizeBytes),
+    });
+  }
+
+  brokenReasonLabel(reason: string): string {
+    return this.i18n.tOr(
+      `duplicates.broken.reason.${reason}`,
+      reason,
+    );
+  }
+
+  brokenKindLabel(kind: string): string {
+    return this.i18n.tOr(`duplicates.broken.kind.${kind}`, kind);
+  }
+
   async revealPath(path: string): Promise<void> {
     const response = await this.wailsService.revealInFolder(path);
     if (!response.success) {
@@ -449,14 +703,42 @@ export class Duplicates implements OnInit, OnDestroy {
   }
 
   historySummary(scan: DuplicateScanState): string {
-    if (scan.totals.groups === 0) {
-      return this.i18n.t('duplicates.history.noGroups');
+    const mode = normalizeMode(scan.mode) ?? 'exact';
+    switch (mode) {
+      case 'similarImages':
+      case 'similarVideos':
+        if ((scan.similarGroups ?? []).length === 0) {
+          return this.i18n.t('duplicates.history.noSimilar');
+        }
+        return this.i18n.t('duplicates.history.similarSummary', {
+          groups: (scan.similarGroups ?? []).length,
+          size: formatBytes(scan.totals.wastedBytes),
+        });
+      case 'bigFiles':
+        return this.i18n.t('duplicates.history.bigSummary', {
+          count: (scan.bigFiles ?? []).length,
+        });
+      case 'brokenFiles':
+        return this.i18n.t('duplicates.history.brokenSummary', {
+          count: (scan.brokenFiles ?? []).length,
+        });
+      default:
+        if (scan.totals.groups === 0) {
+          return this.i18n.t('duplicates.history.noGroups');
+        }
+        return this.i18n.t('duplicates.history.summary', {
+          groups: scan.totals.groups,
+          size: formatBytes(scan.totals.wastedBytes),
+        });
     }
+  }
 
-    return this.i18n.t('duplicates.history.summary', {
-      groups: scan.totals.groups,
-      size: formatBytes(scan.totals.wastedBytes),
-    });
+  modeLabel(mode: string | undefined): string {
+    const normalized = normalizeMode(mode) ?? 'exact';
+    return this.i18n.tOr(
+      `duplicates.mode.${normalized}`,
+      normalized,
+    );
   }
 
   scanStartedLabel(scan: DuplicateScanState | null): string {
@@ -512,28 +794,53 @@ export class Duplicates implements OnInit, OnDestroy {
 
   // ---- Internals ----------------------------------------------------------
 
-  private buildRequest(): DuplicateScanRequest | null {
+  private applyModeDefaults(mode: DuplicateScanMode): void {
+    const exact = mode === 'exact';
+    if (this.minSizeKiB().trim() === String(DUPLICATES_DEFAULT_MIN_SIZE_KIB) || this.minSizeKiB().trim() === '0') {
+      this.minSizeKiB.set(exact ? String(DUPLICATES_DEFAULT_MIN_SIZE_KIB) : '0');
+    }
+    if (
+      this.maxFilesText().trim() === String(DUPLICATES_DEFAULT_MAX_FILES) ||
+      this.maxFilesText().trim() === String(DUPLICATES_MODE_MAX_FILES)
+    ) {
+      this.maxFilesText.set(
+        String(exact ? DUPLICATES_DEFAULT_MAX_FILES : DUPLICATES_MODE_MAX_FILES),
+      );
+    }
+  }
+
+  private buildRequest(requireFolders = true): DuplicateScanRequest | null {
     if (this.folders().length === 0) {
-      this.formError.set(this.i18n.t('duplicates.error.folders'));
+      if (requireFolders) {
+        this.formError.set(this.i18n.t('duplicates.error.folders'));
+      }
       return null;
     }
 
     const minRaw = this.minSizeKiB().trim();
-    let minKiB = DUPLICATES_DEFAULT_MIN_SIZE_KIB;
+    const defaultMinKiB = this.isExactMode() ? DUPLICATES_DEFAULT_MIN_SIZE_KIB : 0;
+    let minKiB = defaultMinKiB;
     if (minRaw.length > 0) {
-      if (!/^\d+$/.test(minRaw) || Number(minRaw) <= 0) {
-        this.formError.set(this.i18n.t('duplicates.error.minSize'));
+      if (!/^\d+$/.test(minRaw) || Number(minRaw) < 0) {
+        if (requireFolders) {
+          this.formError.set(this.i18n.t('duplicates.error.minSize'));
+        }
         return null;
       }
       minKiB = Number(minRaw);
     }
 
-    let maxFiles = DUPLICATES_DEFAULT_MAX_FILES;
+    const defaultMaxFiles = this.isExactMode()
+      ? DUPLICATES_DEFAULT_MAX_FILES
+      : DUPLICATES_MODE_MAX_FILES;
+    let maxFiles = defaultMaxFiles;
     if (!this.unlimitedFiles()) {
       const maxRaw = this.maxFilesText().trim();
       if (maxRaw.length > 0) {
         if (!/^\d+$/.test(maxRaw) || Number(maxRaw) <= 0) {
-          this.formError.set(this.i18n.t('duplicates.error.maxFiles'));
+          if (requireFolders) {
+            this.formError.set(this.i18n.t('duplicates.error.maxFiles'));
+          }
           return null;
         }
         maxFiles = Number(maxRaw);
@@ -543,13 +850,34 @@ export class Duplicates implements OnInit, OnDestroy {
       maxFiles = -1;
     }
 
-    return {
+    const request: DuplicateScanRequest = {
       directories: [...this.folders()],
       recursive: this.recursive(),
       minSizeBytes: minKiB * 1024,
       extensions: this.parseExtensions(this.extensionsText()),
       maxFiles,
     };
+
+    if (this.mode() !== 'exact') {
+      request.mode = this.mode();
+    }
+    if (this.isSimilarMode()) {
+      request.maxDistance = this.maxDistance();
+    }
+    if (this.isBigFilesMode()) {
+      const limitRaw = this.bigFilesLimitText().trim();
+      if (limitRaw.length > 0) {
+        if (!/^\d+$/.test(limitRaw) || Number(limitRaw) <= 0) {
+          if (requireFolders) {
+            this.formError.set(this.i18n.t('duplicates.error.bigFilesLimit'));
+          }
+          return null;
+        }
+        request.bigFilesLimit = Number(limitRaw);
+      }
+    }
+
+    return request;
   }
 
   private parseExtensions(value: string): string[] {
@@ -655,8 +983,43 @@ export class Duplicates implements OnInit, OnDestroy {
     this.pendingState = null;
     this.cancelling.set(false);
 
+    const mode = normalizeMode(state.mode);
+    if (mode && !this.scanning()) {
+      this.mode.set(mode);
+    }
+
+    if (isTerminalJobStatus(state.status)) {
+      this.loadThumbnails(state);
+    }
+
     if (notifyHistory && isTerminalJobStatus(state.status)) {
       void this.loadHistory(false);
+    }
+  }
+
+  private loadThumbnails(state: DuplicateScanState): void {
+    const mode = normalizeMode(state.mode);
+    if (mode !== 'similarImages' && mode !== 'similarVideos') {
+      return;
+    }
+
+    const representatives = (state.similarGroups ?? [])
+      .map((group) => group.representative)
+      .filter((path) => path.length > 0);
+
+    for (const path of representatives) {
+      if (this.thumbnails().has(path)) {
+        continue;
+      }
+      void this.wailsService.getThumbnail(path, 96).then((url) => {
+        this.zone.run(() => {
+          this.thumbnails.update((current) => {
+            const next = new Map(current);
+            next.set(path, url);
+            return next;
+          });
+        });
+      });
     }
   }
 
@@ -670,5 +1033,18 @@ export class Duplicates implements OnInit, OnDestroy {
       !/[<>]/.test(trimmed)
       ? trimmed
       : fallback;
+  }
+}
+
+function normalizeMode(mode: string | undefined): DuplicateScanMode | null {
+  switch (mode) {
+    case 'exact':
+    case 'similarImages':
+    case 'similarVideos':
+    case 'bigFiles':
+    case 'brokenFiles':
+      return mode;
+    default:
+      return null;
   }
 }

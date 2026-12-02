@@ -409,6 +409,25 @@ export interface DuplicateScanGroup extends Models.DuplicateScanGroup {
   paths: string[];
 }
 
+export interface DuplicateScanSimilarMember
+  extends Models.DuplicateScanSimilarMember {
+  frameA?: number | null;
+  frameB?: number | null;
+}
+
+export interface DuplicateScanSimilarGroup
+  extends Models.DuplicateScanSimilarGroup {
+  members: DuplicateScanSimilarMember[];
+}
+
+export type DuplicateScanBigFile = Models.DuplicateScanBigFile;
+
+export type DuplicateScanFolderRollup = Models.DuplicateScanFolderRollup;
+
+export type DuplicateScanBrokenFile = Models.DuplicateScanBrokenFile;
+
+export type DuplicateScanPlanResponse = Models.DuplicateScanPlanResponse;
+
 export type DuplicateScanTotals = Models.DuplicateScanTotals;
 
 export type DuplicateScanWarning = Models.DuplicateScanWarning;
@@ -417,6 +436,10 @@ export type DuplicateScanProgressEvent = Models.DuplicateScanProgressEvent;
 
 export interface DuplicateScanState extends Models.DuplicateScanState {
   groups: DuplicateScanGroup[];
+  similarGroups: DuplicateScanSimilarGroup[];
+  bigFiles: DuplicateScanBigFile[];
+  folderRollup: DuplicateScanFolderRollup[];
+  brokenFiles: DuplicateScanBrokenFile[];
   warnings: DuplicateScanWarning[];
 }
 
@@ -2296,6 +2319,31 @@ export class Wails {
     }
   }
 
+  async previewDuplicateScan(
+    request: DuplicateScanRequest,
+  ): Promise<DuplicateScanPlanResponse> {
+    try {
+      return await this.ipc.previewDuplicateScan(request);
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Preview duplicate scan failed', error),
+        mode: 'exact',
+        comparisons: 0,
+        caps: {
+          maxFiles: 0,
+          maxCandidates: 0,
+          frameSamples: 0,
+          maxDistance: 0,
+          bigFilesLimit: 0,
+          maxHashedBytes: 0,
+          maxProbeImageBytes: 0,
+        },
+        warnings: [],
+      };
+    }
+  }
+
   async getDuplicateScan(scanId: string): Promise<DuplicateScanStatusResponse> {
     try {
       const response = await this.ipc.getDuplicateScan(scanId);
@@ -3375,6 +3423,17 @@ export class Wails {
         ...group,
         paths: group.paths ?? [],
       })),
+      similarGroups: (scan.similarGroups ?? []).map((group) => ({
+        ...group,
+        members: (group.members ?? []).map((member) => ({
+          ...member,
+          frameA: member.frameA ?? undefined,
+          frameB: member.frameB ?? undefined,
+        })),
+      })),
+      bigFiles: scan.bigFiles ?? [],
+      folderRollup: scan.folderRollup ?? [],
+      brokenFiles: scan.brokenFiles ?? [],
       warnings: scan.warnings ?? [],
     };
   }
