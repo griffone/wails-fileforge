@@ -181,6 +181,36 @@
     "maxWorkers": 2
   },
   {
+    "toolId": "tool.files.archive",
+    "name": "Create Archive",
+    "description": "Create ZIP, TAR, TAR.GZ or 7z archives from files and folders",
+    "domain": "files",
+    "capability": "tool.files.archive",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "*"
+    ],
+    "outputExtensions": [
+      "zip",
+      "tar",
+      "tar.gz",
+      "7z"
+    ],
+    "runtimeDependencies": [],
+    "tags": [
+      "archive",
+      "zip",
+      "tar",
+      "7z",
+      "compress",
+      "encrypt",
+      "backup"
+    ],
+    "resourceClass": "io"
+  },
+  {
     "toolId": "tool.files.checksum",
     "name": "Checksum",
     "description": "Write SHA-256, SHA-1 or MD5 sidecars and verify files against them",

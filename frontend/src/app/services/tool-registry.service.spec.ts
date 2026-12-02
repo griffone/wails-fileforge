@@ -19,11 +19,11 @@ describe('ToolRegistryService', () => {
   });
 
   it('exposes the thirty-six conversion tools', () => {
-    expect(service.tools.length).toBe(41);
+    expect(service.tools.length).toBe(42);
   });
 
   it('exposes forty-three navigation entries', () => {
-    expect(service.navigation.length).toBe(48);
+    expect(service.navigation.length).toBe(49);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -118,7 +118,7 @@ describe('ToolRegistryService', () => {
     ).toBe(6);
     expect(
       service.navGroups.find((group) => group.id === 'files')?.items.length,
-    ).toBe(2);
+    ).toBe(3);
     expect(
       service.navGroups.find((group) => group.id === 'image')?.items.length,
     ).toBe(9);
@@ -175,6 +175,7 @@ describe('ToolRegistryService', () => {
     expect(filesGroup?.label).toBe('Files');
     expect(filesGroup?.items.map((item) => item.id)).toEqual([
       'tool.files.rename',
+      'tool.files.archive',
       'tool.files.checksum',
     ]);
 
@@ -273,8 +274,8 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(48);
-    expect(service.tools.length).toBe(41);
+    expect(service.navigation.length).toBe(49);
+    expect(service.tools.length).toBe(42);
   });
 
   it('resolves recipes by route', () => {

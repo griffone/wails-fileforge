@@ -538,6 +538,22 @@ func TestCanonicalErrorCodeClassifiesAudioCodes(t *testing.T) {
 
 func TestCanonicalErrorCodeClassifiesFilesCodes(t *testing.T) {
 	assertCanonicalCodes(t, map[string]string{
+		"ARCHIVE_ENGINE_REQUIRED":        ErrorCodeRuntimeDepMissing,
+		"ARCHIVE_FORMAT_UNSUPPORTED":     ErrorCodeUnsupportedFormat,
+		"ARCHIVE_PASSWORD_UNSUPPORTED":   ErrorCodeUnsupportedFormat,
+		"ARCHIVE_ENTRY_LIMIT":            ErrorCodeValidationInvalidInput,
+		"ARCHIVE_FORMAT_INVALID":         ErrorCodeValidationInvalidInput,
+		"ARCHIVE_INPUT_LIMIT":            ErrorCodeValidationInvalidInput,
+		"ARCHIVE_INPUT_NOT_FOUND":        ErrorCodeValidationInvalidInput,
+		"ARCHIVE_INPUT_REQUIRED":         ErrorCodeValidationInvalidInput,
+		"ARCHIVE_LEVEL_INVALID":          ErrorCodeValidationInvalidInput,
+		"ARCHIVE_OPTION_INVALID":         ErrorCodeValidationInvalidInput,
+		"ARCHIVE_OUTPUT_COLLIDES_INPUT":  ErrorCodeValidationInvalidInput,
+		"ARCHIVE_OUTPUT_DIR_INVALID":     ErrorCodeValidationInvalidInput,
+		"ARCHIVE_SIZE_LIMIT":             ErrorCodeValidationInvalidInput,
+		"ARCHIVE_ENGINE_FAILED":          ErrorCodeExecIOTransient,
+		"ARCHIVE_READ_FAILED":            ErrorCodeExecIOTransient,
+		"ARCHIVE_VERIFY_FAILED":          ErrorCodeExecIOTransient,
 		"CHECKSUM_ALGORITHM_INVALID":     ErrorCodeValidationInvalidInput,
 		"CHECKSUM_ALGORITHM_REQUIRED":    ErrorCodeValidationInvalidInput,
 		"CHECKSUM_ALGORITHMS_CONFLICT":   ErrorCodeValidationInvalidInput,

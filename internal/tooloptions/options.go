@@ -63,6 +63,7 @@ var toolKeys = map[string][]string{
 
 	"tool.files.checksum": {"algorithms", "mode", "writeSidecar", "sidecarPath"},
 	"tool.files.rename":   {"template", "start", "step", "pad", "case", "normalize", "scope", "confirmPlan"},
+	"tool.files.archive":  {"format", "level", "password", "encryptHeaders", "includeHidden", "followSymlinks"},
 }
 
 // nonRememberedTools lists the tools whose options must never be persisted by
@@ -72,7 +73,8 @@ var toolKeys = map[string][]string{
 // The frontend mirrors this list in utils/tool-options.ts; the Go copy is the
 // contract the CLI and MCP surfaces read.
 var nonRememberedTools = map[string]struct{}{
-	"tool.pdf.protect": {},
+	"tool.pdf.protect":   {},
+	"tool.files.archive": {},
 }
 
 // RememberOptions reports whether the desktop may persist a tool's option

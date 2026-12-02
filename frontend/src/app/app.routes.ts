@@ -285,6 +285,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'archive-create',
+    loadComponent: () =>
+      import('./components/archive-create/archive-create').then(
+        (m) => m.ArchiveCreate,
+      ),
+  },
+  {
     path: 'checksum',
     loadComponent: () =>
       import('./components/checksum/checksum').then((m) => m.Checksum),

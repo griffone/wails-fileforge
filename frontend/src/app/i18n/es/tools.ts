@@ -213,6 +213,11 @@ export const toolsEs = {
   'tools.system.settings.description':
     'Define la carpeta de salida predeterminada, el tema y las preferencias del historial.',
 
+  'tools.tool.files.archive.name': 'Crear archivo',
+  'tools.tool.files.archive.navName': 'Crear archivo',
+  'tools.tool.files.archive.description':
+    'Empaqueta archivos y carpetas en un archivo ZIP, TAR, TAR.GZ o 7z con salida a prueba de colisiones y cifrado AES-256 opcional.',
+
   'tools.tool.files.checksum.name': 'Checksum',
   'tools.tool.files.checksum.navName': 'Checksum',
   'tools.tool.files.checksum.description':

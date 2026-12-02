@@ -40,6 +40,7 @@ var registeredToolIDs = []string{
 	"tool.audio.normalize",
 	"tool.files.checksum",
 	"tool.files.rename",
+	"tool.files.archive",
 	"tool.web.download",
 }
 

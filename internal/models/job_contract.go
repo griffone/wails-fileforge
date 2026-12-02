@@ -745,6 +745,16 @@ var canonicalSystemCodes = canonicalCodeFamilies{
 // a digest mismatch is deterministic and must never be retried automatically.
 var canonicalFilesCodes = canonicalCodeFamilies{
 	validation: []string{
+		"ARCHIVE_ENTRY_LIMIT",
+		"ARCHIVE_FORMAT_INVALID",
+		"ARCHIVE_INPUT_LIMIT",
+		"ARCHIVE_INPUT_NOT_FOUND",
+		"ARCHIVE_INPUT_REQUIRED",
+		"ARCHIVE_LEVEL_INVALID",
+		"ARCHIVE_OPTION_INVALID",
+		"ARCHIVE_OUTPUT_COLLIDES_INPUT",
+		"ARCHIVE_OUTPUT_DIR_INVALID",
+		"ARCHIVE_SIZE_LIMIT",
 		"CHECKSUM_ALGORITHM_INVALID",
 		"CHECKSUM_ALGORITHM_REQUIRED",
 		"CHECKSUM_ALGORITHMS_CONFLICT",
@@ -782,7 +792,17 @@ var canonicalFilesCodes = canonicalCodeFamilies{
 		"RENAME_TEMPLATE_REQUIRED",
 		"RENAME_TOKEN_UNKNOWN",
 	},
+	runtime: []string{
+		"ARCHIVE_ENGINE_REQUIRED",
+	},
+	unsupported: []string{
+		"ARCHIVE_FORMAT_UNSUPPORTED",
+		"ARCHIVE_PASSWORD_UNSUPPORTED",
+	},
 	execution: []string{
+		"ARCHIVE_ENGINE_FAILED",
+		"ARCHIVE_READ_FAILED",
+		"ARCHIVE_VERIFY_FAILED",
 		"CHECKSUM_BATCH_ITEM",
 		"CHECKSUM_READ_FAILED",
 		"CHECKSUM_SIDECAR_WRITE_FAILED",

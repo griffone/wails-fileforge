@@ -215,6 +215,11 @@ export const toolsEn = {
   'tools.system.settings.description':
     'Set the default output folder, theme and history preferences.',
 
+  'tools.tool.files.archive.name': 'Create Archive',
+  'tools.tool.files.archive.navName': 'Create archive',
+  'tools.tool.files.archive.description':
+    'Pack files and folders into a ZIP, TAR, TAR.GZ or 7z archive, with collision-safe output and optional AES-256 encryption.',
+
   'tools.tool.files.checksum.name': 'Checksum',
   'tools.tool.files.checksum.navName': 'Checksum',
   'tools.tool.files.checksum.description':

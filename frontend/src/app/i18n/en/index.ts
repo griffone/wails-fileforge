@@ -2,6 +2,7 @@ import { activityEn } from './activity';
 import { audioToolsEn } from './audio-tools';
 import { automationsEn } from './automations';
 import { categoriesEn } from './categories';
+import { archiveCreateEn } from './archive-create';
 import { checksumEn } from './checksum';
 import { commonEn } from './common';
 import { contextMenuEn } from './context-menu';
@@ -80,6 +81,7 @@ export const en = {
   ...shortcutsEn,
   ...settingsEn,
   ...categoriesEn,
+  ...archiveCreateEn,
   ...checksumEn,
   ...renameEn,
   ...toolsEn,

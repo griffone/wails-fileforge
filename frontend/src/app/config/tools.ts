@@ -1,6 +1,7 @@
 import {
   Activity,
   Anvil,
+  Archive,
   ArrowUpDown,
   Captions,
   ChartNoAxesColumn,
@@ -846,6 +847,28 @@ export const TOOLS: readonly ToolDefinition[] = [
     ],
   },
   {
+    id: 'tool.files.archive',
+    name: 'Create Archive',
+    navName: 'Create archive',
+    description:
+      'Pack files and folders into a ZIP, TAR, TAR.GZ or 7z archive, with collision-safe output and optional AES-256 encryption.',
+    route: '/archive-create',
+    category: 'files',
+    icon: Archive,
+    formats: ['ZIP', 'TAR', 'TAR.GZ', '7z'],
+    keywords: [
+      'archive',
+      'zip',
+      'tar',
+      'gz',
+      '7z',
+      'compress',
+      'backup',
+      'encrypt',
+      'password',
+    ],
+  },
+  {
     id: 'tool.files.checksum',
     name: 'Checksum',
     navName: 'Checksum',
@@ -869,7 +892,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 43-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 49-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,

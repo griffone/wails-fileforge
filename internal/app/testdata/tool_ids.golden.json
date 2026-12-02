@@ -4,6 +4,7 @@
   "tool.audio.normalize",
   "tool.doc.docx_to_pdf",
   "tool.doc.md_to_pdf",
+  "tool.files.archive",
   "tool.files.checksum",
   "tool.files.rename",
   "tool.image.annotate",

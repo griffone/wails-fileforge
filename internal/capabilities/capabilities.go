@@ -103,6 +103,7 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 	pdftoppm := binaryAvailable("pdftoppm")
 	pdftotext := binaryAvailable("pdftotext")
 	_, gs := toolchain.ResolveGhostscript(lookPath)
+	_, sevenZip := toolchain.ResolveSevenZip(lookPath)
 	ffmpeg := binaryAvailable("ffmpeg")
 	ffprobe := binaryAvailable("ffprobe")
 	cwebp := binaryAvailable("cwebp")
@@ -233,6 +234,14 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 			Required:   false,
 			Detail:     "PDF compression for target sizes",
 			Suggestion: suggestion(gs, "Install Ghostscript (gswin64c on Windows) to reach PDF target sizes."),
+		},
+		{
+			ID:         "sevenzip",
+			Label:      "7-Zip",
+			Available:  sevenZip,
+			Required:   false,
+			Detail:     "Optional 7z, RAR, AES-256 ZIP and archive integrity checks",
+			Suggestion: suggestion(sevenZip, "Install 7-Zip (7z or 7za) to create 7z or encrypted archives and extract RAR, 7z and split volumes."),
 		},
 		{
 			ID:         "ffmpeg",

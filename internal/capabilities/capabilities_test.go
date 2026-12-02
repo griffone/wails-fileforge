@@ -12,13 +12,13 @@ import (
 )
 
 var allChecks = []string{
-	"pdftoppm", "tesseract", "pdftotext", "gs", "ffmpeg", "ffprobe",
+	"pdftoppm", "tesseract", "pdftotext", "gs", "sevenzip", "ffmpeg", "ffprobe",
 	"libvips", "heif-read", "avif-read", "avif-write", "cwebp", "pdf2docx",
 	"rembg", "upscale", "whisper",
 }
 
 var allBinaries = []string{
-	"pdftoppm", "tesseract", "pdftotext", "gs", "ffmpeg", "ffprobe", "cwebp",
+	"pdftoppm", "tesseract", "pdftotext", "gs", "sevenzip", "ffmpeg", "ffprobe", "cwebp",
 }
 
 func fakeLookPath(available ...string) func(string) (string, error) {
