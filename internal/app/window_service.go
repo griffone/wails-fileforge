@@ -68,6 +68,7 @@ var toolWindowRoutes = map[string]string{
 	"/pdf-stamp":           "tool.pdf.stamp",
 	"/pdf-nup":             "tool.pdf.nup",
 	"/pdf-forms":           "tool.pdf.forms",
+	"/pdf-conformance":     "tool.pdf.conformance",
 	"/pdf-protect":         "tool.pdf.protect",
 	"/pdf-flatten":         "tool.pdf.flatten",
 	"/doc-md-to-pdf":       "tool.doc.md_to_pdf",

@@ -29,6 +29,7 @@ var registeredToolIDs = []string{
 	"tool.pdf.reorder",
 	"tool.pdf.extract_images",
 	"tool.pdf.to_images",
+	"tool.pdf.conformance",
 	"tool.doc.docx_to_pdf",
 	"tool.doc.md_to_pdf",
 	"tool.doc.to_markdown",
@@ -121,6 +122,15 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 
 		// pdf.to_docx: converter process failure.
 		{name: "pdf to docx conversion", toolID: "tool.pdf.to_docx", detailCode: "PDF_DOCX_CONVERSION_FAILED", want: true},
+
+		// pdf.conformance: engine and report I/O failures retry; a bad profile,
+		// a missing engine or a failed verification does not.
+		{name: "pdf conformance engine failed", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_ENGINE_FAILED", want: true},
+		{name: "pdf conformance failed", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_FAILED", want: true},
+		{name: "pdf conformance report write", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_REPORT_WRITE_FAILED", want: true},
+		{name: "pdf conformance profile invalid", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_PROFILE_INVALID", want: false},
+		{name: "pdf conformance engine required", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_ENGINE_REQUIRED", want: false},
+		{name: "pdf conformance verify", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_VERIFY_FAILED", want: false},
 
 		// video.transcribe: audio extraction, Whisper and subtitle write.
 		{name: "transcribe audio", toolID: "tool.video.transcribe", detailCode: "TRANSCRIBE_AUDIO_FAILED", want: true},

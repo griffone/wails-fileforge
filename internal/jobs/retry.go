@@ -142,6 +142,14 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	"tool.pdf.to_docx": {
 		"PDF_DOCX_CONVERSION_FAILED": {},
 	},
+	// veraPDF process failures and report I/O are transient. A bad profile, a
+	// missing engine and a failed verification stay deterministic and are
+	// deliberately excluded.
+	"tool.pdf.conformance": {
+		"CONFORMANCE_ENGINE_FAILED":       {},
+		"CONFORMANCE_FAILED":              {},
+		"CONFORMANCE_REPORT_WRITE_FAILED": {},
+	},
 	// Fonts substitution is a warning code; the transient entries are the
 	// renderer's process and output write failures.
 	"tool.doc.docx_to_pdf": {

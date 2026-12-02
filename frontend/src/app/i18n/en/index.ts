@@ -34,6 +34,7 @@ import { pdfCropEn } from './pdf-crop';
 import { pdfFromImagesEn } from './pdf-from-images';
 import { pdfFlattenEn } from './pdf-flatten';
 import { pdfFormsEn } from './pdf-forms';
+import { pdfConformanceEn } from './pdf-conformance';
 import { pdfProtectEn } from './pdf-protect';
 import { pdfMergeEn } from './pdf-merge';
 import { pdfOcrEn } from './pdf-ocr';
@@ -114,6 +115,7 @@ export const en = {
   ...pdfFromImagesEn,
   ...pdfFlattenEn,
   ...pdfFormsEn,
+  ...pdfConformanceEn,
   ...pdfProtectEn,
   ...recipesEn,
   ...recipeRunEn,

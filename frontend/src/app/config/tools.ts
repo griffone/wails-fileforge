@@ -32,6 +32,7 @@ import {
   Scissors,
   ScanSearch,
   Scaling,
+  ShieldCheck,
   Stamp,
   Settings2,
   Timer,
@@ -862,6 +863,25 @@ export const TOOLS: readonly ToolDefinition[] = [
     icon: Scaling,
     formats: ['PDF'],
     keywords: ['pdf', 'flatten', 'lock', 'annotations', 'fields', 'ghostscript'],
+  },
+  {
+    id: 'tool.pdf.conformance',
+    name: 'PDF Conformance',
+    navName: 'Conformance',
+    description:
+      'Check PDF/A and PDF/UA readiness, and run veraPDF authoritative validation when it is installed.',
+    route: '/pdf-conformance',
+    category: 'pdf',
+    icon: ShieldCheck,
+    formats: ['PDF', 'JSON'],
+    keywords: [
+      'pdf',
+      'pdfa',
+      'pdfua',
+      'conformance',
+      'accessibility',
+      'verapdf',
+    ],
   },
   {
     id: 'tool.files.rename',

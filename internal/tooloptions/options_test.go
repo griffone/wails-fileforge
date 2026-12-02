@@ -14,6 +14,26 @@ func TestProtectIsNotRemembered(t *testing.T) {
 	}
 }
 
+func TestConformanceAcceptsOnlyItsOptions(t *testing.T) {
+	options := map[string]any{
+		"outputDir": "/tmp",
+		"profile":   "pdfa-2b",
+		"mode":      "readiness",
+	}
+
+	unknown, keys, found := UnknownKey("tool.pdf.conformance", options)
+	if !found {
+		t.Fatal("tool.pdf.conformance is not catalogued")
+	}
+	if unknown != "" {
+		t.Fatalf("unknown key %q (allowed: %v)", unknown, keys)
+	}
+
+	if unknown, _, _ := UnknownKey("tool.pdf.conformance", map[string]any{"flavour": "2b"}); unknown != "flavour" {
+		t.Fatalf("unknown key = %q, want flavour", unknown)
+	}
+}
+
 func TestToMarkdownAcceptsEveryReadOption(t *testing.T) {
 	options := map[string]any{
 		"outputDir":     "/tmp",

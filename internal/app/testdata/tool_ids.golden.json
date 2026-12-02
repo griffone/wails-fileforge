@@ -18,6 +18,7 @@
   "tool.image.resize",
   "tool.image.upscale",
   "tool.image.watermark",
+  "tool.pdf.conformance",
   "tool.pdf.crop",
   "tool.pdf.extract_images",
   "tool.pdf.flatten",

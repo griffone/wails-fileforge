@@ -372,6 +372,18 @@ func TestCanonicalErrorCodeClassifiesFormsProtectAndFlattenCodes(t *testing.T) {
 	})
 }
 
+func TestCanonicalErrorCodeClassifiesConformanceCodes(t *testing.T) {
+	assertCanonicalCodes(t, map[string]string{
+		"CONFORMANCE_PROFILE_INVALID":     ErrorCodeValidationInvalidInput,
+		"CONFORMANCE_MODE_INVALID":        ErrorCodeValidationInvalidInput,
+		"CONFORMANCE_ENGINE_REQUIRED":     ErrorCodeRuntimeDepMissing,
+		"CONFORMANCE_ENGINE_FAILED":       ErrorCodeExecIOTransient,
+		"CONFORMANCE_FAILED":              ErrorCodeExecIOTransient,
+		"CONFORMANCE_REPORT_WRITE_FAILED": ErrorCodeExecIOTransient,
+		"CONFORMANCE_VERIFY_FAILED":       ErrorCodeUnclassified,
+	})
+}
+
 func TestCanonicalErrorCodeClassifiesPDFToImagesCodes(t *testing.T) {
 	assertCanonicalCodes(t, map[string]string{
 		"PDF_TO_IMAGES_COLOR_MODE_INVALID":           ErrorCodeValidationInvalidInput,

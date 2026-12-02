@@ -284,6 +284,8 @@ var canonicalImageCodes = canonicalCodeFamilies{
 
 var canonicalPDFCodes = canonicalCodeFamilies{
 	validation: []string{
+		"CONFORMANCE_MODE_INVALID",
+		"CONFORMANCE_PROFILE_INVALID",
 		"OCR_NO_TEXT",
 		"OCR_OUTPUT_ALREADY_EXISTS",
 		"OCR_OUTPUT_DIR_INVALID",
@@ -396,6 +398,7 @@ var canonicalPDFCodes = canonicalCodeFamilies{
 		"PDF_SPLIT_RANGES_REQUIRED",
 	},
 	runtime: []string{
+		"CONFORMANCE_ENGINE_REQUIRED",
 		"PDF_FLATTEN_GHOSTSCRIPT_MISSING",
 		"OCR_LANGUAGE_UNAVAILABLE",
 		"OCR_RUNTIME_UNAVAILABLE",
@@ -412,6 +415,9 @@ var canonicalPDFCodes = canonicalCodeFamilies{
 		"PDF_IMAGES_CANCELLED",
 	},
 	execution: []string{
+		"CONFORMANCE_ENGINE_FAILED",
+		"CONFORMANCE_FAILED",
+		"CONFORMANCE_REPORT_WRITE_FAILED",
 		"OCR_MERGE_FAILED",
 		"OCR_PUBLISH_FAILED",
 		"OCR_RASTERIZE_FAILED",
@@ -456,6 +462,7 @@ var canonicalPDFCodes = canonicalCodeFamilies{
 	unclassified: []string{
 		// Verification failures mean the produced file does not match what was
 		// written; they are deterministic, not transient.
+		"CONFORMANCE_VERIFY_FAILED",
 		"OCR_VERIFY_FAILED",
 		"PDF_EXTRACT_IMAGES_COUNT_MISMATCH",
 		"PDF_IMAGES_VERIFY_FAILED",

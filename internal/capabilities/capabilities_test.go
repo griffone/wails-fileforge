@@ -12,13 +12,13 @@ import (
 )
 
 var allChecks = []string{
-	"pdftoppm", "tesseract", "pdftotext", "gs", "sevenzip", "ffmpeg", "ffprobe",
+	"pdftoppm", "tesseract", "pdftotext", "gs", "verapdf", "sevenzip", "ffmpeg", "ffprobe",
 	"libvips", "heif-read", "avif-read", "avif-write", "cwebp", "pdf2docx",
 	"rembg", "upscale", "whisper",
 }
 
 var allBinaries = []string{
-	"pdftoppm", "tesseract", "pdftotext", "gs", "sevenzip", "ffmpeg", "ffprobe", "cwebp",
+	"pdftoppm", "tesseract", "pdftotext", "gs", "verapdf", "sevenzip", "ffmpeg", "ffprobe", "cwebp",
 }
 
 func fakeLookPath(available ...string) func(string) (string, error) {
@@ -143,6 +143,7 @@ func TestDetectWithAllToolsAvailable(t *testing.T) {
 		"tesseract": true,
 		"pdftotext": false,
 		"gs":        false,
+		"verapdf":   false,
 		"ffmpeg":    true,
 		"ffprobe":   true,
 		"libvips":   true,
@@ -255,6 +256,36 @@ func TestDetectGhostscriptRowUsesResolvedWindowsName(t *testing.T) {
 	}
 	if gsCheck.Suggestion != "" {
 		t.Fatalf("an available gs row must not suggest an install, got %q", gsCheck.Suggestion)
+	}
+}
+
+func TestDetectVeraPDFRow(t *testing.T) {
+	available := checksByID(t, DetectWith(context.Background(), baseOptions(
+		fakeLookPath(allBinaries...),
+		fakeOCR(models.OCRCapabilitiesResponse{}),
+	)))["verapdf"]
+	if !available.Available {
+		t.Fatal("verapdf must be available when the binary resolves")
+	}
+	if available.Required {
+		t.Fatal("veraPDF must stay optional because readiness mode works without it")
+	}
+	if available.Suggestion != "" {
+		t.Fatalf("an available verapdf row must not suggest an install, got %q", available.Suggestion)
+	}
+
+	missing := checksByID(t, DetectWith(context.Background(), baseOptions(
+		fakeLookPath("pdftoppm", "tesseract", "pdftotext", "gs", "ffmpeg", "ffprobe"),
+		fakeOCR(models.OCRCapabilitiesResponse{}),
+	)))["verapdf"]
+	if missing.Available {
+		t.Fatal("verapdf must be unavailable when the binary is missing")
+	}
+	if missing.Suggestion == "" {
+		t.Fatal("a missing verapdf row must explain how to install it")
+	}
+	if missing.Detail != "Authoritative PDF/A and PDF/UA validation" {
+		t.Fatalf("unexpected verapdf detail: %q", missing.Detail)
 	}
 }
 

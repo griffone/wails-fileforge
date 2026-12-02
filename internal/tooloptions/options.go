@@ -32,6 +32,7 @@ var toolKeys = map[string][]string{
 	"tool.pdf.stamp":          {"mode", "pageSelection", "anchor", "fontSize", "color", "opacity", "margin", "textFormat", "startNumber", "prefix", "suffix", "separator", "padding", "text", "imagePath", "rotation", "diagonal", "repeat", "placement", "x", "y", "scale"},
 	"tool.pdf.nup":            {"perSheet", "paper", "orientation", "border", "booklet", "binding"},
 	"tool.pdf.forms":          {"mode", "values", "formData", "csvPath", "csvData", "lock"},
+	"tool.pdf.conformance":    {"profile", "mode"},
 	"tool.pdf.protect":        {"mode", "userPassword", "ownerPassword", "encryption", "permissions"},
 	"tool.pdf.flatten":        {"mode"},
 	"tool.doc.md_to_pdf":      {"pageSize", "orientation", "margins", "header", "footer", "outputPath"},

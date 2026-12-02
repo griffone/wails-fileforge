@@ -20,4 +20,5 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(NewFormsTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewProtectTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewFlattenTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewConformanceTool())
 }

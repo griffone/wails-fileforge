@@ -174,6 +174,13 @@ export const routes: Routes = [
       import('./components/pdf-flatten/pdf-flatten').then((m) => m.PdfFlatten),
   },
   {
+    path: 'pdf-conformance',
+    loadComponent: () =>
+      import('./components/pdf-conformance/pdf-conformance').then(
+        (m) => m.PdfConformance,
+      ),
+  },
+  {
     path: 'pdf-to-docx',
     loadComponent: () =>
       import('./components/pdf-to-docx/pdf-to-docx').then(

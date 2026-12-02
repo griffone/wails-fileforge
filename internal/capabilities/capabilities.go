@@ -123,6 +123,8 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 		tesseractDetail = "Languages: " + strings.ToUpper(strings.Join(languages, ", "))
 	}
 
+	verapdf := binaryAvailable("verapdf") || binaryAvailable("verapdf.bat")
+
 	vipsVersion, vipsFormats := vips()
 	vipsAvailable := strings.TrimSpace(vipsVersion) != "" && vipsFormats > 0
 	vipsDetail := "Not available"
@@ -234,6 +236,14 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 			Required:   false,
 			Detail:     "PDF compression for target sizes",
 			Suggestion: suggestion(gs, "Install Ghostscript (gswin64c on Windows) to reach PDF target sizes."),
+		},
+		{
+			ID:         "verapdf",
+			Label:      "veraPDF",
+			Available:  verapdf,
+			Required:   false,
+			Detail:     "Authoritative PDF/A and PDF/UA validation",
+			Suggestion: suggestion(verapdf, "Install Java 8-21 and the veraPDF CLI to enable authoritative PDF/A and PDF/UA validation."),
 		},
 		{
 			ID:         "sevenzip",

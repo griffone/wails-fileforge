@@ -658,6 +658,34 @@
     ]
   },
   {
+    "toolId": "tool.pdf.conformance",
+    "name": "PDF Conformance",
+    "description": "Check PDF/A and PDF/UA readiness, or validate against a profile with veraPDF",
+    "domain": "pdf",
+    "capability": "tool.pdf.conformance",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "json"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "pdfa",
+      "pdfua",
+      "conformance",
+      "accessibility",
+      "verapdf"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.pdf.crop",
     "name": "PDF Crop",
     "description": "Crop PDF pages using presets or custom margins",

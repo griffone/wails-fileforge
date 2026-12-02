@@ -1,0 +1,300 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t(copy.eyebrow) }}</p>
+        <h1 class="page-title">
+          {{ i18n.t(copy.titleLead) }}
+          <em>{{ i18n.t(copy.titleTail) }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t(copy.sub) }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('pdfPageOps.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.intakeTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.intakeSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            [accept]="acceptAttribute"
+            [title]="i18n.t(copy.dropTitle)"
+            [hint]="i18n.t(copy.dropHint)"
+            [ariaLabel]="i18n.t(copy.dropAria)"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('pdfPageOps.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div class="banner error-banner" [class.banner-warning]="note.tone === 'warning'" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.outputTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.outputSub) }}</p>
+          </div>
+          <span class="badge badge-neutral" data-conformance-profile>{{ outputBadge() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="pdf-conformance-profile-label">{{ i18n.t('pdfConformance.profile.label') }}</span>
+            <div class="preset-grid" role="group" [attr.aria-labelledby]="'pdf-conformance-profile-label'">
+              @for (option of profiles; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === profile()"
+                  [attr.aria-pressed]="option === profile()"
+                  [attr.data-profile]="option"
+                  (click)="selectProfile(option)"
+                >
+                  <span class="preset-label">{{ profileLabel(option) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('pdfConformance.profile.help') }}</p>
+          </div>
+
+          <div class="field">
+            <span class="label" id="pdf-conformance-mode-label">{{ i18n.t('pdfConformance.mode.label') }}</span>
+            <div class="preset-grid" role="group" [attr.aria-labelledby]="'pdf-conformance-mode-label'">
+              @for (option of modes; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === mode()"
+                  [attr.aria-pressed]="option === mode()"
+                  [attr.data-conformance-mode]="option"
+                  [disabled]="option === 'authoritative' && !verapdfAvailable()"
+                  (click)="selectMode(option)"
+                >
+                  <span class="preset-label">{{ modeLabel(option) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ modeHelp(mode()) }}</p>
+            @if (!verapdfAvailable()) {
+              <p class="field-help" data-verapdf-unavailable>
+                {{ i18n.t('pdfConformance.mode.authoritative.unavailable') }}
+              </p>
+            }
+          </div>
+
+          <p class="field-help conformance-disclaimer">
+            {{ i18n.t('pdfConformance.note.readiness') }}
+          </p>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('pdfPageOps.output.useOriginalFolders') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button type="button" class="btn btn-primary btn-lg action-primary" [disabled]="!canRun()" (click)="run()">
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('pdfPageOps.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('pdfPageOps.progress.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (results().length > 0) {
+      <section class="panel conformance-results" data-conformance-results aria-labelledby="conformance-results-title">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title" id="conformance-results-title">{{ i18n.t('pdfConformance.results.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('pdfConformance.results.sub') }}</p>
+          </div>
+        </div>
+
+        <div class="panel-body conformance-results-body">
+          @for (result of results(); track result.inputPath) {
+            <article class="conformance-result" [attr.data-result]="result.inputPath">
+              <header class="conformance-result-head">
+                <div>
+                  <h3 class="conformance-file">{{ result.fileName }}</h3>
+                  <p class="field-help">{{ resultMeta(result) }}</p>
+                </div>
+                <span
+                  class="badge"
+                  [class.badge-success]="result.ready"
+                  [class.badge-danger]="!result.ready"
+                  data-conformance-verdict
+                >
+                  {{ verdictLabel(result) }}
+                </span>
+              </header>
+
+              <div class="conformance-summary" role="list">
+                <span class="badge badge-success" role="listitem" data-summary="pass">
+                  {{ i18n.t('pdfConformance.status.pass') }} {{ result.summary.pass }}
+                </span>
+                <span class="badge badge-danger" role="listitem" data-summary="fail">
+                  {{ i18n.t('pdfConformance.status.fail') }} {{ result.summary.fail }}
+                </span>
+                <span class="badge badge-warning" role="listitem" data-summary="warn">
+                  {{ i18n.t('pdfConformance.status.warn') }} {{ result.summary.warn }}
+                </span>
+                <span class="badge badge-neutral" role="listitem" data-summary="unknown">
+                  {{ i18n.t('pdfConformance.status.unknown') }} {{ result.summary.unknown }}
+                </span>
+              </div>
+
+              <table class="conformance-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ i18n.t('pdfConformance.results.check') }}</th>
+                    <th scope="col">{{ i18n.t('pdfConformance.results.status') }}</th>
+                    <th scope="col">{{ i18n.t('pdfConformance.results.reason') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (check of result.checks; track check.id) {
+                    <tr [attr.data-check]="check.id" [attr.data-status]="check.status">
+                      <th scope="row">{{ check.label }}</th>
+                      <td>
+                        <span class="status-pill" [attr.data-status]="check.status">
+                          {{ statusLabel(check.status) }}
+                        </span>
+                      </td>
+                      <td>{{ check.reason }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+
+              @if (result.authoritative) {
+                <div class="conformance-failed-rules">
+                  <h4 class="conformance-rules-title">
+                    {{ i18n.t('pdfConformance.results.failedRules', { count: result.failedRules.length }) }}
+                  </h4>
+                  @if (result.failedRules.length === 0) {
+                    <p class="field-help">{{ i18n.t('pdfConformance.results.noFailedRules') }}</p>
+                  } @else {
+                    <ul class="conformance-rules-list">
+                      @for (rule of result.failedRules; track rule.ruleId + '|' + rule.context) {
+                        <li class="conformance-rule" [attr.data-failed-rule]="rule.ruleId">
+                          <span class="conformance-rule-id">{{ rule.ruleId }}</span>
+                          <span class="conformance-rule-description">{{ rule.description }}</span>
+                          @if (ruleContext(rule); as context) {
+                            <span class="field-help">{{ context }}</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        [toolLabel]="toolLabel"
+        [verbPast]="verbPast"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>
