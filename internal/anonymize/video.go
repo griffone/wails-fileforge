@@ -170,12 +170,19 @@ func ValidateVideoCaps(req VideoRequest) *Error {
 			Details: map[string]any{"inputPath": req.InputPath},
 		}
 	}
-	if req.Width > MaxVideoWidth || req.Height > MaxVideoHeight || req.Width*req.Height > MaxVideoPixels {
+	// Orientation-agnostic: a portrait phone video is 1080×1920, which is the
+	// same budget as landscape 1920×1080. Compare the long and short sides, not
+	// width and height, and keep the pixel cap.
+	longSide, shortSide := req.Width, req.Height
+	if shortSide > longSide {
+		longSide, shortSide = shortSide, longSide
+	}
+	if longSide > MaxVideoWidth || shortSide > MaxVideoHeight || req.Width*req.Height > MaxVideoPixels {
 		return &Error{
 			Code: CodeLimitExceeded,
 			Message: fmt.Sprintf(
-				"The video is %d×%d. This version supports up to %d×%d.",
-				req.Width, req.Height, MaxVideoWidth, MaxVideoHeight,
+				"The video is %d×%d. This version supports up to 1920×1080, or 1080×1920 for portrait video.",
+				req.Width, req.Height,
 			),
 			Details: map[string]any{"width": req.Width, "height": req.Height},
 		}

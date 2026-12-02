@@ -111,7 +111,7 @@ Limits for this version, rejected at plan time with an actionable message:
 | --- | --- |
 | Duration | 10 minutes |
 | Frame rate | 60 fps |
-| Resolution | 1920 × 1080 |
+| Resolution | 1920 × 1080, or 1080 × 1920 for portrait video (same pixel budget) |
 
 The output duration and the audio stream are verified after encoding; a
 mismatch is a typed error, not a silent success.

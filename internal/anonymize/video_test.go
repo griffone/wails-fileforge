@@ -226,6 +226,24 @@ func TestAnonymizeVideoCaps(t *testing.T) {
 	}
 }
 
+func TestValidateVideoCapsAcceptsPortrait(t *testing.T) {
+	base := VideoRequest{InputPath: "clip.mp4", DurationSeconds: 5, FrameRate: 30}
+
+	for _, dims := range [][2]int{{1920, 1080}, {1080, 1920}, {720, 1280}, {1280, 720}} {
+		req := base
+		req.Width, req.Height = dims[0], dims[1]
+		if err := ValidateVideoCaps(req); err != nil {
+			t.Fatalf("%d×%d rejected: %v", dims[0], dims[1], err)
+		}
+	}
+
+	req := base
+	req.Width, req.Height = 1080, 2160
+	if err := ValidateVideoCaps(req); err == nil {
+		t.Fatal("1080×2160 must be rejected: it exceeds the 1920 long side")
+	}
+}
+
 func TestInterpolateDetections(t *testing.T) {
 	samples := map[int][]Detection{
 		0: {{X: 0, Y: 0, W: 10, H: 10, Score: 0.9}},
