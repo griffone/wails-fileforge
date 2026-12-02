@@ -7,4 +7,5 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(NewConvertTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewNormalizeTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewChaptersTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewTagsTool())
 }

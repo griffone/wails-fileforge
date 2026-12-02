@@ -577,6 +577,15 @@ func TestCanonicalErrorCodeClassifiesAudioCodes(t *testing.T) {
 		"AUDIO_CHAPTERS_NAMING_INVALID":       ErrorCodeValidationInvalidInput,
 		"AUDIO_CHAPTERS_PLAN_MISMATCH":        ErrorCodeValidationInvalidInput,
 		"AUDIO_CHAPTERS_VERIFY_FAILED":        ErrorCodeValidationInvalidInput,
+		"AUDIO_TAGS_UNSUPPORTED_CONTAINER":    ErrorCodeUnsupportedFormat,
+		"AUDIO_TAGS_INPUT_LIMIT":              ErrorCodeValidationInvalidInput,
+		"AUDIO_TAGS_VALUE_TOO_LONG":           ErrorCodeValidationInvalidInput,
+		"AUDIO_TAGS_FIELD_INVALID":            ErrorCodeValidationInvalidInput,
+		"AUDIO_TAGS_FIELDS_REQUIRED":          ErrorCodeValidationInvalidInput,
+		"AUDIO_TAGS_IMPORT_MISSING":           ErrorCodeValidationInvalidInput,
+		"AUDIO_TAGS_OPTION_INVALID":           ErrorCodeValidationInvalidInput,
+		"AUDIO_TAGS_READ_FAILED":              ErrorCodeValidationInvalidInput,
+		"AUDIO_TAGS_VERIFY_FAILED":            ErrorCodeValidationInvalidInput,
 	})
 }
 

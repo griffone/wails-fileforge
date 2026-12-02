@@ -62,6 +62,11 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
     selector: 'h1.page-title',
   },
   {
+    path: '/audio-tags',
+    tag: 'app-audio-tags',
+    selector: 'h1.page-title',
+  },
+  {
     path: '/pdf-rotate',
     tag: 'app-pdf-rotate',
     selector: '#pdf-rotate-pages',

@@ -190,6 +190,11 @@ export const toolsEn = {
   'tools.tool.audio.chapters.description':
     'Split a long recording into chapter files by silence, a fixed interval, or embedded chapter marks',
 
+  'tools.tool.audio.tags.name': 'Audio Tags',
+  'tools.tool.audio.tags.navName': 'Tags',
+  'tools.tool.audio.tags.description':
+    'Read audio metadata into a JSON sidecar, or write a copy with edited text tags',
+
   'tools.tool.pdf.images.name': 'Images to PDF',
   'tools.tool.pdf.images.navName': 'Images to PDF',
   'tools.tool.pdf.images.description':

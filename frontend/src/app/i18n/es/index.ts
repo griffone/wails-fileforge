@@ -4,6 +4,7 @@ import type { DictionaryValue } from '../types';
 import { activityEs } from './activity';
 import { audioToolsEs } from './audio-tools';
 import { audioChaptersEs } from './audio-chapters';
+import { audioTagsEs } from './audio-tags';
 
 import { automationsEs } from './automations';
 import { categoriesEs } from './categories';
@@ -84,6 +85,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...destinationPresetsEs,
   ...audioToolsEs,
   ...audioChaptersEs,
+  ...audioTagsEs,
   ...automationsEs,
   ...duplicatesEs,
   ...docDocxToPdfEs,

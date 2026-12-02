@@ -1,0 +1,489 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t(copy.eyebrow) }}</p>
+        <h1 class="page-title">
+          {{ i18n.t(copy.titleLead) }}
+          <em>{{ i18n.t(copy.titleTail) }}</em>
+        </h1>
+        <p class="page-sub">
+          {{ i18n.t(copy.sub) }}
+        </p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon
+          [img]="shieldIcon"
+          [size]="12"
+          [strokeWidth]="2"
+          aria-hidden="true"
+        ></lucide-icon>
+        {{ i18n.t("audioTool.page.localBadge") }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.intakeTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.intakeSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            [accept]="acceptAttribute"
+            [title]="i18n.t(copy.dropTitle)"
+            [hint]="i18n.t(copy.dropHint)"
+            [ariaLabel]="i18n.t(copy.dropAria)"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div
+            class="toolbar"
+            role="group"
+            [attr.aria-label]="i18n.t('audioTool.intake.actionsAria')"
+          >
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              (click)="chooseFiles()"
+            >
+              <lucide-icon
+                [img]="folderIcon"
+                [size]="14"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              {{ i18n.t("audioTool.intake.choose") }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon
+                [img]="closeIcon"
+                [size]="14"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              {{ i18n.t("audioTool.intake.clear") }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue
+              [items]="fileItems()"
+              (remove)="removeFile($event)"
+            ></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t("audioTool.output.title") }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.outputSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ outputBadge() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <div
+            class="tag-modes"
+            role="group"
+            [attr.aria-label]="i18n.t('audioTags.mode.aria')"
+          >
+            @for (mode of ["read", "write"]; track mode) {
+              <button
+                type="button"
+                class="tag-mode"
+                [class.is-active]="mode === tagMode()"
+                [attr.aria-pressed]="mode === tagMode()"
+                [attr.data-mode]="mode"
+                (click)="selectMode($any(mode))"
+              >
+                <span class="tag-mode-title">{{
+                  i18n.t(
+                    mode === "write"
+                      ? "audioTags.mode.write.title"
+                      : "audioTags.mode.read.title"
+                  )
+                }}</span>
+                <span class="tag-mode-hint">{{
+                  mode === "write"
+                    ? i18n.t("audioTags.mode.write.hint")
+                    : i18n.t("audioTags.mode.read.hint")
+                }}</span>
+              </button>
+            }
+          </div>
+
+          @if (tagMode() === "write") {
+            <div class="tag-section">
+              <div class="tag-section-head">
+                <div>
+                  <h3 class="tag-section-title">
+                    {{ i18n.t("audioTags.fields.title") }}
+                  </h3>
+                  <p class="field-help">{{ i18n.t("audioTags.fields.sub") }}</p>
+                </div>
+              </div>
+
+              <div class="tag-fields">
+                @for (key of tagFields; track key) {
+                  <div class="field">
+                    <label
+                      class="label"
+                      [attr.for]="'audio-tags-field-' + key"
+                      >{{ fieldLabel(key) }}</label
+                    >
+                    <input
+                      class="input"
+                      type="text"
+                      [id]="'audio-tags-field-' + key"
+                      [value]="fieldValue(key)"
+                      (input)="onFieldInput(key, $event)"
+                    />
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="tag-section">
+              <div class="tag-section-head">
+                <div>
+                  <h3 class="tag-section-title">
+                    {{ i18n.t("audioTags.import.title") }}
+                  </h3>
+                  <p class="field-help">{{ i18n.t("audioTags.import.sub") }}</p>
+                </div>
+                @if (usingImport()) {
+                  <span class="badge badge-neutral">
+                    {{
+                      i18n.t("audioTags.import.active", {
+                        count: importedCount(),
+                      })
+                    }}
+                  </span>
+                }
+              </div>
+
+              <label class="label" for="audio-tags-import">{{
+                i18n.t("audioTags.import.title")
+              }}</label>
+              <textarea
+                id="audio-tags-import"
+                class="input tag-import"
+                rows="6"
+                spellcheck="false"
+                [value]="importText()"
+                [placeholder]="i18n.t('audioTags.import.placeholder')"
+                [attr.aria-invalid]="importError() ? 'true' : null"
+                (input)="onImportInput($event)"
+              ></textarea>
+
+              @if (importError(); as error) {
+                <div class="banner banner-warning error-banner" role="alert">
+                  <lucide-icon
+                    [img]="alertIcon"
+                    [size]="16"
+                    [strokeWidth]="1.75"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  <span>{{ error }}</span>
+                </div>
+              }
+
+              <div class="tag-import-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="applyImport()"
+                >
+                  {{ i18n.t("audioTags.import.apply") }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  [disabled]="!importText() && !usingImport()"
+                  (click)="clearImport()"
+                >
+                  {{ i18n.t("audioTags.import.clear") }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm tag-import-end"
+                  (click)="exportCurrent()"
+                >
+                  {{ i18n.t("audioTags.import.export") }}
+                </button>
+              </div>
+            </div>
+          }
+
+          <div
+            class="tag-preview"
+            [attr.aria-label]="i18n.t('audioTags.preview.title')"
+          >
+            <div class="tag-preview-head">
+              <div>
+                <h3 class="tag-preview-title">
+                  {{ i18n.t("audioTags.preview.title") }}
+                </h3>
+                <p class="field-help">{{ i18n.t("audioTags.preview.sub") }}</p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                (click)="chooseOutputFolder()"
+              >
+                {{ i18n.t("audioTags.preview.change") }}
+              </button>
+            </div>
+
+            <div class="tag-preview-grid">
+              <div class="tag-preview-cell">
+                <span class="tag-preview-label">{{
+                  i18n.t("audioTags.preview.mode")
+                }}</span>
+                <strong class="tag-preview-value">{{
+                  modeLabel(tagMode())
+                }}</strong>
+              </div>
+              <div class="tag-preview-cell">
+                <span class="tag-preview-label">{{
+                  i18n.t("audioTags.preview.files")
+                }}</span>
+                <strong class="tag-preview-value">{{ planFileCount() }}</strong>
+              </div>
+              @if (tagMode() === "write") {
+                <div class="tag-preview-cell">
+                  <span class="tag-preview-label">{{
+                    i18n.t("audioTags.preview.skipped")
+                  }}</span>
+                  <strong class="tag-preview-value">{{ planSkipped() }}</strong>
+                </div>
+              }
+              <div class="tag-preview-cell">
+                <span class="tag-preview-label">{{
+                  i18n.t("audioTags.preview.destination")
+                }}</span>
+                <strong class="tag-preview-value">{{
+                  destinationLabel()
+                }}</strong>
+              </div>
+            </div>
+
+            @if (plan()?.warnings?.length) {
+              <ul class="tag-warnings">
+                @for (warning of plan()?.warnings; track warning) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+            }
+
+            @if (selectedPaths().length === 0) {
+              <p class="tag-preview-empty">
+                {{ i18n.t("audioTags.preview.empty") }}
+              </p>
+            }
+          </div>
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t("audioTool.action.cancel") }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section
+        class="panel progress-panel"
+        [attr.aria-label]="i18n.t('audioTool.progress.aria')"
+      >
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="file"
+        [verbPast]="verbPast"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+
+    @if (tagMode() === "read" && readRows().length > 0) {
+      <section
+        class="panel tag-results"
+        [attr.aria-label]="i18n.t('audioTags.results.title')"
+      >
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t("audioTags.results.title") }}</h2>
+            <p class="panel-sub">{{ i18n.t("audioTags.results.sub") }}</p>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="tag-table-wrap">
+            <table class="tag-table">
+              <caption class="field-help">
+                {{
+                  i18n.t("audioTags.results.sub")
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ i18n.t("audioTags.results.name") }}</th>
+                  <th scope="col">
+                    {{ i18n.t("audioTags.results.columnTitle") }}
+                  </th>
+                  <th scope="col">{{ i18n.t("audioTags.results.artist") }}</th>
+                  <th scope="col">{{ i18n.t("audioTags.results.album") }}</th>
+                  <th scope="col">{{ i18n.t("audioTags.results.track") }}</th>
+                  <th scope="col">{{ i18n.t("audioTags.results.date") }}</th>
+                  <th scope="col">{{ i18n.t("audioTags.results.cover") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of readRows(); track row.path) {
+                  <tr>
+                    <th scope="row" class="tag-table-name" [title]="row.path">
+                      {{ row.name }}
+                    </th>
+                    <td>{{ row.title || "—" }}</td>
+                    <td>{{ row.artist || "—" }}</td>
+                    <td>{{ row.album || "—" }}</td>
+                    <td>{{ row.track || "—" }}</td>
+                    <td>{{ row.date || "—" }}</td>
+                    <td>
+                      {{
+                        i18n.t(
+                          row.cover
+                            ? "audioTags.results.coverYes"
+                            : "audioTags.results.coverNo"
+                        )
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (skippedRows().length > 0) {
+      <section
+        class="panel tag-skipped"
+        [attr.aria-label]="i18n.t('audioTags.skipped.title')"
+      >
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t("audioTags.skipped.title") }}</h2>
+            <p class="panel-sub">{{ i18n.t("audioTags.skipped.sub") }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ skippedRows().length }}</span>
+        </div>
+
+        <div class="panel-body">
+          <ul class="tag-skipped-list">
+            @for (row of skippedRows(); track row.path) {
+              <li class="tag-skipped-row">
+                <span class="badge badge-warning">{{
+                  i18n.t("audioTags.skipped.row", { name: row.name })
+                }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+  </div>
+</div>

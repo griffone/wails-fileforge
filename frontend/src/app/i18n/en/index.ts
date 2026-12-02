@@ -1,6 +1,7 @@
 import { activityEn } from './activity';
 import { audioToolsEn } from './audio-tools';
 import { audioChaptersEn } from './audio-chapters';
+import { audioTagsEn } from './audio-tags';
 
 import { automationsEn } from './automations';
 import { categoriesEn } from './categories';
@@ -81,6 +82,7 @@ export const en = {
   ...destinationPresetsEn,
   ...audioToolsEn,
   ...audioChaptersEn,
+  ...audioTagsEn,
   ...automationsEn,
   ...duplicatesEn,
   ...docDocxToPdfEn,

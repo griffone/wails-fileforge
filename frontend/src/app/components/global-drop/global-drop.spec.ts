@@ -181,6 +181,7 @@ describe('GlobalDrop', () => {
       'Audio Convert',
       'Normalize Audio',
       'Audio Chapters',
+      'Audio Tags',
     ]);
     expect(fixture.nativeElement.querySelector('.drop-files-warning')).toBeNull();
   });

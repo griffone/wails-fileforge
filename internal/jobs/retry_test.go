@@ -166,6 +166,7 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "audio normalize execution", toolID: "tool.audio.normalize", detailCode: "AUDIO_EXECUTION_FAILED", want: true},
 		{name: "audio normalize loudness", toolID: "tool.audio.normalize", detailCode: "AUDIO_LOUDNORM_FAILED", want: true},
 		{name: "audio chapters execution", toolID: "tool.audio.chapters", detailCode: "AUDIO_EXECUTION_FAILED", want: true},
+		{name: "audio tags execution", toolID: "tool.audio.tags", detailCode: "AUDIO_EXECUTION_FAILED", want: true},
 
 		// web.download: a failed yt-dlp run is transient; the rest is not.
 		{name: "web download execution", toolID: "tool.web.download", detailCode: "WEB_DOWNLOAD_EXECUTION_FAILED", want: true},
@@ -220,6 +221,8 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "audio validation", toolID: "tool.audio.normalize", detailCode: "AUDIO_TARGET_LUFS_INVALID", want: false},
 		{name: "audio chapters none found", toolID: "tool.audio.chapters", detailCode: "AUDIO_CHAPTERS_NONE_FOUND", want: false},
 		{name: "audio chapters verify", toolID: "tool.audio.chapters", detailCode: "AUDIO_CHAPTERS_VERIFY_FAILED", want: false},
+		{name: "audio tags unsupported", toolID: "tool.audio.tags", detailCode: "AUDIO_TAGS_UNSUPPORTED_CONTAINER", want: false},
+		{name: "audio tags verify", toolID: "tool.audio.tags", detailCode: "AUDIO_TAGS_VERIFY_FAILED", want: false},
 
 		// Deterministic web download codes never retry.
 		{name: "web download invalid url", toolID: "tool.web.download", detailCode: "WEB_DOWNLOAD_INVALID_URL", want: false},

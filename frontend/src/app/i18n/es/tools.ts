@@ -188,6 +188,11 @@ export const toolsEs = {
   'tools.tool.audio.chapters.description':
     'Divide una grabación larga en archivos de capítulo por silencio, intervalo fijo o marcas de capítulo incrustadas',
 
+  'tools.tool.audio.tags.name': 'Etiquetas de audio',
+  'tools.tool.audio.tags.navName': 'Etiquetas',
+  'tools.tool.audio.tags.description':
+    'Lee metadatos de audio en un archivo JSON o escribe una copia con las etiquetas de texto editadas',
+
   'tools.tool.pdf.images.name': 'Imágenes a PDF',
   'tools.tool.pdf.images.navName': 'Imágenes a PDF',
   'tools.tool.pdf.images.description':

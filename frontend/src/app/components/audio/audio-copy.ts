@@ -110,3 +110,28 @@ export const AUDIO_CHAPTERS_COPY: AudioToolPageCopy = {
   errorStatus: 'audioChapters.error.status',
   errorInspect: 'audioChapters.error.inspect',
 };
+
+export const AUDIO_TAGS_COPY: AudioToolPageCopy = {
+  eyebrow: 'audioTags.page.eyebrow',
+  titleLead: 'audioTags.page.titleLead',
+  titleTail: 'audioTags.page.titleTail',
+  sub: 'audioTags.page.sub',
+  intakeTitle: 'audioTags.intake.title',
+  intakeSub: 'audioTags.intake.sub',
+  dropTitle: 'audioTags.intake.dropTitle',
+  dropHint: 'audioTags.intake.dropHint',
+  dropAria: 'audioTags.intake.dropAria',
+  outputSub: 'audioTags.output.sub',
+  actionIdle: 'audioTags.action.idle',
+  actionOne: 'audioTags.action.readOne',
+  actionMany: 'audioTags.action.readMany',
+  actionBusy: 'audioTags.action.busy',
+  helperAddOne: 'audioTags.helper.addOne',
+  errorStart: 'audioTags.error.start',
+  errorPlan: 'audioTags.error.plan',
+  errorCancel: 'audioTags.error.cancel',
+  errorOpenFile: 'audioTags.error.openFile',
+  errorOpenFolder: 'audioTags.error.openFolder',
+  errorStatus: 'audioTags.error.status',
+  errorInspect: 'audioTags.error.inspect',
+};

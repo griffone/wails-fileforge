@@ -93,6 +93,7 @@ describe('App', () => {
       'Convert',
       'Normalize',
       'Chapters',
+      'Tags',
     ]);
   });
 

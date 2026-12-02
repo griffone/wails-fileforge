@@ -327,6 +327,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'audio-tags',
+    loadComponent: () =>
+      import('./components/audio-tags/audio-tags').then((m) => m.AudioTags),
+  },
+  {
     path: 'archive-create',
     loadComponent: () =>
       import('./components/archive-create/archive-create').then(
