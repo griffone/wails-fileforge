@@ -30,6 +30,7 @@ import { paletteEn } from './palette';
 import { pdfCropEn } from './pdf-crop';
 import { pdfFromImagesEn } from './pdf-from-images';
 import { pdfFormsEn } from './pdf-forms';
+import { pdfProtectEn } from './pdf-protect';
 import { pdfMergeEn } from './pdf-merge';
 import { pdfOcrEn } from './pdf-ocr';
 import { pdfOptimizeEn } from './pdf-optimize';
@@ -105,6 +106,7 @@ export const en = {
   ...pdfToImagesEn,
   ...pdfFromImagesEn,
   ...pdfFormsEn,
+  ...pdfProtectEn,
   ...recipesEn,
   ...recipeRunEn,
   ...fileDropEn,

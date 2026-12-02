@@ -1,0 +1,33 @@
+:host {
+  display: block;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--text-soft);
+}
+
+.protect-banner,
+.protect-warning {
+  align-items: flex-start;
+}
+
+.protect-permissions {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.protect-permissions legend {
+  padding: 0 4px;
+}
+
+.protect-error {
+  color: var(--danger, #d9534f);
+}

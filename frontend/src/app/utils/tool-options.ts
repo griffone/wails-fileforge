@@ -37,6 +37,15 @@ export interface ToolOptionsDefinition<T extends Record<string, unknown>> {
   normalize?: (stored: Record<string, unknown>, defaults: T) => Partial<T>;
 }
 
+/**
+ * Tools whose option values must never be persisted. A password is part of the
+ * request; remembering the request would put it on disk. This mirrors
+ * `nonRememberedTools` in internal/tooloptions/options.go.
+ */
+export const NON_REMEMBERED_TOOL_IDS: ReadonlySet<string> = new Set([
+  'tool.pdf.protect',
+]);
+
 export interface ToolOptionsStore<T extends Record<string, unknown>> {
   /** Defaults merged with the remembered values (or plain defaults). */
   restore(): T;
@@ -53,6 +62,9 @@ export function createToolOptions<T extends Record<string, unknown>>(
   return {
     restore(): T {
       const defaults = definition.defaults();
+      if (NON_REMEMBERED_TOOL_IDS.has(definition.toolId)) {
+        return defaults;
+      }
       const stored = preferences.readToolOptions(
         definition.toolId,
         definition.schemaVersion,
@@ -82,6 +94,9 @@ export function createToolOptions<T extends Record<string, unknown>>(
     },
 
     save(values: T): void {
+      if (NON_REMEMBERED_TOOL_IDS.has(definition.toolId)) {
+        return;
+      }
       preferences.saveToolOptions(
         definition.toolId,
         definition.schemaVersion,

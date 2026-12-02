@@ -33,6 +33,7 @@ import { paletteEs } from './palette';
 import { pdfCropEs } from './pdf-crop';
 import { pdfFromImagesEs } from './pdf-from-images';
 import { pdfFormsEs } from './pdf-forms';
+import { pdfProtectEs } from './pdf-protect';
 import { pdfMergeEs } from './pdf-merge';
 import { pdfOcrEs } from './pdf-ocr';
 import { pdfOptimizeEs } from './pdf-optimize';
@@ -108,6 +109,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...pdfToImagesEs,
   ...pdfFromImagesEs,
   ...pdfFormsEs,
+  ...pdfProtectEs,
   ...recipesEs,
   ...recipeRunEs,
   ...fileDropEs,

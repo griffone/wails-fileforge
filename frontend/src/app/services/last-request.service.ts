@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 
 import type { JobRequest } from './wails';
+import { NON_REMEMBERED_TOOL_IDS } from '../utils/tool-options';
 
 /**
  * Prefix of the per-tool last-submitted request documents.
@@ -58,6 +59,11 @@ export class LastRequestService {
   save(request: JobRequest): void {
     const key = storageKey(request?.toolId ?? '');
     if (!key) {
+      return;
+    }
+    // A tool that handles a secret never persists its request: the request
+    // options include the password.
+    if (NON_REMEMBERED_TOOL_IDS.has(request.toolId.trim())) {
       return;
     }
 

@@ -31,6 +31,8 @@ var toolKeys = map[string][]string{
 	"tool.pdf.to_images":      {"format", "dpi", "pages", "quality", "colorMode", "transparent"},
 	"tool.pdf.stamp":          {"mode", "pageSelection", "anchor", "fontSize", "color", "opacity", "margin", "textFormat", "startNumber", "prefix", "suffix", "separator", "padding", "text", "imagePath", "rotation", "diagonal", "repeat", "placement", "x", "y", "scale"},
 	"tool.pdf.nup":            {"perSheet", "paper", "orientation", "border", "booklet", "binding"},
+	"tool.pdf.forms":          {"mode", "values", "formData", "csvPath", "csvData", "lock"},
+	"tool.pdf.protect":        {"mode", "userPassword", "ownerPassword", "encryption", "permissions"},
 	"tool.doc.md_to_pdf":      {"pageSize", "orientation", "margins", "header", "footer", "outputPath"},
 	"tool.doc.docx_to_pdf":    {"pageSelection", "pdfa", "outputPath"},
 
@@ -60,6 +62,24 @@ var toolKeys = map[string][]string{
 
 	"tool.files.checksum": {"algorithms", "mode", "writeSidecar", "sidecarPath"},
 	"tool.files.rename":   {"template", "start", "step", "pad", "case", "normalize", "scope", "confirmPlan"},
+}
+
+// nonRememberedTools lists the tools whose options must never be persisted by
+// the desktop option memory or the last-submitted-request snapshot. A password
+// is part of the request, so remembering the request would put it on disk.
+//
+// The frontend mirrors this list in utils/tool-options.ts; the Go copy is the
+// contract the CLI and MCP surfaces read.
+var nonRememberedTools = map[string]struct{}{
+	"tool.pdf.protect": {},
+}
+
+// RememberOptions reports whether the desktop may persist a tool's option
+// values between runs. A tool that handles a secret returns false.
+func RememberOptions(toolID string) bool {
+	_, excluded := nonRememberedTools[toolID]
+
+	return !excluded
 }
 
 // KnownKeys returns the sorted allowed keys for a tool. found is false for a

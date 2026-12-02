@@ -57,6 +57,8 @@ export interface PdfPageOpsIdentity {
   /** Result-card noun group: `PDF` for file outputs, `file` for folders. */
   toolLabel: string;
   optionsSchemaVersion: number;
+  /** Defaults to true. A page that handles a secret sets false. */
+  rememberOptions?: boolean;
 }
 
 /**
@@ -125,6 +127,7 @@ export abstract class PdfPageOpsToolPage {
   readonly verificationUnavailable: Signal<boolean>;
 
   private readonly route: string;
+  private readonly rememberOptions: boolean;
   private readonly settings: ToolOptionsStore<Record<string, unknown>>;
   private readonly job: ToolRunController;
   private readonly wailsService: Wails;
@@ -137,6 +140,7 @@ export abstract class PdfPageOpsToolPage {
     this.verbPast = identity.verbPast;
     this.toolLabel = identity.toolLabel;
     this.route = identity.route;
+    this.rememberOptions = identity.rememberOptions !== false;
     this.wailsService = deps.wails;
 
     this.settings = createToolOptions(deps.preferences, {
@@ -182,7 +186,9 @@ export abstract class PdfPageOpsToolPage {
         rejectedManyFormat: 'names',
       },
       onRunAccepted: () => {
-        this.settings.save(this.currentOptions());
+        if (this.rememberOptions) {
+          this.settings.save(this.currentOptions());
+        }
       },
     });
 
@@ -214,7 +220,13 @@ export abstract class PdfPageOpsToolPage {
   }
 
   ngOnInit(): void {
-    this.applyOptions(this.settings.restore());
+    if (this.rememberOptions) {
+      this.applyOptions(this.settings.restore());
+    } else {
+      // Drop any payload written before this tool was excluded from memory.
+      this.settings.clear();
+      this.applyOptions(this.defaultOptions());
+    }
     this.job.takePendingDrop(this.route);
     this.job.resume();
   }
