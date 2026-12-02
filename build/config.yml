@@ -44,19 +44,91 @@ dev_mode:
       type: primary
 
 # File Associations
+# Keep this list in sync with internal/app/openfiles.go (OpenFileExtensions).
+# Windows registers every entry in the NSIS installer. macOS is out of scope;
+# Linux ships its own .desktop MimeType list instead.
 # More information at: https://v3.wails.io/noit/done/yet
 fileAssociations:
-#  - ext: wails
-#    name: Wails
-#    description: Wails Application File
-#    iconName: wailsFileIcon
-#    role: Editor
-#  - ext: jpg
-#    name: JPEG
-#    description: Image File
-#    iconName: jpegFileIcon
-#    role: Editor
-#    mimeType: image/jpeg  # (optional)
+  - ext: ffdoc
+    name: FileForge.Document
+    description: FileForge Document
+    iconName: icon
+  - ext: pdf
+    name: FileForge.PDF
+    description: PDF Document
+    iconName: icon
+  - ext: png
+    name: FileForge.PNG
+    description: PNG Image
+    iconName: icon
+  - ext: jpg
+    name: FileForge.JPG
+    description: JPEG Image
+    iconName: icon
+  - ext: jpeg
+    name: FileForge.JPEG
+    description: JPEG Image
+    iconName: icon
+  - ext: webp
+    name: FileForge.WebP
+    description: WebP Image
+    iconName: icon
+  - ext: avif
+    name: FileForge.AVIF
+    description: AVIF Image
+    iconName: icon
+  - ext: heic
+    name: FileForge.HEIC
+    description: HEIC Image
+    iconName: icon
+  - ext: heif
+    name: FileForge.HEIF
+    description: HEIF Image
+    iconName: icon
+  - ext: mp4
+    name: FileForge.MP4
+    description: MP4 Video
+    iconName: icon
+  - ext: mov
+    name: FileForge.MOV
+    description: QuickTime Video
+    iconName: icon
+  - ext: mkv
+    name: FileForge.MKV
+    description: Matroska Video
+    iconName: icon
+  - ext: mp3
+    name: FileForge.MP3
+    description: MP3 Audio
+    iconName: icon
+  - ext: wav
+    name: FileForge.WAV
+    description: WAV Audio
+    iconName: icon
+  - ext: flac
+    name: FileForge.FLAC
+    description: FLAC Audio
+    iconName: icon
+  - ext: md
+    name: FileForge.Markdown
+    description: Markdown Document
+    iconName: icon
+  - ext: docx
+    name: FileForge.Word
+    description: Word Document
+    iconName: icon
+  - ext: epub
+    name: FileForge.EPUB
+    description: EPUB Book
+    iconName: icon
+  - ext: zip
+    name: FileForge.ZIP
+    description: ZIP Archive
+    iconName: icon
+  - ext: 7z
+    name: FileForge.SevenZip
+    description: 7-Zip Archive
+    iconName: icon
 
 # Other data
 other:

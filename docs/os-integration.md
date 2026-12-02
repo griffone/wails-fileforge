@@ -59,6 +59,10 @@ same.
 - FileForge never silently becomes the default for a type. Windows registers a
   handler and the user picks it from "Open with"; Linux desktops decide whether
   to honour a new `MimeType` provider and keep the user's existing default.
+- The Linux desktop entry uses `%u`, the single-URL field. A launcher that
+  selects several files may start one process per file, and Linux intake is
+  cold-start only, so a batch is preserved only when the launcher passes every
+  path to one process. Windows argv parsing always receives the whole selection.
 - Uninstall on Windows restores the association that existed before install
   (`APP_UNASSOCIATE` writes the backup value back) and deletes the FileForge
   class. It does not delete user files.
