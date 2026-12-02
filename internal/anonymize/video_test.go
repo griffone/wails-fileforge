@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"fileforge-desktop/internal/inspect"
@@ -33,6 +34,9 @@ func (s *frameStubRunner) RunPython(ctx context.Context, _ string, _ string, arg
 	}
 
 	width, height, step, sourceWidth, sourceHeight := frameArgs(args)
+	if step < 1 {
+		step = 1
+	}
 	frameSize := width * height * 3
 	buffer := make([]byte, frameSize)
 	index := 0
@@ -40,21 +44,23 @@ func (s *frameStubRunner) RunPython(ctx context.Context, _ string, _ string, arg
 		if _, err := io.ReadFull(stdin, buffer); err != nil {
 			break
 		}
-		// Every frame reaching the bridge is already sampled by ffmpeg's
-		// select filter, so the original frame index is k*frameStep.
-		originalIndex := index * step
-		payload, _ := json.Marshal(map[string]any{
-			"event":        "detections",
-			"index":        originalIndex,
-			"sourceWidth":  sourceWidth,
-			"sourceHeight": sourceHeight,
-			"scaleX":       float64(sourceWidth) / float64(width),
-			"scaleY":       float64(sourceHeight) / float64(height),
-			"candidates": [][]float64{
-				{32, 1, 1, 0.9, 0.9, 0, 0, 0.6931471805599453, 0.6931471805599453},
-			},
-		})
-		onLine(string(payload))
+		// ffmpeg delivers every frame; the bridge alone decides which frames to
+		// run inference on, and reports the true source frame index. Decimating
+		// in both places multiplied the step and shifted the indices.
+		if index%step == 0 {
+			payload, _ := json.Marshal(map[string]any{
+				"event":        "detections",
+				"index":        index,
+				"sourceWidth":  sourceWidth,
+				"sourceHeight": sourceHeight,
+				"scaleX":       float64(sourceWidth) / float64(width),
+				"scaleY":       float64(sourceHeight) / float64(height),
+				"candidates": [][]float64{
+					{32, 1, 1, 0.9, 0.9, 0, 0, 0.6931471805599453, 0.6931471805599453},
+				},
+			})
+			onLine(string(payload))
+		}
 		index++
 	}
 	s.framesRead = index
@@ -241,6 +247,17 @@ func TestValidateVideoCapsAcceptsPortrait(t *testing.T) {
 	req.Width, req.Height = 1080, 2160
 	if err := ValidateVideoCaps(req); err == nil {
 		t.Fatal("1080×2160 must be rejected: it exceeds the 1920 long side")
+	}
+}
+
+func TestDetectionFilterDoesNotDecimateTwice(t *testing.T) {
+	filter := detectionFilter(640, 360)
+
+	if strings.Contains(filter, "select=") {
+		t.Fatalf("detection filter must not decimate in ffmpeg, got %q", filter)
+	}
+	if !strings.Contains(filter, "scale=640:360") {
+		t.Fatalf("detection filter must scale to the detection size, got %q", filter)
 	}
 }
 

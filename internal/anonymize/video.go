@@ -332,6 +332,15 @@ func AnonymizeVideo(
 	}, nil
 }
 
+// detectionFilter only scales. Decimation belongs to the bridge alone: it must
+// receive every frame so it can report true source frame indices. When ffmpeg
+// also selected every Nth frame, the bridge skipped again (effective N²) and
+// every emitted index was off by a factor of N, so boxes landed on the wrong
+// moments of the video.
+func detectionFilter(width, height int) string {
+	return fmt.Sprintf("scale=%d:%d", width, height)
+}
+
 // detectVideoFrames decodes the sampled, downscaled frames and streams them to
 // the Python bridge, which emits one detection event per sample.
 func detectVideoFrames(
@@ -348,7 +357,7 @@ func detectVideoFrames(
 		"ffmpeg",
 		"-hide_banner", "-loglevel", "error", "-nostats", "-nostdin",
 		"-i", req.InputPath,
-		"-vf", fmt.Sprintf("select=not(mod(n\\,%d)),scale=%d:%d", opts.FrameStep, detectWidth, detectHeight),
+		"-vf", detectionFilter(detectWidth, detectHeight),
 		"-fps_mode", "passthrough",
 		"-f", "rawvideo", "-pix_fmt", "rgb24",
 		"-",
