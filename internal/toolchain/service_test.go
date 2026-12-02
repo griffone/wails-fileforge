@@ -1412,7 +1412,11 @@ func TestMissingTessdataPDFAssetsIsNotReadyAndRepairs(t *testing.T) {
 	}
 
 	service.StartIfNeeded(context.Background())
-	if !service.Status().Installing {
+	// Installing is a transient state: with an instant fake downloader the
+	// repair can already be finished by the time we read it. Accept either
+	// "started" or "already repaired"; the terminal assertions below are the
+	// real proof.
+	if status := service.Status(); !status.Installing && !status.Ready {
 		t.Fatal("expected StartIfNeeded to repair the missing PDF assets")
 	}
 	waitForTerminalEvent(t, events)
