@@ -751,3 +751,30 @@ func TestCanonicalErrorCodeClassifiesNetworkOffline(t *testing.T) {
 		"NETWORK_OFFLINE": ErrorCodeValidationInvalidInput,
 	})
 }
+
+func TestCanonicalErrorCodeClassifiesDocCodes(t *testing.T) {
+	assertCanonicalCodes(t, map[string]string{
+		"DOC_TO_MARKDOWN_INPUT_REQUIRED":      ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_INPUT_NOT_FOUND":     ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_INPUT_IS_DIR":        ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_INPUT_TOO_LARGE":     ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_INPUT_INVALID":       ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_MODE_INVALID":        ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_OPTION_INVALID":      ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_MAX_PAGES":           ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_ASSET_LIMIT":         ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_OUTPUT_INVALID":      ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_OUTPUT_DIR_INVALID":  ErrorCodeValidationInvalidInput,
+		"DOC_EPUB_INVALID":                    ErrorCodeValidationInvalidInput,
+		"DOC_EPUB_SPINE_EMPTY":                ErrorCodeValidationInvalidInput,
+		"DOC_PDF_NO_TEXT_LAYER":               ErrorCodeValidationInvalidInput,
+		"DOC_TO_MARKDOWN_INPUT_UNSUPPORTED":   ErrorCodeUnsupportedFormat,
+		"DOC_PDFTOTEXT_MISSING":               ErrorCodeRuntimeDepMissing,
+		"DOC_OCR_DEPENDENCY_MISSING":          ErrorCodeRuntimeDepMissing,
+		"DOC_TO_MARKDOWN_CANCELLED":           ErrorCodeCancelledByUser,
+		"DOC_TO_MARKDOWN_CONVERT_FAILED":      ErrorCodeExecIOTransient,
+		"DOC_TO_MARKDOWN_WRITE_FAILED":        ErrorCodeExecIOTransient,
+		"DOC_TO_MARKDOWN_REPORT_WRITE_FAILED": ErrorCodeExecIOTransient,
+		"DOC_TO_MARKDOWN_VERIFY_FAILED":       ErrorCodeUnclassified,
+	})
+}

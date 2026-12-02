@@ -19,11 +19,11 @@ describe('ToolRegistryService', () => {
   });
 
   it('exposes the thirty-six conversion tools', () => {
-    expect(service.tools.length).toBe(43);
+    expect(service.tools.length).toBe(44);
   });
 
   it('exposes forty-three navigation entries', () => {
-    expect(service.navigation.length).toBe(50);
+    expect(service.navigation.length).toBe(51);
     expect(service.navigation[0].route).toBe('/');
     expect(service.navigation[service.navigation.length - 3].route).toBe(
       '/automations',
@@ -275,8 +275,8 @@ describe('ToolRegistryService', () => {
   it('exposes the six recipes as navigation entries outside the tool counts', () => {
     expect(service.recipes.length).toBe(6);
     expect(service.recipeNav.length).toBe(6);
-    expect(service.navigation.length).toBe(50);
-    expect(service.tools.length).toBe(43);
+    expect(service.navigation.length).toBe(51);
+    expect(service.tools.length).toBe(44);
   });
 
   it('resolves recipes by route', () => {

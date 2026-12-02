@@ -13,3 +13,32 @@ func TestProtectIsNotRemembered(t *testing.T) {
 		t.Fatal("tool.pdf.flatten options are safe to remember")
 	}
 }
+
+func TestToMarkdownAcceptsEveryReadOption(t *testing.T) {
+	options := map[string]any{
+		"outputDir":     "/tmp",
+		"outputPath":    "/tmp/page.md",
+		"extractImages": true,
+		"headingStyle":  "setext",
+		"tableStyle":    "html",
+		"frontMatter":   true,
+		"ocrScannedPdf": false,
+		"writeReport":   true,
+		"maxPages":      500,
+	}
+
+	unknown, keys, found := UnknownKey("tool.doc.to_markdown", options)
+	if !found {
+		t.Fatal("tool.doc.to_markdown is not catalogued")
+	}
+	if unknown != "" {
+		t.Fatalf("unknown key %q (allowed: %v)", unknown, keys)
+	}
+
+	if _, _, found := UnknownKey("tool.doc.to_markdown", map[string]any{"pages": 1}); !found {
+		t.Fatal("tool must stay catalogued")
+	}
+	if unknown, _, _ := UnknownKey("tool.doc.to_markdown", map[string]any{"pages": 1}); unknown != "pages" {
+		t.Fatalf("unknown key = %q, want pages", unknown)
+	}
+}

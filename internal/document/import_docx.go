@@ -77,8 +77,13 @@ func ImportDOCX(data []byte) (*Document, []string, error) {
 		return nil, nil, fmt.Errorf("document: import docx: %w", err)
 	}
 
+	numbering, numberingErr := readDOCXNumbering(source)
 	importer := &docxImporter{
 		styleWarnings: make(map[string]bool),
+		numbering:     numbering,
+	}
+	if numberingErr != nil {
+		importer.warn("The document numbering definitions could not be read; list items were imported as body paragraphs.")
 	}
 	settings, err := importer.settings(source)
 	if err != nil {
@@ -106,6 +111,11 @@ func ImportDOCX(data []byte) (*Document, []string, error) {
 type docxImporter struct {
 	warnings []string
 	warned   map[string]bool
+
+	// numbering maps a Word list instance and level to its number format, so a
+	// paragraph that references numbering becomes a real model list instead of
+	// a body paragraph. An empty map keeps the style-based fallback.
+	numbering docxNumberingDefs
 
 	styleWarnings   map[string]bool
 	styleWarningCap bool
@@ -264,14 +274,25 @@ func docxHasRealNotes(file *zip.File) bool {
 func (i *docxImporter) blocks(source domain.Document) ([]Node, error) {
 	var nodes []Node
 	sectionBreaks := 0
+	var lists docxListBuilder
+
+	flushLists := func() {
+		nodes = append(nodes, lists.flush()...)
+	}
 
 	for _, block := range source.Blocks() {
 		switch {
 		case block.SectionBreak != nil:
+			flushLists()
 			sectionBreaks++
 		case block.Paragraph != nil:
+			if i.appendNumberedParagraph(&lists, block.Paragraph) {
+				continue
+			}
+			flushLists()
 			nodes = append(nodes, i.paragraph(block.Paragraph)...)
 		case block.Table != nil:
+			flushLists()
 			table, err := i.table(block.Table)
 			if err != nil {
 				return nil, err
@@ -279,6 +300,7 @@ func (i *docxImporter) blocks(source domain.Document) ([]Node, error) {
 			nodes = append(nodes, table...)
 		}
 	}
+	flushLists()
 
 	if len(source.Sections()) > 1 || sectionBreaks > 0 {
 		i.warn("Multiple sections were flattened into one.")
@@ -293,6 +315,34 @@ func (i *docxImporter) paragraph(paragraph domain.Paragraph) []Node {
 		styleID = named.StyleName()
 	}
 
+	inlines, images, pageBreak := i.paragraphContent(paragraph)
+
+	if len(inlines) == 0 && len(images) == 0 {
+		// A page break is exported as a paragraph with a page-break run, so it
+		// is read back as the model's block. Any other empty paragraph stays
+		// with its style: docxgo does not hydrate paragraph borders, so an
+		// exported horizontal rule cannot be told apart from an empty
+		// paragraph.
+		if pageBreak {
+			return []Node{{Type: "pageBreak"}}
+		}
+
+		return i.paragraphBlocks(paragraph, styleID, nil)
+	}
+
+	nodes := i.paragraphBlocks(paragraph, styleID, inlines)
+	nodes = append(nodes, images...)
+	if pageBreak {
+		nodes = append(nodes, Node{Type: "pageBreak"})
+	}
+
+	return nodes
+}
+
+// paragraphContent reads the inline nodes, images and page-break flag of one
+// paragraph. It is shared by the body-block path and the list path so both see
+// the same marks, images and breaks.
+func (i *docxImporter) paragraphContent(paragraph domain.Paragraph) ([]Node, []Node, bool) {
 	var inlines []Node
 	var images []Node
 	pageBreak := false
@@ -320,26 +370,7 @@ func (i *docxImporter) paragraph(paragraph domain.Paragraph) []Node {
 		}
 	}
 
-	if len(inlines) == 0 && len(images) == 0 {
-		// A page break is exported as a paragraph with a page-break run, so it
-		// is read back as the model's block. Any other empty paragraph stays
-		// with its style: docxgo does not hydrate paragraph borders, so an
-		// exported horizontal rule cannot be told apart from an empty
-		// paragraph.
-		if pageBreak {
-			return []Node{{Type: "pageBreak"}}
-		}
-
-		return i.paragraphBlocks(paragraph, styleID, nil)
-	}
-
-	nodes := i.paragraphBlocks(paragraph, styleID, inlines)
-	nodes = append(nodes, images...)
-	if pageBreak {
-		nodes = append(nodes, Node{Type: "pageBreak"})
-	}
-
-	return nodes
+	return inlines, images, pageBreak
 }
 
 // paragraphBlocks builds the model blocks for a paragraph with content. A quote

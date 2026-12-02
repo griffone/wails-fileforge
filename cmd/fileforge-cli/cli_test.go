@@ -227,6 +227,7 @@ func TestOutputPathAllowlistFollowsPlannerReads(t *testing.T) {
 		"tool.pdf.to_docx",
 		"tool.doc.md_to_pdf",
 		"tool.doc.docx_to_pdf",
+		"tool.doc.to_markdown",
 		"tool.image.convert",
 		"tool.image.crop",
 		"tool.image.annotate",

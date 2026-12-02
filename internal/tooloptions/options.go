@@ -36,6 +36,7 @@ var toolKeys = map[string][]string{
 	"tool.pdf.flatten":        {"mode"},
 	"tool.doc.md_to_pdf":      {"pageSize", "orientation", "margins", "header", "footer", "outputPath"},
 	"tool.doc.docx_to_pdf":    {"pageSelection", "pdfa", "outputPath"},
+	"tool.doc.to_markdown":    {"extractImages", "headingStyle", "tableStyle", "frontMatter", "ocrScannedPdf", "writeReport", "maxPages", "outputPath"},
 
 	"tool.image.convert":    {"format", "longestEdge", "width", "height", "quality", "avifQuality", "avifSpeed", "rotate", "stripMetadata", "flipH", "flipV", "background", "outputPath"},
 	"tool.image.crop":       {"x", "y", "width", "height", "ratioPreset", "outputWidth", "outputHeight", "rotate", "flipH", "flipV", "format", "outputPath"},

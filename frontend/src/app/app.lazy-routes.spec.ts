@@ -47,6 +47,11 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
     selector: 'h1.page-title',
   },
   {
+    path: '/doc-to-markdown',
+    tag: 'app-doc-to-markdown',
+    selector: 'h1.page-title',
+  },
+  {
     path: '/audio-convert',
     tag: 'app-audio-convert',
     selector: 'h1.page-title',

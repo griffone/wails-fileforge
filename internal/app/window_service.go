@@ -72,6 +72,7 @@ var toolWindowRoutes = map[string]string{
 	"/pdf-flatten":         "tool.pdf.flatten",
 	"/doc-md-to-pdf":       "tool.doc.md_to_pdf",
 	"/doc-docx-to-pdf":     "tool.doc.docx_to_pdf",
+	"/doc-to-markdown":     "tool.doc.to_markdown",
 	"/video-convert":       "tool.video.convert",
 	"/video-trim":          "tool.video.trim",
 	"/video-merge":         "tool.video.merge",

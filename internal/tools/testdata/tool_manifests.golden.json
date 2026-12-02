@@ -181,6 +181,43 @@
     "maxWorkers": 2
   },
   {
+    "toolId": "tool.doc.to_markdown",
+    "name": "Document to Markdown",
+    "description": "Export DOCX, PDF, HTML, EPUB and TXT documents to Markdown with a fidelity report",
+    "domain": "doc",
+    "capability": "tool.doc.to_markdown",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "docx",
+      "pdf",
+      "html",
+      "htm",
+      "epub",
+      "txt"
+    ],
+    "outputExtensions": [
+      "md",
+      "json"
+    ],
+    "runtimeDependencies": [
+      "pdftotext"
+    ],
+    "tags": [
+      "doc",
+      "docx",
+      "pdf",
+      "html",
+      "epub",
+      "txt",
+      "markdown",
+      "ocr"
+    ],
+    "resourceClass": "cpu",
+    "maxWorkers": 2
+  },
+  {
     "toolId": "tool.files.archive",
     "name": "Create Archive",
     "description": "Create ZIP, TAR, TAR.GZ or 7z archives from files and folders",

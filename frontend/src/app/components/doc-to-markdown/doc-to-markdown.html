@@ -1,0 +1,407 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('docToMarkdown.page.eyebrow') }}</p>
+        <h1 class="page-title">
+          {{ i18n.t('docToMarkdown.page.titleLead') }}
+          <em>{{ i18n.t('docToMarkdown.page.titleTail') }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t('docToMarkdown.page.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="documentIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('docToMarkdown.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('docToMarkdown.intake.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('docToMarkdown.intake.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            accept=".docx,.pdf,.html,.htm,.epub,.txt"
+            [title]="i18n.t('docToMarkdown.intake.dropTitle')"
+            [hint]="i18n.t('docToMarkdown.intake.dropHint')"
+            [ariaLabel]="i18n.t('docToMarkdown.intake.dropAria')"
+            [multiple]="true"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="format-strip" role="note" [attr.aria-label]="i18n.t('docToMarkdown.intake.formats')">
+            <span class="format-chip mono">DOCX</span>
+            <span class="format-chip mono">PDF</span>
+            <span class="format-chip mono">HTML</span>
+            <span class="format-chip mono">EPUB</span>
+            <span class="format-chip mono">TXT</span>
+            <span class="format-arrow" aria-hidden="true">→</span>
+            <span class="format-chip format-chip-output mono">MD</span>
+          </div>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('docToMarkdown.intake.title')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('docToMarkdown.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('docToMarkdown.intake.clear') }}
+            </button>
+          </div>
+
+          <p class="field-help">{{ i18n.t('docToMarkdown.intake.limit') }}</p>
+
+          @if (unsupportedCount() > 0) {
+            <div class="banner banner-warning error-banner" role="alert" data-unsupported-banner>
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ i18n.t('docToMarkdown.intake.unsupported', { count: unsupportedCount() }) }}</span>
+            </div>
+          }
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('docToMarkdown.options.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('docToMarkdown.options.sub') }}</p>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="doc-md-heading-label">{{ i18n.t('docToMarkdown.options.headingStyle') }}</span>
+            <div class="preset-grid two-up" role="group" aria-labelledby="doc-md-heading-label">
+              @for (style of headingStyles; track style) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="style === headingStyle()"
+                  [attr.aria-pressed]="style === headingStyle()"
+                  [attr.data-heading]="style"
+                  (click)="selectHeadingStyle(style)"
+                >
+                  <span class="preset-label">{{ headingLabel(style) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('docToMarkdown.options.headingStyleHelp') }}</p>
+          </div>
+
+          <div class="field">
+            <span class="label" id="doc-md-table-label">{{ i18n.t('docToMarkdown.options.tableStyle') }}</span>
+            <div class="preset-grid two-up" role="group" aria-labelledby="doc-md-table-label">
+              @for (style of tableStyles; track style) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="style === tableStyle()"
+                  [attr.aria-pressed]="style === tableStyle()"
+                  [attr.data-table]="style"
+                  (click)="selectTableStyle(style)"
+                >
+                  <span class="preset-label">{{ tableLabel(style) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('docToMarkdown.options.tableStyleHelp') }}</p>
+          </div>
+
+          <div class="field toggle-stack">
+            <label class="check-row" for="doc-md-extract-images">
+              <input
+                id="doc-md-extract-images"
+                type="checkbox"
+                [checked]="extractImages()"
+                (change)="onExtractImagesToggle($event)"
+              />
+              {{ i18n.t('docToMarkdown.options.extractImages') }}
+            </label>
+            <p class="field-help">{{ i18n.t('docToMarkdown.options.extractImagesHelp') }}</p>
+
+            <label class="check-row" for="doc-md-front-matter">
+              <input
+                id="doc-md-front-matter"
+                type="checkbox"
+                [checked]="frontMatter()"
+                (change)="onFrontMatterToggle($event)"
+              />
+              {{ i18n.t('docToMarkdown.options.frontMatter') }}
+            </label>
+            <p class="field-help">{{ i18n.t('docToMarkdown.options.frontMatterHelp') }}</p>
+
+            <label class="check-row" for="doc-md-write-report">
+              <input
+                id="doc-md-write-report"
+                type="checkbox"
+                [checked]="writeReport()"
+                (change)="onWriteReportToggle($event)"
+              />
+              {{ i18n.t('docToMarkdown.options.writeReport') }}
+            </label>
+            <p class="field-help">{{ i18n.t('docToMarkdown.options.writeReportHelp') }}</p>
+          </div>
+
+          <div class="field">
+            <label class="label" for="doc-md-max-pages">{{ i18n.t('docToMarkdown.options.maxPages') }}</label>
+            <input
+              id="doc-md-max-pages"
+              class="input input-compact"
+              type="number"
+              min="1"
+              max="2000"
+              step="1"
+              [value]="maxPages()"
+              (change)="onMaxPagesChange($event)"
+            />
+            <p class="field-help">{{ i18n.t('docToMarkdown.options.maxPagesHelp') }}</p>
+          </div>
+
+          <fieldset class="ocr-block">
+            <legend class="ocr-title">
+              <lucide-icon [img]="scanIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('docToMarkdown.options.ocrTitle') }}
+            </legend>
+
+            <label class="check-row" for="doc-md-ocr">
+              <input
+                id="doc-md-ocr"
+                type="checkbox"
+                [checked]="ocrScannedPdf()"
+                (change)="onOCRToggle($event)"
+              />
+              {{ i18n.t('docToMarkdown.options.ocr') }}
+            </label>
+            <p class="field-help">{{ i18n.t('docToMarkdown.options.ocrHelp') }}</p>
+
+            @if (ocrScannedPdf()) {
+              <div class="banner banner-warning ocr-warning" role="note" data-ocr-warning>
+                <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                <span>{{ i18n.t('docToMarkdown.options.ocrWarning') }}</span>
+              </div>
+            }
+
+            @if (ocrScannedPdf() && !tesseractAvailable() && !capabilitiesLoading()) {
+              <p class="field-help field-warning" data-ocr-missing>
+                {{ i18n.t('docToMarkdown.options.ocrMissing') }}
+              </p>
+            }
+          </fieldset>
+
+          @if (planWarnings().length > 0) {
+            <ul class="plan-warnings" [attr.aria-label]="i18n.t('docToMarkdown.report.warnings')">
+              @for (warning of planWarnings(); track warning) {
+                <li>{{ warning }}</li>
+              }
+            </ul>
+          }
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [title]="planTitle()"
+            [sub]="planSub()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useInputFolder()">
+                {{ i18n.t('docToMarkdown.destination.useInput') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (helperText(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('docToMarkdown.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('docToMarkdown.status.waiting')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (fidelityRows().length > 0) {
+      <section class="panel report-panel" aria-labelledby="doc-md-report-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="doc-md-report-title" class="panel-title">{{ i18n.t('docToMarkdown.report.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('docToMarkdown.report.sub') }}</p>
+          </div>
+        </div>
+
+        <div class="panel-body report-list" [attr.aria-label]="i18n.t('docToMarkdown.report.aria')">
+          @for (row of fidelityRows(); track row.id) {
+            <article class="report-row" [attr.data-report-for]="row.name">
+              <header class="report-row-head">
+                <div class="report-row-title">
+                  <span class="report-name" [title]="row.name">{{ row.name }}</span>
+                  @if (row.format) {
+                    <span class="badge badge-neutral mono">{{ row.format }}</span>
+                  }
+                </div>
+                @if (!row.success) {
+                  <span class="badge badge-danger">
+                    {{ i18n.t('docToMarkdown.report.failed') }}
+                  </span>
+                }
+              </header>
+
+              @if (!row.success) {
+                <p class="report-failed">{{ row.message }}</p>
+              } @else {
+                <dl class="report-counts">
+                  <div>
+                    <dt>{{ i18n.t('docToMarkdown.report.headings') }}</dt>
+                    <dd>{{ row.counts.headings }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ i18n.t('docToMarkdown.report.tables') }}</dt>
+                    <dd>{{ row.counts.tables }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ i18n.t('docToMarkdown.report.images') }}</dt>
+                    <dd>{{ row.counts.images }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ i18n.t('docToMarkdown.report.links') }}</dt>
+                    <dd>{{ row.counts.links }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ i18n.t('docToMarkdown.report.lists') }}</dt>
+                    <dd>{{ row.counts.lists }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ i18n.t('docToMarkdown.report.codeBlocks') }}</dt>
+                    <dd>{{ row.counts.codeBlocks }}</dd>
+                  </div>
+                  @if (row.imagesWritten > 0) {
+                    <div>
+                      <dt>{{ i18n.t('docToMarkdown.report.imagesWritten') }}</dt>
+                      <dd>{{ row.imagesWritten }}</dd>
+                    </div>
+                  }
+                  @if (row.pages > 0) {
+                    <div>
+                      <dt>{{ i18n.t('docToMarkdown.report.pages') }}</dt>
+                      <dd>{{ row.pages }}</dd>
+                    </div>
+                  }
+                  @if (row.ocrPages > 0) {
+                    <div>
+                      <dt>{{ i18n.t('docToMarkdown.report.ocrPages') }}</dt>
+                      <dd>{{ row.ocrPages }}</dd>
+                    </div>
+                  }
+                </dl>
+
+                <div class="report-warnings">
+                  <h3 class="report-warnings-title">{{ i18n.t('docToMarkdown.report.warnings') }}</h3>
+                  @if (row.warnings.length > 0) {
+                    <ul>
+                      @for (warning of row.warnings; track warning) {
+                        <li>{{ warning }}</li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="report-clean">{{ i18n.t('docToMarkdown.report.noWarnings') }}</p>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        toolLabel="document"
+        verbPast="exported"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

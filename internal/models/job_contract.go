@@ -839,6 +839,48 @@ var canonicalFilesCodes = canonicalCodeFamilies{
 	},
 }
 
+// canonicalDocCodes classifies the document tools. A Markdown export failure is
+// split by what the user can fix: option and limit problems are validation,
+// missing poppler/tesseract is a runtime dependency, and only a read/write
+// failure is transient. A missing text layer and a broken EPUB are
+// deterministic inputs, so retrying them cannot help.
+var canonicalDocCodes = canonicalCodeFamilies{
+	validation: []string{
+		"DOC_TO_MARKDOWN_INPUT_INVALID",
+		"DOC_TO_MARKDOWN_INPUT_IS_DIR",
+		"DOC_TO_MARKDOWN_INPUT_NOT_FOUND",
+		"DOC_TO_MARKDOWN_INPUT_REQUIRED",
+		"DOC_TO_MARKDOWN_INPUT_TOO_LARGE",
+		"DOC_TO_MARKDOWN_MAX_PAGES",
+		"DOC_TO_MARKDOWN_MODE_INVALID",
+		"DOC_TO_MARKDOWN_OPTION_INVALID",
+		"DOC_TO_MARKDOWN_ASSET_LIMIT",
+		"DOC_TO_MARKDOWN_OUTPUT_DIR_INVALID",
+		"DOC_TO_MARKDOWN_OUTPUT_INVALID",
+		"DOC_EPUB_INVALID",
+		"DOC_EPUB_SPINE_EMPTY",
+		"DOC_PDF_NO_TEXT_LAYER",
+	},
+	runtime: []string{
+		"DOC_OCR_DEPENDENCY_MISSING",
+		"DOC_PDFTOTEXT_MISSING",
+	},
+	unsupported: []string{
+		"DOC_TO_MARKDOWN_INPUT_UNSUPPORTED",
+	},
+	cancelled: []string{
+		"DOC_TO_MARKDOWN_CANCELLED",
+	},
+	execution: []string{
+		"DOC_TO_MARKDOWN_CONVERT_FAILED",
+		"DOC_TO_MARKDOWN_REPORT_WRITE_FAILED",
+		"DOC_TO_MARKDOWN_WRITE_FAILED",
+	},
+	unclassified: []string{
+		"DOC_TO_MARKDOWN_VERIFY_FAILED",
+	},
+}
+
 var canonicalCodeTable = buildCanonicalCodeTable(
 	canonicalImageCodes,
 	canonicalOutputNameCodes,
@@ -848,6 +890,7 @@ var canonicalCodeTable = buildCanonicalCodeTable(
 	canonicalAudioCodes,
 	canonicalWebCodes,
 	canonicalFilesCodes,
+	canonicalDocCodes,
 	canonicalSystemCodes,
 )
 

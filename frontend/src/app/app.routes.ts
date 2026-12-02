@@ -209,6 +209,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'doc-to-markdown',
+    loadComponent: () =>
+      import('./components/doc-to-markdown/doc-to-markdown').then(
+        (m) => m.DocToMarkdown,
+      ),
+  },
+  {
     path: 'document-editor',
     loadComponent: () =>
       import('./components/document-editor/document-editor').then(

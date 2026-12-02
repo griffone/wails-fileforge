@@ -225,3 +225,136 @@ func containsString(values []string, want string) bool {
 
 	return false
 }
+
+// docxNumberingPartXML is a minimal numbering.xml with one bullet format and
+// one decimal format, enough to prove numId -> format resolution.
+const docxNumberingPartXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:abstractNum w:abstractNumId="0">
+    <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/></w:lvl>
+  </w:abstractNum>
+  <w:abstractNum w:abstractNumId="1">
+    <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>
+    <w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2."/></w:lvl>
+  </w:abstractNum>
+  <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
+  <w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>
+</w:numbering>`
+
+// buildNumberedDOCX writes a DOCX that uses real Word numbering instead of
+// list styles, which is what a document authored in Word looks like.
+func buildNumberedDOCX(t *testing.T, items []struct {
+	text  string
+	numID int
+	level int
+}) []byte {
+	t.Helper()
+
+	source := docx.NewDocument()
+	config, ok := source.(interface {
+		SetNumberingPart([]byte, string)
+		RegisterExistingRelationship(string, string, string, string) error
+	})
+	if !ok {
+		t.Fatal("docx document does not expose numbering hooks")
+	}
+	if err := config.RegisterExistingRelationship(
+		"rId50",
+		"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering",
+		"numbering.xml",
+		"Internal",
+	); err != nil {
+		t.Fatalf("register numbering relationship: %v", err)
+	}
+	config.SetNumberingPart([]byte(docxNumberingPartXML), "numbering.xml")
+
+	for _, item := range items {
+		paragraph, err := source.AddParagraph()
+		if err != nil {
+			t.Fatalf("add paragraph: %v", err)
+		}
+		if err := paragraph.SetNumbering(domain.NumberingReference{ID: item.numID, Level: item.level}); err != nil {
+			t.Fatalf("set numbering: %v", err)
+		}
+		run, err := paragraph.AddRun()
+		if err != nil {
+			t.Fatalf("add run: %v", err)
+		}
+		if err := run.SetText(item.text); err != nil {
+			t.Fatalf("set text: %v", err)
+		}
+	}
+
+	var buffer bytes.Buffer
+	if _, err := source.WriteTo(&buffer); err != nil {
+		t.Fatalf("write docx: %v", err)
+	}
+
+	return buffer.Bytes()
+}
+
+func TestImportDOCXPreservesNumberedLists(t *testing.T) {
+	data := buildNumberedDOCX(t, []struct {
+		text  string
+		numID int
+		level int
+	}{
+		{text: "First bullet", numID: 1, level: 0},
+		{text: "Second bullet", numID: 1, level: 0},
+		{text: "Nested step", numID: 2, level: 1},
+		{text: "Third bullet", numID: 1, level: 0},
+	})
+
+	imported, warnings, err := ImportDOCX(data)
+	if err != nil {
+		t.Fatalf("import docx: %v", err)
+	}
+
+	lists := findNodes(imported.Content, "bulletList")
+	if len(lists) == 0 {
+		t.Fatalf("no bullet list was imported (content = %+v, warnings = %v)", imported.Content, warnings)
+	}
+	first := lists[0]
+	if len(first.Content) != 3 {
+		t.Fatalf("top-level list items = %d, want 3", len(first.Content))
+	}
+	if got := collectText(first.Content[0]); got != "First bullet" {
+		t.Errorf("first item = %q", got)
+	}
+
+	nested := findNodes(first.Content[1], "orderedList")
+	if len(nested) != 1 {
+		t.Fatalf("nested ordered lists = %d, want 1 (item = %+v)", len(nested), first.Content[1])
+	}
+	if got := collectText(nested[0]); got != "Nested step" {
+		t.Errorf("nested item = %q", got)
+	}
+
+	if hasWarning(warnings, "Lists and numbering") {
+		t.Errorf("numbering import reported lists as lost: %v", warnings)
+	}
+}
+
+func TestImportDOCXNumberedParagraphWithoutDefinitionFallsBack(t *testing.T) {
+	data := buildNumberedDOCX(t, []struct {
+		text  string
+		numID int
+		level int
+	}{
+		{text: "Item with no definition", numID: 99, level: 0},
+	})
+
+	imported, warnings, err := ImportDOCX(data)
+	if err != nil {
+		t.Fatalf("import docx: %v", err)
+	}
+	if lists := findNodes(imported.Content, "bulletList"); len(lists) != 0 {
+		t.Errorf("imported a list without a numbering definition: %+v", lists)
+	}
+	if !hasWarning(warnings, "no readable numbering definition") {
+		t.Errorf("warnings = %v, want a numbering definition warning", warnings)
+	}
+	if got := collectText(imported.Content); !strings.Contains(got, "Item with no definition") {
+		t.Errorf("text = %q, want the item text preserved", got)
+	}
+}

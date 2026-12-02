@@ -10,6 +10,7 @@ import {
   Crop,
   Download,
   Eraser,
+  FileCode,
   FileImage,
   FileMinus,
   FilePen,
@@ -582,6 +583,31 @@ export const TOOLS: readonly ToolDefinition[] = [
     keywords: ['docx', 'word', 'pdf', 'document', 'convert', 'batch'],
   },
   {
+    id: 'tool.doc.to_markdown',
+    name: 'Document → Markdown',
+    navName: 'Markdown export',
+    description:
+      'Export DOCX, PDF, HTML, EPUB and TXT documents to Markdown with a fidelity report.',
+    route: '/doc-to-markdown',
+    category: 'docs',
+    icon: FileCode,
+    formats: ['DOCX', 'PDF', 'HTML', 'EPUB', 'TXT', 'MD'],
+    keywords: [
+      'markdown',
+      'md',
+      'docx',
+      'word',
+      'pdf',
+      'html',
+      'epub',
+      'txt',
+      'document',
+      'export',
+      'ocr',
+      'fidelity',
+    ],
+  },
+  {
     id: 'tool.video.convert',
     name: 'Video Convert',
     navName: 'Convert',
@@ -914,7 +940,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 50-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 51-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,

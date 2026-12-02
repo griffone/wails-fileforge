@@ -5,6 +5,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -484,6 +485,100 @@ func assertNoUnexpectedWhitespace(t *testing.T, output []byte) {
 			// A hard break.
 		default:
 			t.Errorf("line %d ends in %d spaces, want 2 for a hard break: %q", index+1, trailing, line)
+		}
+	}
+}
+
+func TestMarkdownContentHashAssetsDedupe(t *testing.T) {
+	assetsDir := filepath.Join(t.TempDir(), "assets")
+	doc := emptyDoc(
+		Node{Type: "image", Attrs: map[string]any{"src": pixelDataURL, "alt": "first"}},
+		para(txt("Between the images.")),
+		Node{Type: "image", Attrs: map[string]any{"src": pixelDataURL, "alt": "second"}},
+	)
+
+	output, err := doc.Markdown(MarkdownOptions{AssetsDir: assetsDir, ContentHashNames: true})
+	if err != nil {
+		t.Fatalf("markdown export: %v", err)
+	}
+
+	entries, err := os.ReadDir(assetsDir)
+	if err != nil {
+		t.Fatalf("read assets dir: %v", err)
+	}
+	if len(entries) != 1 {
+		names := make([]string, len(entries))
+		for index, entry := range entries {
+			names[index] = entry.Name()
+		}
+		t.Fatalf("asset files = %v, want exactly one deduped file", names)
+	}
+	name := entries[0].Name()
+	if !regexpMarkdownHashAsset.MatchString(name) {
+		t.Errorf("asset name %q is not image-<hash>.<ext>", name)
+	}
+	if strings.Count(string(output), "assets/"+name) != 2 {
+		t.Errorf("both images should point at assets/%s:\n%s", name, output)
+	}
+}
+
+var regexpMarkdownHashAsset = regexp.MustCompile(`^image-[0-9a-f]{12}\.(png|jpg|gif|webp)$`)
+
+func TestMarkdownHTMLTableKeepsMergedCells(t *testing.T) {
+	doc := emptyDoc(
+		tableWithCells(
+			row(
+				cell("tableHeader", nil, para(txt("Metric"))),
+				cell("tableHeader", map[string]any{"alignment": "right"}, para(txt("Value"))),
+			),
+			row(
+				cell("tableCell", map[string]any{"rowspan": 2}, para(txt("Revenue"))),
+				cell("tableCell", map[string]any{"alignment": "right"}, para(txt("Bold", Mark{Type: "bold"}))),
+			),
+			row(
+				cell("tableCell", map[string]any{"colspan": 2}, para(txt("Total"))),
+			),
+		),
+	)
+
+	output, err := doc.Markdown(MarkdownOptions{TableStyle: MarkdownTableStyleHTML})
+	if err != nil {
+		t.Fatalf("markdown export: %v", err)
+	}
+
+	text := string(output)
+	for _, want := range []string{
+		"<table>",
+		"<thead>",
+		`<th>Metric</th>`,
+		`<th align="right">Value</th>`,
+		`<td rowspan="2">Revenue</td>`,
+		`<td align="right"><strong>Bold</strong></td>`,
+		`<td colspan="2">Total</td>`,
+		"</table>",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("HTML table is missing %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "| Metric |") {
+		t.Errorf("HTML table style still emitted a pipe table:\n%s", text)
+	}
+}
+
+func TestMarkdownPipeStyleIsDefault(t *testing.T) {
+	doc := emptyDoc(tableWithCells(
+		row(cell("tableHeader", nil, para(txt("A"))), cell("tableHeader", nil, para(txt("B")))),
+		row(cell("tableCell", nil, para(txt("1"))), cell("tableCell", nil, para(txt("2")))),
+	))
+
+	for _, style := range []string{"", "pipe"} {
+		output, err := doc.Markdown(MarkdownOptions{TableStyle: style})
+		if err != nil {
+			t.Fatalf("markdown export (%q): %v", style, err)
+		}
+		if !strings.Contains(string(output), "| A | B |") {
+			t.Errorf("style %q did not emit a pipe table:\n%s", style, output)
 		}
 	}
 }

@@ -200,6 +200,16 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	"tool.web.download": {
 		"WEB_DOWNLOAD_EXECUTION_FAILED": {},
 	},
+
+	// Document to Markdown: read/convert and write failures. A missing text
+	// layer, a missing poppler/tesseract dependency and a verification failure
+	// stay deterministic and are excluded.
+	"tool.doc.to_markdown": {
+		"DOC_TO_MARKDOWN_CONVERT_FAILED":      {},
+		"DOC_TO_MARKDOWN_WRITE_FAILED":        {},
+		"DOC_TO_MARKDOWN_ASSET_WRITE_FAILED":  {},
+		"DOC_TO_MARKDOWN_REPORT_WRITE_FAILED": {},
+	},
 }
 
 func isRetryableError(toolID string, jobErr *models.JobError) bool {
