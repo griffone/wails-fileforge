@@ -1,6 +1,6 @@
 # FileForge Desktop
 
-A local-first file workbench for Windows, macOS and Linux. FileForge wraps a growing set of conversion and editing tools in a single desktop app: image convert/crop/annotate/compress/watermark/OCR/background removal/face anonymisation, PDF merge/split/crop/optimize/OCR/from-images/to-DOCX, Markdown and DOCX to PDF, a rich-text document editor that exports Markdown/DOCX/PDF, video convert/trim/merge/transcribe, audio extract/convert/normalize, URL downloads, and audio-in-video sync, plus curated recipes.
+A local-first file workbench for Windows, macOS and Linux. FileForge wraps a growing set of conversion and editing tools in a single desktop app: image convert/crop/annotate/compress/watermark/OCR/background removal/face anonymisation, PDF merge/split/crop/optimize/OCR/from-images/to-DOCX, Markdown and DOCX to PDF, a rich-text document editor that exports Markdown/DOCX/PDF, video convert/trim/merge/transcribe/face anonymisation, audio extract/convert/normalize, URL downloads, and audio-in-video sync, plus curated recipes.
 
 Everything runs on your machine. There are no uploads, no accounts, and no FileForge cloud service. Background removal, local upscaling and face anonymisation install with the rest of the managed toolchain: the first-run setup (or Settings → Tools & Models) downloads their engines and models, and images never leave the machine. The upscale engine and both pinned models (photo and illustration) are checksum-verified downloads that share one ONNX environment with background removal and face detection; the illustration choice has an optional advanced override for your own ONNX file. See [docs/upscale.md](docs/upscale.md) and [docs/anonymize.md](docs/anonymize.md).
 
@@ -15,7 +15,7 @@ Insights, the dashboard in the navigation rail, reads a bounded local aggregate 
 | Documents | Markdown → PDF (optional header/footer, single and batch), DOCX → PDF (bundled pure-Go renderer, single and batch), Document → Markdown (DOCX/PDF/HTML/EPUB/TXT with a per-feature fidelity report) |
 | Files | Checksums (SHA-256, SHA-1, MD5: write `sha256sum`-compatible sidecars or verify files against them), Batch rename (template + counter + metadata tokens, in-place with preview and undo), Create archive (ZIP/TAR/TAR.GZ natively; 7z and AES-256 with 7-Zip), Extract archive (content-detected ZIP/TAR/TAR.GZ natively; 7z/RAR/split volumes with 7-Zip; integrity test) |
 | Library | Exact duplicates (SHA-256), Similar images and videos (64-bit dHash + Hamming threshold), Big files (top N + folder rollup), Broken files (image/PDF/media decode probes) — all read-only folder scans |
-| Video | Convert, Trim, Merge, Transcribe (Whisper), Audio in Video (replace or section-based sync), GIF export (paletted clip), Contact sheet (sampled preview grid) |
+| Video | Convert, Trim, Merge, Transcribe (Whisper), Audio in Video (replace or section-based sync), GIF export (paletted clip), Contact sheet (sampled preview grid), Anonymize faces (blur/mosaic, audio preserved) |
 | Audio | Extract (with optional time range), Convert, Normalize (EBU R128) |
 | Web | Download (links → MP4 at a real available resolution, or MP3 at a chosen bitrate) |
 | Writing | Document Editor (rich text with headings, lists, tables, images, page setup → Markdown/DOCX/PDF) |

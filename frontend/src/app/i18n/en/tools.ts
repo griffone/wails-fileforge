@@ -155,6 +155,10 @@ export const toolsEn = {
   'tools.tool.video.contact_sheet.description':
     'Tile sampled frames from a video into one preview grid.',
 
+  'tools.tool.video.anonymize.name': 'Anonymize Faces in Video',
+  'tools.tool.video.anonymize.navName': 'Anonymize',
+  'tools.tool.video.anonymize.description':
+    'Blur or mosaic detected faces across a video locally, keeping the audio track.',
 
   'tools.tool.web.download.name': 'Download Media',
   'tools.tool.web.download.navName': 'Download',

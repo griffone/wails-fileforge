@@ -732,6 +732,28 @@ export const TOOLS: readonly ToolDefinition[] = [
     keywords: ['contact', 'sheet', 'thumbnail', 'tile', 'storyboard', 'grid'],
   },
   {
+    id: 'tool.video.anonymize',
+    name: 'Anonymize Faces in Video',
+    navName: 'Anonymize',
+    description:
+      'Blur or mosaic detected faces across a video locally, keeping the audio track.',
+    route: '/video-anonymize',
+    category: 'video',
+    icon: ScanFace,
+    formats: ['MP4'],
+    keywords: [
+      'video',
+      'face',
+      'faces',
+      'anonymize',
+      'anonymise',
+      'blur',
+      'mosaic',
+      'privacy',
+      'track',
+    ],
+  },
+  {
     id: 'tool.audio.extract',
     name: 'Extract Audio',
     navName: 'Extract',

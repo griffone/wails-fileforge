@@ -10,4 +10,5 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(NewAudioSyncTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewGIFTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewContactSheetTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewVideoAnonymizeTool())
 }

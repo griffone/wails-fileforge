@@ -1,6 +1,6 @@
-# Face anonymisation (images)
+# Face anonymisation (images and video)
 
-`tool.image.anonymize` detects faces with a pinned
+`tool.image.anonymize` and `tool.video.anonymize` detect faces with a pinned
 ONNX model inside the managed Python environment and blur or mosaic them. A
 small model is downloaded once with the rest of the toolchain, and every pixel
 is computed on this machine. Nothing is uploaded and no identity is computed.
@@ -11,9 +11,12 @@ Face anonymisation reduces the chance of recognition; it is not a guarantee.
 Faces smaller than about 10 px, occluded, turned away or in poor light can be
 missed. The output is a new file and the original is untouched.
 
-That sentence is the same in the UI and here. "Blurred faces" is
+That sentence is the same in the UI (both pages) and here. "Blurred faces" is
 not "anonymous": the result reports how many faces were detected, never that
-the output is anonymous. 
+the output is anonymous. For video, detection samples every N frames, so a face
+that appears between samples can be missed; the page states that next to the
+verdict. The audio track is copied unchanged, so voices are not anonymised.
+
 ## Pinned model
 
 | Field | Value |
@@ -41,8 +44,8 @@ does not apply to the weights.
 ## Detection pipeline
 
 1. The embedded `anonymize_bridge.py` loads the model once per process.
-2. Images are resized to fit 1280 px on the longest side, keeping the aspect
-   ratio. The frame is padded up to a multiple of 32
+2. Images are resized to fit 1280 px on the longest side (video samples to 640
+   px), keeping the aspect ratio. The frame is padded up to a multiple of 32
    with black. It is fed as raw BGR floats in 0-255, NCHW `[1,3,H,W]`, with no
    normalisation, matching the ONNX export.
 3. For each stride 8/16/32 the bridge emits anchors above a conservative score
@@ -86,15 +89,43 @@ every side (0.15 by default, 0 to 0.5).
   because hiding one frame of an animation would leave the others intact, and
   libvips has no BMP encoder for an altered copy.
 
+## Video
+
+Two passes, both local:
+
+1. **Detect.** ffmpeg decodes the video, selects every `frameStep` frames
+   (default 3, 1-10), scales them down and streams raw rgb24 frames to the
+   Python bridge. The bridge emits one detection list per sampled frame.
+2. **Blur and encode.** ffmpeg decodes every frame at full resolution; Go
+   interpolates boxes linearly between samples (matched by IoU, held stable
+   when a box has no match), blurs or mosaics the frame and writes it to a
+   second ffmpeg process. That encoder uses `libx264`, `-crf 20`, and
+   `-c:a copy` with `+faststart`, so the audio stream is preserved.
+
+Output is `<stem>_anon.mp4`. Details: `frames`, `sampledFrames`, `faces`
+(the maximum number of faces seen in one sampled frame), `durationSeconds`.
+
+Limits for this version, rejected at plan time with an actionable message:
+
+| Limit | Value |
+| --- | --- |
+| Duration | 10 minutes |
+| Frame rate | 60 fps |
+| Resolution | 1920 × 1080 |
+
+The output duration and the audio stream are verified after encoding; a
+mismatch is a typed error, not a silent success.
+
 ## Errors
 
 | Code | Meaning |
 | --- | --- |
 | `ANONYMIZE_RUNTIME_UNAVAILABLE` | the managed ONNX environment is missing or incomplete |
 | `ANONYMIZE_MODEL_UNAVAILABLE` | the pinned model is missing or incomplete |
-| `ANONYMIZE_INPUT_UNSUPPORTED` | the input is not an image this tool can read |
+| `ANONYMIZE_INPUT_UNSUPPORTED` | the input is not an image or video this tool can read |
 | `ANONYMIZE_PROCESS_FAILED` | the detection bridge, ffmpeg or the pixel pass failed |
 | `ANONYMIZE_CANCELLED` | the job was cancelled; published output is removed |
+| `ANONYMIZE_LIMIT_EXCEEDED` | the video is longer, larger or faster than the caps |
 | `ANONYMIZE_VERIFY_FAILED` | the output dimensions, duration or audio stream did not match |
 | `ANONYMIZE_OUTPUT_ALREADY_EXISTS` | the planned output path already exists |
 

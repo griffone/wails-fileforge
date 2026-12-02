@@ -236,6 +236,7 @@ func TestOutputPathAllowlistFollowsPlannerReads(t *testing.T) {
 		"tool.video.convert",
 		"tool.video.trim",
 		"tool.video.merge",
+		"tool.video.anonymize",
 		"tool.audio.extract",
 		"tool.audio.convert",
 		"tool.audio.normalize",

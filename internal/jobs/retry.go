@@ -73,6 +73,12 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 		"ANONYMIZE_PROCESS_FAILED": {},
 		"ANONYMIZE_PUBLISH_FAILED": {},
 	},
+	// The video pipeline is the same bridge plus two ffmpeg processes; a failed
+	// process is transient, a cap or missing model is not.
+	"tool.video.anonymize": {
+		"ANONYMIZE_PROCESS_FAILED": {},
+		"ANONYMIZE_PUBLISH_FAILED": {},
+	},
 	// Watermarks render in-process; the only transient outcome is the generic
 	// render/write failure for a single item or a batch item.
 	"tool.image.watermark": {

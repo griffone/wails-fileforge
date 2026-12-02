@@ -89,6 +89,7 @@ func (r *ExecPythonRunner) RunPython(ctx context.Context, dir, pythonPath string
 		Args:            args,
 		Dir:             dir,
 		Env:             env,
+		Stdin:           stdin,
 		Stdout:          onLine,
 		StderrTailLines: stderrTailLines,
 		StderrTailBytes: stderrTailBytes,

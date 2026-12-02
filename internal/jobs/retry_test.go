@@ -38,6 +38,7 @@ var registeredToolIDs = []string{
 	"tool.video.convert",
 	"tool.video.trim",
 	"tool.video.merge",
+	"tool.video.anonymize",
 	"tool.video.transcribe",
 	"tool.audio.extract",
 	"tool.audio.convert",
@@ -106,6 +107,10 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "image anonymize model missing", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_MODEL_UNAVAILABLE", want: false},
 		{name: "image anonymize unsupported input", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_INPUT_UNSUPPORTED", want: false},
 		{name: "image anonymize cancelled", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_CANCELLED", want: false},
+		{name: "video anonymize process", toolID: "tool.video.anonymize", detailCode: "ANONYMIZE_PROCESS_FAILED", want: true},
+		{name: "video anonymize publish", toolID: "tool.video.anonymize", detailCode: "ANONYMIZE_PUBLISH_FAILED", want: true},
+		{name: "video anonymize limit", toolID: "tool.video.anonymize", detailCode: "ANONYMIZE_LIMIT_EXCEEDED", want: false},
+		{name: "video anonymize cancelled", toolID: "tool.video.anonymize", detailCode: "ANONYMIZE_CANCELLED", want: false},
 
 		// image.watermark: in-process render/write.
 		{name: "image watermark single execution", toolID: "tool.image.watermark", detailCode: "IMAGE_WATERMARK_EXECUTION", want: true},

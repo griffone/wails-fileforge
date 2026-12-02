@@ -1214,6 +1214,38 @@
     "maxWorkers": 2
   },
   {
+    "toolId": "tool.video.anonymize",
+    "name": "Video Anonymize",
+    "description": "Blur or mosaic detected faces across a video locally and keep the audio track",
+    "domain": "video",
+    "capability": "tool.video.anonymize",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "mp4",
+      "mov",
+      "mkv"
+    ],
+    "outputExtensions": [
+      "mp4"
+    ],
+    "runtimeDependencies": [
+      "ffmpeg",
+      "ffprobe",
+      "onnx-face-model"
+    ],
+    "tags": [
+      "video",
+      "privacy",
+      "face",
+      "blur",
+      "anonymize"
+    ],
+    "resourceClass": "external",
+    "maxWorkers": 1
+  },
+  {
     "toolId": "tool.video.audio_sync",
     "name": "Audio in Video",
     "description": "Replace or repair a video's audio with a separately recorded source while the video stream is copied untouched",

@@ -58,6 +58,7 @@ var toolKeys = map[string][]string{
 	"tool.video.audio_sync":    {"mode", "sourcePath", "offsetSeconds", "sourceStartSeconds", "segments", "originalAudio", "originalGainDb", "sourceGainDb", "audioBitrateKbps", "normalize", "outputPath"},
 	"tool.video.gif":           {"start", "duration", "fps", "width", "dither", "loop"},
 	"tool.video.contact_sheet": {"rows", "cols", "thumbWidth", "interval", "format", "quality"},
+	"tool.video.anonymize":     {"frameStep", "method", "strength", "scoreThreshold", "expand", "outputPath"},
 
 	"tool.audio.extract":   {"format", "bitrateKbps", "startTime", "endTime", "outputPath"},
 	"tool.audio.convert":   {"format", "bitrateKbps", "outputPath"},

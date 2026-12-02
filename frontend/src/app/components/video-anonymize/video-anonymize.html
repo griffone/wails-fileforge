@@ -1,0 +1,444 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('videoAnonymize.page.eyebrow') }}</p>
+        <h1 class="page-title">
+          {{ i18n.t('videoAnonymize.page.titleLead') }}
+          <em>{{ i18n.t('videoAnonymize.page.titleTail') }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t('videoAnonymize.page.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon
+          [img]="shieldIcon"
+          [size]="12"
+          [strokeWidth]="2"
+          aria-hidden="true"
+        ></lucide-icon>
+        {{ i18n.t('videoAnonymize.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    @if (packBanner(); as banner) {
+      <section
+        class="banner banner-warning pack-banner"
+        role="alert"
+        aria-labelledby="video-anonymize-pack-title"
+      >
+        <lucide-icon
+          [img]="alertIcon"
+          [size]="16"
+          [strokeWidth]="1.75"
+          aria-hidden="true"
+        ></lucide-icon>
+        <div class="pack-banner-copy">
+          <strong id="video-anonymize-pack-title">{{ banner.title }}</strong>
+          <span>{{ banner.detail }}</span>
+
+          @if (packInstalling()) {
+            <div
+              class="pack-progress"
+              [attr.aria-label]="i18n.t('videoAnonymize.pack.progressAria')"
+            >
+              <div
+                class="progress"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="packPercent()"
+                [attr.aria-valuetext]="packPercent() + '%'"
+              >
+                <div class="progress-fill" [style.width.%]="packPercent()"></div>
+              </div>
+              <div class="pack-progress-meta">
+                <span class="pack-progress-message">{{ packMessage() }}</span>
+                <span class="mono">{{ packPercent() }}%</span>
+              </div>
+            </div>
+          }
+
+          <div class="pack-actions">
+            @if (packInstalling()) {
+              <button type="button" class="btn btn-ghost btn-sm" (click)="cancelPackInstall()">
+                {{ i18n.t('videoAnonymize.pack.cancel') }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                [disabled]="toolchainChecking()"
+                (click)="installPack()"
+              >
+                {{
+                  i18n.t('videoAnonymize.pack.install', {
+                    size: i18n.t('videoAnonymize.pack.size'),
+                  })
+                }}
+              </button>
+            }
+            <a class="btn btn-secondary btn-sm" routerLink="/settings">{{
+              i18n.t('videoAnonymize.pack.openSettings')
+            }}</a>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              [disabled]="toolchainChecking() || packInstalling()"
+              (click)="refreshToolchain()"
+            >
+              <lucide-icon
+                [img]="recheckIcon"
+                [size]="14"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              {{
+                toolchainChecking()
+                  ? i18n.t('videoAnonymize.pack.rechecking')
+                  : i18n.t('videoAnonymize.pack.recheck')
+              }}
+            </button>
+          </div>
+        </div>
+      </section>
+    }
+
+    <div class="flow-grid">
+      <section class="panel intake-panel" aria-labelledby="video-anonymize-input-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="video-anonymize-input-title" class="panel-title">
+              {{ i18n.t('videoAnonymize.intake.title') }}
+            </h2>
+            <p class="panel-sub">{{ i18n.t('videoAnonymize.intake.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ selectedPaths().length }}/1</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            accept="video/*"
+            [title]="i18n.t('videoAnonymize.intake.dropTitle')"
+            hint="MP4 · MOV · MKV"
+            [ariaLabel]="i18n.t('videoAnonymize.intake.dropAria')"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFile()"
+          ></app-file-drop>
+
+          <div
+            class="toolbar"
+            role="group"
+            [attr.aria-label]="i18n.t('videoAnonymize.intake.actionsAria')"
+          >
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFile()">
+              <lucide-icon
+                [img]="folderIcon"
+                [size]="14"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              {{ i18n.t('videoAnonymize.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon
+                [img]="closeIcon"
+                [size]="14"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              {{ i18n.t('videoAnonymize.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue
+              [items]="fileItems()"
+              (remove)="removeFile($event)"
+            ></app-file-queue>
+          }
+
+          <div class="banner banner-warning threat-banner" role="note">
+            <lucide-icon
+              [img]="alertIcon"
+              [size]="16"
+              [strokeWidth]="1.75"
+              aria-hidden="true"
+            ></lucide-icon>
+            <div class="banner-copy">
+              <strong>{{ i18n.t('videoAnonymize.threat.title') }}</strong>
+              <span>{{ i18n.t('videoAnonymize.threat.body') }}</span>
+              <span class="sampling-note">{{ samplingNotice() }}</span>
+              <span class="sampling-note">{{ i18n.t('videoAnonymize.threat.audio') }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel outcome-panel" aria-labelledby="video-anonymize-output-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="video-anonymize-output-title" class="panel-title">
+              {{ i18n.t('videoAnonymize.output.title') }}
+            </h2>
+            <p class="panel-sub">{{ i18n.t('videoAnonymize.output.sub') }}</p>
+          </div>
+          <div class="panel-head-badges">
+            <span
+              class="badge"
+              [class.badge-success]="packReady()"
+              [class.badge-warning]="!packReady()"
+              >{{ packBadge() }}</span
+            >
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <label class="label" for="video-anonymize-step">
+              {{ i18n.t('videoAnonymize.field.frameStep') }}
+            </label>
+            <select
+              id="video-anonymize-step"
+              class="select"
+              [attr.aria-label]="i18n.t('videoAnonymize.field.frameStepAria')"
+              (change)="onFrameStepChange($event)"
+            >
+              @for (option of frameSteps; track option) {
+                <option [value]="option" [selected]="frameStep() === option">
+                  {{ option }}
+                </option>
+              }
+            </select>
+            <p class="field-help">{{ i18n.t('videoAnonymize.field.frameStepHelp') }}</p>
+          </div>
+
+          <fieldset class="field method-field">
+            <legend class="label">{{ i18n.t('videoAnonymize.field.method') }}</legend>
+            <div class="method-chips" role="group">
+              @for (option of methods; track option) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.chip-active]="method() === option"
+                  [attr.aria-pressed]="method() === option"
+                  (click)="setMethod(option)"
+                >
+                  {{
+                    option === 'mosaic'
+                      ? i18n.t('videoAnonymize.method.mosaic')
+                      : i18n.t('videoAnonymize.method.blur')
+                  }}
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('videoAnonymize.field.methodHelp') }}</p>
+          </fieldset>
+
+          <div class="field">
+            <label class="label" for="video-anonymize-strength">
+              {{ i18n.t('videoAnonymize.field.strength') }}
+              <span class="mono">{{ strengthLabel() }}</span>
+            </label>
+            <input
+              id="video-anonymize-strength"
+              class="range"
+              type="range"
+              min="1"
+              max="100"
+              step="1"
+              [attr.aria-label]="i18n.t('videoAnonymize.field.strengthAria')"
+              [value]="strength()"
+              (input)="onStrengthInput($event)"
+            />
+            <p class="field-help">{{ i18n.t('videoAnonymize.field.strengthHelp') }}</p>
+          </div>
+
+          <div class="options-grid">
+            <div class="field">
+              <label class="label" for="video-anonymize-threshold">
+                {{ i18n.t('videoAnonymize.field.scoreThreshold') }}
+                <span class="mono">{{ thresholdLabel() }}</span>
+              </label>
+              <input
+                id="video-anonymize-threshold"
+                class="range"
+                type="range"
+                min="0.1"
+                max="0.99"
+                step="0.01"
+                [attr.aria-label]="i18n.t('videoAnonymize.field.scoreThresholdAria')"
+                [value]="scoreThreshold()"
+                (input)="onThresholdInput($event)"
+              />
+              <p class="field-help">
+                {{ i18n.t('videoAnonymize.field.scoreThresholdHelp') }}
+              </p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="video-anonymize-expand">
+                {{ i18n.t('videoAnonymize.field.expand') }}
+                <span class="mono">{{ expandLabel() }}</span>
+              </label>
+              <input
+                id="video-anonymize-expand"
+                class="range"
+                type="range"
+                min="0"
+                max="0.5"
+                step="0.05"
+                [attr.aria-label]="i18n.t('videoAnonymize.field.expandAria')"
+                [value]="expand()"
+                (input)="onExpandInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('videoAnonymize.field.expandHelp') }}</p>
+            </div>
+          </div>
+
+          <div class="banner banner-info caps-banner" role="note">
+            <lucide-icon
+              [img]="faceIcon"
+              [size]="16"
+              [strokeWidth]="1.75"
+              aria-hidden="true"
+            ></lucide-icon>
+            <div class="banner-copy">
+              <strong>{{ i18n.t('videoAnonymize.caps.title') }}</strong>
+              <span>{{ i18n.t('videoAnonymize.caps.body') }}</span>
+            </div>
+          </div>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('settings.output.useOriginal') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon
+                [img]="alertIcon"
+                [size]="16"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              ></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (helper(); as helperText) {
+            <p class="action-helper" role="status">{{ helperText }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('videoAnonymize.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('videoAnonymize.progress.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob() && verdict()) {
+      <section class="panel verdict-panel" aria-labelledby="video-anonymize-verdict-title">
+        <div class="panel-head">
+          <h2 id="video-anonymize-verdict-title" class="panel-title">
+            {{ i18n.t('videoAnonymize.threat.title') }}
+          </h2>
+        </div>
+        <div class="panel-body">
+          <p class="verdict-text">{{ verdict() }}</p>
+          <p class="verdict-honesty">{{ samplingNotice() }}</p>
+          <p class="verdict-honesty">{{ i18n.t('videoAnonymize.threat.body') }}</p>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="video"
+        verbPast="anonymized"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="reset()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

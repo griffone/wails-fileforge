@@ -289,6 +289,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'video-anonymize',
+    loadComponent: () =>
+      import('./components/video-anonymize/video-anonymize').then(
+        (m) => m.VideoAnonymize,
+      ),
+  },
+  {
     path: 'web-download',
     loadComponent: () =>
       import('./components/web-download/web-download').then(

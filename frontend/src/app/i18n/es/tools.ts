@@ -158,6 +158,10 @@ export const toolsEs = {
   'tools.tool.video.contact_sheet.description':
     'Organiza cuadros muestreados de un video en una sola grilla de vista previa.',
 
+  'tools.tool.video.anonymize.name': 'Anonimizar rostros en video',
+  'tools.tool.video.anonymize.navName': 'Anonimizar',
+  'tools.tool.video.anonymize.description':
+    'Difumina o aplica mosaico a los rostros detectados en un video localmente, conservando la pista de audio.',
 
   'tools.tool.audio.extract.name': 'Extraer audio',
   'tools.tool.audio.extract.navName': 'Extraer',
