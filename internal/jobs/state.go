@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/netguard"
 	"fileforge-desktop/internal/platform/progress"
 	"fileforge-desktop/internal/tools"
 )
@@ -31,6 +32,7 @@ type jobState struct {
 	cancel   context.CancelFunc
 	done     chan struct{}
 	reporter *progress.Reporter[models.JobProgressEvent]
+	network  *netguard.Receipt
 
 	// Immutable after submission.
 	ctx         context.Context
@@ -68,6 +70,7 @@ func newJobState(engine *Engine, req models.JobRequest, tool tools.Tool, opts Su
 		maxAttempts: opts.MaxAttempts,
 		onProgress:  opts.OnProgress,
 		done:        make(chan struct{}),
+		network:     netguard.NewReceipt(),
 		result: models.JobResult{
 			JobID:     newJobID(seq),
 			Kind:      resultKind(opts.Kind),
@@ -197,6 +200,11 @@ func (j *jobState) complete(status, message string, items []models.JobResultItem
 		j.result.Progress.Message = message
 	}
 
+	if j.network != nil {
+		summary := j.network.Summary()
+		j.result.Network = &summary
+	}
+
 	result := cloneJobResult(j.result)
 	event := models.JobProgressEvent{
 		JobID:    j.result.JobID,
@@ -279,6 +287,10 @@ func cloneJobResult(in models.JobResult) models.JobResult {
 	out := in
 	out.Items = cloneJobItems(in.Items)
 	out.Error = cloneJobError(in.Error)
+	if in.Network != nil {
+		network := *in.Network
+		out.Network = &network
+	}
 
 	return out
 }

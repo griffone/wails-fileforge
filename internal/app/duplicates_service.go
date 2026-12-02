@@ -22,6 +22,16 @@ func (s *DuplicatesService) StartScan(request models.DuplicateScanRequest) model
 	return s.service.StartScan(s.runtime.ContextOrBackground(), request)
 }
 
+// PreviewScan validates a request and reports the effective limits without
+// reading any folder, so the form can warn before a run.
+func (s *DuplicatesService) PreviewScan(request models.DuplicateScanRequest) models.DuplicateScanPlanResponse {
+	if s.service == nil {
+		return models.DuplicateScanPlanResponse{Success: false, Message: "the duplicate scanner is not available", Warnings: []string{}}
+	}
+
+	return s.service.PreviewScan(request)
+}
+
 // GetScan returns one scan snapshot, including its groups and warnings.
 func (s *DuplicatesService) GetScan(scanID string) models.DuplicateScanStatusResponse {
 	if s.service == nil {

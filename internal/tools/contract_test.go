@@ -14,6 +14,7 @@ import (
 	// every tool in the global registry.
 	"fileforge-desktop/internal/audio"
 	"fileforge-desktop/internal/doc"
+	"fileforge-desktop/internal/files"
 	"fileforge-desktop/internal/image"
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/pdf"
@@ -36,6 +37,8 @@ var toolIDs = []string{
 	image.ToolIDImageOCR,
 	image.ToolIDImageBackground,
 	image.ToolIDImageUpscale,
+	image.ToolIDImageResize,
+	image.ToolIDImageAnonymize,
 	pdf.ToolIDPDFMerge,
 	pdf.ToolIDPDFSplit,
 	pdf.ToolIDPDFCrop,
@@ -47,17 +50,33 @@ var toolIDs = []string{
 	pdf.ToolIDPDFRemovePages,
 	pdf.ToolIDPDFReorder,
 	pdf.ToolIDPDFExtractImages,
+	pdf.ToolIDPDFToImages,
+	pdf.ToolIDPDFStamp,
+	pdf.ToolIDPDFNUp,
+	pdf.ToolIDPDFForms,
+	pdf.ToolIDPDFProtect,
+	pdf.ToolIDPDFFlatten,
+	pdf.ToolIDPDFConformance,
+	pdf.ToolIDPDFEinvoice,
 	video.ToolIDVideoConvert,
 	video.ToolIDVideoTrim,
 	video.ToolIDVideoMerge,
 	video.ToolIDVideoTranscribe,
 	video.ToolIDVideoAudioSync,
+	video.ToolIDVideoGIF,
+	video.ToolIDVideoContactSheet,
+	video.ToolIDVideoAnonymize,
 	audio.ToolIDAudioExtract,
 	audio.ToolIDAudioConvert,
 	audio.ToolIDAudioNormalize,
 	doc.ToolIDDocMDToPDF,
 	doc.ToolIDDocDOCXToPDF,
+	doc.ToolIDDocToMarkdown,
 	web.ToolIDWebDownload,
+	files.ToolIDFilesChecksum,
+	files.ToolIDFilesRename,
+	files.ToolIDFilesArchive,
+	files.ToolIDFilesExtract,
 }
 
 func TestToolRegistryContract(t *testing.T) {
@@ -68,8 +87,8 @@ func TestToolRegistryContract(t *testing.T) {
 	}
 
 	catalog := reg.ListTools(context.Background())
-	if len(catalog) != 30 {
-		t.Fatalf("registered tools = %d, want 30", len(catalog))
+	if len(catalog) != 48 {
+		t.Fatalf("registered tools = %d, want 48", len(catalog))
 	}
 
 	seen := make(map[string]struct{}, len(catalog))

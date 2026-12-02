@@ -14,6 +14,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"fileforge-desktop/internal/netguard"
 )
 
 const (
@@ -123,7 +125,10 @@ func NewProvider(cfg ProviderConfig) (*Provider, error) {
 
 	client := cfg.HTTPClient
 	if client == nil {
-		client = &http.Client{Timeout: 30 * time.Second}
+		client = netguard.NewClient(netguard.ClientOptions{
+			Purpose: netguard.PurposeUpdate,
+			Timeout: 30 * time.Second,
+		})
 	}
 
 	platform := strings.TrimSpace(cfg.Platform)
@@ -445,8 +450,9 @@ func (p *Provider) get(ctx context.Context, url string) (*http.Response, error) 
 	response, err := p.client.Do(request)
 	if err != nil {
 		// The token lives in a header. The error carries the URL and the
-		// transport cause, never the request headers.
-		return nil, fmt.Errorf("%w: %v", ErrNetwork, err)
+		// transport cause, never the request headers. %w twice keeps both the
+		// network class and a typed cause (such as Offline mode) reachable.
+		return nil, fmt.Errorf("%w: %w", ErrNetwork, err)
 	}
 	if response.StatusCode != http.StatusOK {
 		response.Body.Close()

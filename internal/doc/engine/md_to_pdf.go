@@ -7,9 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"io"
 	"math"
-	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -22,8 +20,15 @@ import (
 	"github.com/yuin/goldmark/extension"
 	ghtml "github.com/yuin/goldmark/renderer/html"
 
+	"fileforge-desktop/internal/netguard"
 	"fileforge-desktop/internal/platform/fsx"
+	"fileforge-desktop/internal/platform/mimetype"
 )
+
+var remoteImageHTTPClient = netguard.NewClient(netguard.ClientOptions{
+	Purpose: netguard.PurposeRemoteImage,
+	Timeout: remoteImageTimeout,
+})
 
 const (
 	defaultBodyFontSize  = 11
@@ -52,8 +57,6 @@ var standardPageSizesMM = map[string][2]float64{
 	"Letter": {215.9, 279.4},
 	"Legal":  {215.9, 355.6},
 }
-
-var remoteImageHTTPClient = &http.Client{Timeout: remoteImageTimeout}
 
 type HeaderFooterConfig struct {
 	Enabled      bool
@@ -505,40 +508,18 @@ func isRemoteImageSource(src string) bool {
 }
 
 func drawRemoteImage(ctx context.Context, pdf *gofpdf.Fpdf, src string, layout renderPlan) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
-	if err != nil {
-		return fmt.Errorf("invalid remote image url: %w", err)
-	}
-
-	resp, err := remoteImageHTTPClient.Do(req)
+	// Every FileForge request goes through netguard so it is recorded, and so
+	// Offline mode blocks it before the dial.
+	body, err := netguard.GetBytesWithClient(ctx, remoteImageHTTPClient, src, maxRemoteImageBytes)
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.Canceled) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return fmt.Errorf("remote image download cancelled: %w", cancellationCause(ctx, err))
 		}
 		return fmt.Errorf("remote image download failed: %w", err)
 	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("remote image download failed with status %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxRemoteImageBytes+1))
-	if err != nil {
-		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.Canceled) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return fmt.Errorf("remote image download cancelled: %w", cancellationCause(ctx, err))
-		}
-		return fmt.Errorf("read remote image body: %w", err)
-	}
 
 	if len(body) == 0 {
 		return fmt.Errorf("remote image download returned empty body")
-	}
-
-	if len(body) > maxRemoteImageBytes {
-		return fmt.Errorf("remote image exceeds size limit (%d bytes)", maxRemoteImageBytes)
 	}
 
 	imageType, ok := detectImageType(body)
@@ -558,7 +539,7 @@ func drawRemoteImage(ctx context.Context, pdf *gofpdf.Fpdf, src string, layout r
 }
 
 func detectImageType(content []byte) (string, bool) {
-	contentType := http.DetectContentType(content)
+	contentType := mimetype.Detect(content)
 	switch contentType {
 	case "image/png":
 		return "png", true

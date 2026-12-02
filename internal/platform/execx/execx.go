@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
@@ -36,6 +37,10 @@ type Command struct {
 	Dir string
 	// Env replaces the process environment when non-nil.
 	Env []string
+	// Stdin feeds the process standard input when non-nil. A nil value leaves
+	// stdin attached to the null device, so a command can never block reading a
+	// terminal.
+	Stdin io.Reader
 	// Timeout bounds the whole command when greater than zero.
 	Timeout time.Duration
 	// Stdout receives stdout line by line when set. Lines are emitted without
@@ -129,6 +134,9 @@ func Run(ctx context.Context, cmd Command) (Result, error) {
 	process.Dir = cmd.Dir
 	if cmd.Env != nil {
 		process.Env = cmd.Env
+	}
+	if cmd.Stdin != nil {
+		process.Stdin = cmd.Stdin
 	}
 	process.WaitDelay = commandWaitDelay
 

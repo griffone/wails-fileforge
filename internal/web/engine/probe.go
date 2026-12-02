@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fileforge-desktop/internal/netguard"
 	"math"
 	"sort"
 	"strings"
@@ -88,6 +89,12 @@ func probeMetadata(ctx context.Context, runner CommandRunner, rawURL string, fla
 		args = append(args, "--flat-playlist")
 	}
 	args = append(args, rawURL)
+
+	host := netguard.HostFromURL(rawURL)
+	if offlineErr := netguard.EnsureOnline(netguard.PurposeWebProbe, host); offlineErr != nil {
+		return nil, &WebError{Code: netguard.CodeOffline, Message: offlineErr.Error()}
+	}
+	netguard.RecordChildProcess(ctx, rawURL, netguard.PurposeWebProbe)
 
 	var buffered bytes.Buffer
 	result, runErr := runner.Run(ctx, toolBinary, args, func(line string) {

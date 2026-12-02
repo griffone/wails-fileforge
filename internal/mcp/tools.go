@@ -26,6 +26,17 @@ const (
 	// recipePollInterval matches the headless CLI: the recipe service exposes a
 	// snapshot instead of a wait channel.
 	recipePollInterval = 20 * time.Millisecond
+
+	// cancelSettleTimeout bounds how long a cancelled request waits for the
+	// engine to publish the terminal cancellation snapshot. The response is
+	// suppressed either way; the wait keeps the audit line honest.
+	cancelSettleTimeout = 2 * time.Second
+
+	// mcpToolNotAllowed is the typed error for a tool the grant list denies.
+	mcpToolNotAllowed = "MCP_TOOL_NOT_ALLOWED"
+
+	// mcpJobNotFound is the typed error for an unknown job id.
+	mcpJobNotFound = "MCP_JOB_NOT_FOUND"
 )
 
 // exposedToolPrefixes is the allowlist of catalog domains MCP may expose. Every
@@ -85,13 +96,29 @@ func (s *Server) buildToolDefinitions() []toolDefinition {
 			Name: "run_job",
 			Description: fmt.Sprintf(
 				"Plan and run a FileForge job, then return its terminal status, output paths and canonical error. "+
-					"Every path must resolve inside a folder granted with `%s`. This server cannot add, remove or list "+
-					"grants; only the terminal command can. At most %d inputs per call.",
-				grantCommand, maxInputsPerCall,
+					"Every path must resolve inside a folder granted with `%s` and the tool must be granted with `%s`. "+
+					"This server cannot add, remove or list grants; only the terminal command can. At most %d inputs per call.",
+				grantCommand, toolGrantCommand, maxInputsPerCall,
 			),
 			InputSchema: jobInputSchema("toolId", "FileForge tool id, for example tool.pdf.merge."),
 			Annotations: sideEffectAnnotations(),
 			Handler:     s.handleRunJob,
+		},
+		{
+			Name: "job_status",
+			Description: "Return the status, progress and produced outputs of a job started by run_job or run_recipe. " +
+				"Read-only; an unknown job id returns MCP_JOB_NOT_FOUND.",
+			InputSchema: jobIDInputSchema("Job id returned by run_job or run_recipe."),
+			Annotations: readOnlyAnnotations(),
+			Handler:     s.handleJobStatus,
+		},
+		{
+			Name: "cancel_job",
+			Description: "Cancel a queued or running job by id. Stops the job through the FileForge engine; a cancelled " +
+				"job produces no output. An unknown job id returns MCP_JOB_NOT_FOUND.",
+			InputSchema: jobIDInputSchema("Job id returned by run_job or run_recipe."),
+			Annotations: sideEffectAnnotations(),
+			Handler:     s.handleCancelJob,
 		},
 		{
 			Name:        "list_recipes",
@@ -131,6 +158,20 @@ func emptyObjectSchema() map[string]any {
 	return map[string]any{
 		"type":                 "object",
 		"properties":           map[string]any{},
+		"additionalProperties": false,
+	}
+}
+
+func jobIDInputSchema(description string) map[string]any {
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"jobId": map[string]any{
+				"type":        "string",
+				"description": description,
+			},
+		},
+		"required":             []string{"jobId"},
 		"additionalProperties": false,
 	}
 }
@@ -214,6 +255,9 @@ func (s *Server) handleListTools(ctx context.Context, _ json.RawMessage) (any, b
 	entries := make([]catalogEntry, 0, len(response.Tools))
 	for _, entry := range response.Tools {
 		if isExcludedTool(entry.Manifest.ToolID) {
+			continue
+		}
+		if !s.effectiveGrants().Allowed(entry.Manifest.ToolID) {
 			continue
 		}
 		options, _ := tooloptions.KnownKeys(entry.Manifest.ToolID)
@@ -388,6 +432,13 @@ func (s *Server) prepareJob(args jobArguments) (mode string, jobErr *models.JobE
 			fmt.Sprintf("Tool '%s' is not available over MCP. Exposed domains: tool.audio, tool.doc, tool.image, tool.pdf, tool.video.", args.ID),
 			map[string]any{"toolId": args.ID},
 		), false
+	}
+	if !s.effectiveGrants().Allowed(args.ID) {
+		return "", models.NewCanonicalJobError(
+			mcpToolNotAllowed,
+			fmt.Sprintf("Tool '%s' is not granted to MCP. Grant it from the terminal with: %s", args.ID, toolGrantCommand),
+			map[string]any{"toolId": args.ID, "command": toolGrantCommand},
+		), true
 	}
 	if s.registry == nil || s.tooling == nil {
 		return "", models.NewCanonicalJobError("TOOL_NOT_FOUND", fmt.Sprintf("Tool '%s' is not available in this process.", args.ID), map[string]any{"toolId": args.ID}), false
@@ -573,6 +624,14 @@ func (s *Server) effectivePolicy() *Policy {
 	}
 
 	return s.policy
+}
+
+func (s *Server) effectiveGrants() *GrantPolicy {
+	if s.grants == nil {
+		return NewGrantPolicy(GrantsConfig{})
+	}
+
+	return s.grants
 }
 
 func pathJobError(code, path string, err error) *models.JobError {
@@ -763,7 +822,7 @@ func (s *Server) executeRunJob(ctx context.Context, raw json.RawMessage) (runJob
 		return payload, auditStatus, auditDir, auditTool, jobErr
 	}
 
-	submitted := s.tooling.RunJob(request)
+	submitted := s.tooling.RunJobWithProgress(request, s.jobProgressReporter(ctx))
 	if !submitted.Success {
 		jobErr = submitted.Error
 		if jobErr == nil {
@@ -778,6 +837,9 @@ func (s *Server) executeRunJob(ctx context.Context, raw json.RawMessage) (runJob
 
 	payload.JobID = submitted.JobID
 	result, waitErr := s.tooling.Engine().Wait(ctx, submitted.JobID)
+	if ctx.Err() != nil && !isTerminalJobStatus(result.Status) {
+		return s.finishCancelledJob(payload, submitted.JobID, auditDir, auditTool)
+	}
 	if waitErr != nil && !isTerminalJobStatus(result.Status) {
 		jobErr = models.NewCanonicalJobError("EXECUTION_FAILED", fmt.Sprintf("waiting for job '%s': %v", submitted.JobID, waitErr), nil)
 		payload.Status = models.JobStatusFailed
@@ -867,6 +929,9 @@ func (s *Server) executeRunRecipe(ctx context.Context, raw json.RawMessage) (run
 
 	payload.JobID = submitted.JobID
 	result, waitErr := waitRecipe(ctx, s.recipes, submitted.JobID)
+	if ctx.Err() != nil && !isTerminalJobStatus(result.Status) {
+		return s.finishCancelledRecipe(payload, submitted.JobID, auditDir, auditTool)
+	}
 	if waitErr != nil && !isTerminalJobStatus(result.Status) {
 		jobErr = models.NewCanonicalJobError("EXECUTION_FAILED", fmt.Sprintf("waiting for recipe '%s': %v", submitted.JobID, waitErr), nil)
 		payload.Status = models.JobStatusFailed
@@ -888,6 +953,208 @@ func (s *Server) executeRunRecipe(ctx context.Context, raw json.RawMessage) (run
 	payload.Outputs = outputEntries(result.Outputs)
 
 	return payload, auditStatus, auditDir, auditTool, result.Error
+}
+
+// jobProgressReporter binds engine progress to the client's progress token.
+// It returns nil when the client sent no token, which disables notifications.
+func (s *Server) jobProgressReporter(ctx context.Context) func(models.JobProgress) {
+	meta := toolCallMetaFromContext(ctx)
+	if meta == nil || meta.progressToken == nil {
+		return nil
+	}
+
+	return func(progress models.JobProgress) {
+		meta.reportProgress(float64(progress.Current), float64(progress.Total), progressMessage(progress))
+	}
+}
+
+func progressMessage(progress models.JobProgress) string {
+	if message := strings.TrimSpace(progress.Message); message != "" {
+		return message
+	}
+
+	return strings.TrimSpace(progress.Stage)
+}
+
+// finishCancelledJob stops the engine job and waits briefly for the terminal
+// snapshot. The protocol response is suppressed by the caller; the returned
+// payload and audit status explain the cancellation to the audit log.
+func (s *Server) finishCancelledJob(payload runJobPayload, jobID, auditDir, auditTool string) (runJobPayload, string, string, string, *models.JobError) {
+	cancelled := s.tooling.CancelJob(jobID)
+	settleCtx, cancel := context.WithTimeout(context.Background(), cancelSettleTimeout)
+	_, _ = s.tooling.Engine().Wait(settleCtx, jobID)
+	cancel()
+
+	jobErr := models.NewCanonicalJobError("JOB_CANCELLED", "job cancelled by the client", map[string]any{"jobId": jobID})
+	payload.Success = false
+	payload.Status = models.JobStatusCancelled
+	payload.Outputs = []outputEntry{}
+	payload.Error = jobErr
+
+	status := "cancelled"
+	if !cancelled.Success {
+		status = "cancel_failed"
+	}
+
+	return payload, status, auditDir, auditTool, jobErr
+}
+
+// finishCancelledRecipe cancels the recipe run and polls until it settles or
+// the timeout ends.
+func (s *Server) finishCancelledRecipe(payload runRecipePayload, jobID, auditDir, auditTool string) (runRecipePayload, string, string, string, *models.JobError) {
+	if s.recipes != nil {
+		s.recipes.Cancel(jobID)
+		deadline := time.Now().Add(cancelSettleTimeout)
+		for time.Now().Before(deadline) {
+			status := s.recipes.Status(jobID)
+			if status.Success && status.Result != nil && isTerminalJobStatus(status.Result.Status) {
+				break
+			}
+			time.Sleep(recipePollInterval)
+		}
+	}
+
+	jobErr := models.NewCanonicalJobError("JOB_CANCELLED", "request cancelled by the client", map[string]any{"jobId": jobID})
+	payload.Success = false
+	payload.Status = models.JobStatusCancelled
+	payload.Outputs = []outputEntry{}
+	payload.Error = jobErr
+
+	return payload, "cancelled", auditDir, auditTool, jobErr
+}
+
+// jobStatusPayload is the job_status response.
+type jobStatusPayload struct {
+	Success  bool               `json:"success"`
+	JobID    string             `json:"jobId"`
+	ToolID   string             `json:"toolId,omitempty"`
+	Status   string             `json:"status"`
+	Progress models.JobProgress `json:"progress"`
+	Outputs  []outputEntry      `json:"outputs"`
+	Error    *models.JobError   `json:"error,omitempty"`
+}
+
+// cancelJobPayload is the cancel_job response.
+type cancelJobPayload struct {
+	Success bool             `json:"success"`
+	JobID   string           `json:"jobId"`
+	Status  string           `json:"status"`
+	Error   *models.JobError `json:"error,omitempty"`
+}
+
+func decodeJobIDArguments(raw json.RawMessage) (string, *models.JobError) {
+	fields := make(map[string]json.RawMessage)
+	if err := decodeStrict(raw, &fields); err != nil {
+		return "", argumentError(err)
+	}
+
+	for key := range fields {
+		if key != "jobId" {
+			return "", argumentError(fmt.Errorf("unknown argument %q", key))
+		}
+	}
+
+	rawID, present := fields["jobId"]
+	if !present {
+		return "", argumentError(errors.New("jobId is required"))
+	}
+
+	var jobID string
+	if err := json.Unmarshal(rawID, &jobID); err != nil {
+		return "", argumentError(errors.New("jobId must be a string"))
+	}
+	jobID = strings.TrimSpace(jobID)
+	if jobID == "" {
+		return "", argumentError(errors.New("jobId must not be empty"))
+	}
+
+	return jobID, nil
+}
+
+func jobNotFoundError(jobID string) *models.JobError {
+	return models.NewCanonicalJobError(
+		mcpJobNotFound,
+		fmt.Sprintf("Job '%s' was not found. Jobs live in the server that started them.", jobID),
+		map[string]any{"jobId": jobID},
+	)
+}
+
+func (s *Server) handleJobStatus(_ context.Context, raw json.RawMessage) (any, bool) {
+	payload := jobStatusPayload{Success: false, Outputs: []outputEntry{}}
+
+	jobID, jobErr := decodeJobIDArguments(raw)
+	if jobErr != nil {
+		payload.Error = jobErr
+		return payload, true
+	}
+	payload.JobID = jobID
+
+	if s.tooling == nil {
+		payload.Error = jobNotFoundError(jobID)
+		return payload, true
+	}
+
+	status := s.tooling.GetJobStatus(jobID)
+	if !status.Success || status.Result == nil {
+		payload.Error = jobNotFoundError(jobID)
+		return payload, true
+	}
+
+	result := *status.Result
+	payload.ToolID = result.ToolID
+	payload.Status = result.Status
+	payload.Progress = result.Progress
+
+	paths := jobOutputPaths(result, models.PlanJobResponse{})
+	if jobErr := s.checkOutputPaths(paths); jobErr != nil {
+		payload.Error = jobErr
+		return payload, true
+	}
+	payload.Success = true
+	payload.Outputs = outputEntries(paths)
+
+	return payload, false
+}
+
+func (s *Server) handleCancelJob(_ context.Context, raw json.RawMessage) (any, bool) {
+	payload := cancelJobPayload{Success: false}
+
+	jobID, jobErr := decodeJobIDArguments(raw)
+	if jobErr != nil {
+		payload.Error = jobErr
+		return payload, true
+	}
+	payload.JobID = jobID
+
+	if s.tooling == nil {
+		payload.Error = jobNotFoundError(jobID)
+		s.recordAudit("cancel_job", 0, "", "not_found", mcpJobNotFound)
+		return payload, true
+	}
+
+	status := s.tooling.GetJobStatus(jobID)
+	if !status.Success || status.Result == nil {
+		payload.Error = jobNotFoundError(jobID)
+		s.recordAudit("cancel_job", 0, "", "not_found", mcpJobNotFound)
+		return payload, true
+	}
+
+	toolID := status.Result.ToolID
+	cancelled := s.tooling.CancelJob(jobID)
+	if !cancelled.Success {
+		payload.Error = jobNotFoundError(jobID)
+		s.recordAudit(toolID, 0, "", "cancel_failed", mcpJobNotFound)
+		return payload, true
+	}
+
+	payload.Success = true
+	payload.Status = "cancelling"
+	if updated := s.tooling.GetJobStatus(jobID); updated.Success && updated.Result != nil && isTerminalJobStatus(updated.Result.Status) {
+		payload.Status = updated.Result.Status
+	}
+	s.recordAudit(toolID, 0, "", "cancelled", "")
+
+	return payload, false
 }
 
 func (s *Server) recordAudit(tool string, inputCount int, outputDir, status, errorCode string) {
@@ -927,6 +1194,9 @@ func waitRecipe(ctx context.Context, service recipeService, jobID string) (model
 		result := *status.Result
 		if isTerminalJobStatus(result.Status) {
 			return result, nil
+		}
+		if meta := toolCallMetaFromContext(ctx); meta != nil {
+			meta.reportProgress(float64(result.CurrentStep), float64(result.TotalSteps), strings.TrimSpace(result.Message))
 		}
 
 		select {

@@ -1,0 +1,283 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t(copy.eyebrow) }}</p>
+        <h1 class="page-title">
+          {{ i18n.t(copy.titleLead) }}
+          <em>{{ i18n.t(copy.titleTail) }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t(copy.sub) }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('pdfPageOps.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.intakeTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.intakeSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            [accept]="acceptAttribute"
+            [title]="i18n.t(copy.dropTitle)"
+            [hint]="i18n.t(copy.dropHint)"
+            [ariaLabel]="i18n.t(copy.dropAria)"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('pdfPageOps.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div class="banner error-banner" [class.banner-warning]="note.tone === 'warning'" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+
+          <div class="banner protect-banner" role="note">
+            <lucide-icon [img]="shieldIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+            <span>{{ i18n.t('pdfProtect.password.notStored') }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.outputTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.outputSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ outputBadge() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="pdf-protect-mode-label">{{ i18n.t('pdfProtect.mode.label') }}</span>
+            <div class="preset-grid" role="group" [attr.aria-labelledby]="'pdf-protect-mode-label'">
+              @for (option of ['encrypt', 'decrypt', 'permissions']; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === mode()"
+                  [attr.aria-pressed]="option === mode()"
+                  [attr.data-protect-mode]="option"
+                  (click)="selectMode($any(option))"
+                >
+                  <span class="preset-label">{{ modeLabel($any(option)) }}</span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ modeHelp(mode()) }}</p>
+          </div>
+
+          @if (mode() === 'encrypt') {
+            <div class="field">
+              <span class="label" id="pdf-protect-encryption-label">{{ i18n.t('pdfProtect.encryption.label') }}</span>
+              <div class="preset-grid" role="group" [attr.aria-labelledby]="'pdf-protect-encryption-label'">
+                @for (option of encryptEncryptions; track option) {
+                  <button
+                    type="button"
+                    class="preset-card"
+                    [class.is-active]="option === encryption()"
+                    [attr.aria-pressed]="option === encryption()"
+                    [attr.data-encryption]="option"
+                    (click)="selectEncryption(option)"
+                  >
+                    <span class="preset-label">{{ encryptionLabel(option) }}</span>
+                  </button>
+                }
+              </div>
+              <p class="field-help">{{ i18n.t('pdfProtect.encryption.help') }}</p>
+            </div>
+          }
+
+          <div class="field">
+            <label class="label" for="pdf-protect-user-password">{{ i18n.t('pdfProtect.password.user') }}</label>
+            <input
+              id="pdf-protect-user-password"
+              type="password"
+              class="input"
+              autocomplete="{{ passwordAutocomplete() }}"
+              spellcheck="false"
+              [attr.aria-describedby]="'pdf-protect-user-password-help'"
+              [value]="userPassword()"
+              (input)="onUserPassword($event)"
+            />
+            <p class="field-help" id="pdf-protect-user-password-help">{{ i18n.t('pdfProtect.password.user.help') }}</p>
+          </div>
+
+          @if (confirmVisible()) {
+            <div class="field">
+              <label class="label" for="pdf-protect-confirm-password">{{ i18n.t('pdfProtect.password.confirm') }}</label>
+              <input
+                id="pdf-protect-confirm-password"
+                type="password"
+                class="input"
+                autocomplete="new-password"
+                spellcheck="false"
+                [value]="confirmPassword()"
+                (input)="onConfirmPassword($event)"
+              />
+              @if (confirmPassword().length > 0 && !passwordsMatch()) {
+                <p class="field-help protect-error" role="alert">{{ i18n.t('pdfProtect.password.confirmMismatch') }}</p>
+              }
+            </div>
+          }
+
+          @if (mode() === 'encrypt' || mode() === 'permissions') {
+            <div class="field">
+              <label class="label" for="pdf-protect-owner-password">{{ i18n.t('pdfProtect.password.owner') }}</label>
+              <input
+                id="pdf-protect-owner-password"
+                type="password"
+                class="input"
+                autocomplete="{{ passwordAutocomplete() }}"
+                spellcheck="false"
+                [value]="ownerPassword()"
+                (input)="onOwnerPassword($event)"
+              />
+              <p class="field-help">{{ i18n.t('pdfProtect.password.owner.help') }}</p>
+            </div>
+          }
+
+          @if (mode() === 'encrypt' || mode() === 'permissions') {
+            <fieldset class="field protect-permissions">
+              <legend class="label">{{ i18n.t('pdfProtect.permissions.label') }}</legend>
+              @for (permission of protectPermissions; track permission) {
+                <label class="toggle-row">
+                  <input
+                    type="checkbox"
+                    [attr.data-permission]="permission"
+                    [checked]="isPermissionChecked(permission)"
+                    (change)="onPermissionToggle(permission, $event)"
+                  />
+                  {{ permissionLabel(permission) }}
+                </label>
+              }
+              <p class="field-help">{{ i18n.t('pdfProtect.permissions.help') }}</p>
+            </fieldset>
+          }
+
+          <div class="banner banner-warning protect-warning" role="note">
+            <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+            <div class="banner-copy">
+              <span>{{ i18n.t('pdfProtect.warning.permissions') }}</span>
+              @if (mode() === 'encrypt') {
+                <span>{{ i18n.t('pdfProtect.warning.irreversible') }}</span>
+              }
+            </div>
+          </div>
+
+          <p class="field-help">{{ i18n.t('pdfProtect.note.verification') }}</p>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('pdfPageOps.output.useOriginalFolders') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button type="button" class="btn btn-primary btn-lg action-primary" [disabled]="!canRun()" (click)="run()">
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('pdfPageOps.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('pdfPageOps.progress.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        [toolLabel]="toolLabel"
+        [verbPast]="verbPast"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

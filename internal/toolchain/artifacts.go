@@ -202,6 +202,19 @@ func RembgModelArtifact() Artifact {
 	}
 }
 
+// FaceModelArtifact returns the pinned face detection model artifact. It reads
+// faceModelSpec so tests can substitute a small fake payload.
+func FaceModelArtifact() Artifact {
+	spec := faceModelSpec
+
+	return Artifact{
+		URL:       spec.URL,
+		SHA256:    spec.SHA256,
+		SizeBytes: spec.SizeBytes,
+		FileName:  spec.FileName,
+	}
+}
+
 // UpscaleModelArtifact returns the pinned upscale model archive. It reads
 // upscaleModelSpec so tests can substitute a small fake archive.
 func UpscaleModelArtifact() Artifact {

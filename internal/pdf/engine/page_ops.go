@@ -140,6 +140,14 @@ func ValidatePageOpDestination(dir string) *PageOpError {
 func PageOpPageCount(inputPath string) (int, *PageOpError) {
 	count, err := api.PageCountFile(context.Background(), strings.TrimSpace(inputPath))
 	if err != nil {
+		if pageOpErrorIsProtected(err) {
+			return 0, &PageOpError{
+				Code:    ErrorCodeProtectedInputPDF,
+				Message: fmt.Sprintf("%s is password-protected; unlock it and try again", filepath.Base(strings.TrimSpace(inputPath))),
+				Cause:   err,
+			}
+		}
+
 		return 0, &PageOpError{
 			Code:    ErrorCodeInvalidInputPDF,
 			Message: fmt.Sprintf("unable to determine the page count of %s", filepath.Base(strings.TrimSpace(inputPath))),
@@ -151,6 +159,14 @@ func PageOpPageCount(inputPath string) (int, *PageOpError) {
 	}
 
 	return count, nil
+}
+
+// pageOpErrorIsProtected recognizes pdfcpu's encryption-related failures so an
+// encrypted input reaches the canonical protected-input code instead of a
+// generic invalid-input error.
+func pageOpErrorIsProtected(err error) bool {
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "password") || strings.Contains(message, "encrypt") || strings.Contains(message, "decrypt") || strings.Contains(message, "protected")
 }
 
 func pageOpProbeOutputDir(outputPath string) *PageOpError {
@@ -829,6 +845,8 @@ func pageOpSelectionBoundsCode(invalidCode string) string {
 		return ErrorCodeRemovePagesSelectionBounds
 	case ErrorCodeExtractImagesSelectionBad:
 		return ErrorCodeExtractImagesSelectionBounds
+	case ErrorCodeStampPageSelectionBad:
+		return ErrorCodeStampPageSelectionBounds
 	default:
 		return invalidCode
 	}

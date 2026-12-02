@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/netguard"
 	"fileforge-desktop/internal/platform/fsx"
 )
 
@@ -30,6 +31,7 @@ const (
 	PhaseONNX        = "onnx"
 	PhaseRembg       = "rembg"
 	PhaseUpscale     = "upscale"
+	PhaseAnonymize   = "anonymize"
 	PhaseFinalize    = "finalize"
 	PhaseReady       = "ready"
 	PhaseCancelled   = "cancelled"
@@ -63,6 +65,8 @@ const (
 	upscaleModelEndPercent         = 98
 	upscaleAnimeModelStartPercent  = 98
 	upscaleAnimeModelEndPercent    = 99
+	anonymizeModelStartPercent     = 99
+	anonymizeModelEndPercent       = 100
 	readyPercent                   = 100
 
 	condaPackagesMessage = "Installing FFmpeg, Tesseract, Poppler, Ghostscript and Python…"
@@ -597,7 +601,7 @@ func (s *Service) installEnvironment(ctx context.Context, force bool) error {
 		"MAMBA_ROOT_PREFIX": mambaRootDir(s.root),
 	})
 
-	if _, err := s.runner.Run(ctx, micromamba, args, environment); err != nil {
+	if _, err := s.runRegistryCommand(ctx, condaRegistryHost, micromamba, args, environment); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
@@ -638,7 +642,7 @@ func (s *Service) installDownloader(ctx context.Context, force bool) error {
 
 	s.progress(PhaseDownloader, downloaderStartPercent, "Installing the media downloader…", false)
 	pipArgs := append([]string{"-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check", "--upgrade"}, downloaderPins...)
-	if _, err := s.runner.Run(ctx, basePython, pipArgs, environment); err != nil {
+	if _, err := s.runRegistryCommand(ctx, pypiRegistryHost, basePython, pipArgs, environment); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
@@ -876,7 +880,7 @@ func (s *Service) installPdf2Docx(ctx context.Context, force bool) error {
 
 	s.progress(PhasePdf2Docx, pdf2docxInstallPercent, "Installing the PDF to DOCX engine…", false)
 	pipArgs := append([]string{"-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check"}, pdf2docxPins...)
-	if _, err := s.runner.Run(ctx, venvPython, pipArgs, environment); err != nil {
+	if _, err := s.runRegistryCommand(ctx, pypiRegistryHost, venvPython, pipArgs, environment); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
@@ -895,7 +899,7 @@ func (s *Service) installPdf2Docx(ctx context.Context, force bool) error {
 
 // componentIDsONNXVenv lists the components that depend on the shared ONNX
 // virtual environment. A venv failure is recorded against all of them.
-var componentIDsONNXVenv = []string{"rembg", "upscale"}
+var componentIDsONNXVenv = []string{"rembg", "upscale", "anonymize"}
 
 // installONNXPacks creates the shared ONNX environment once and installs the
 // pinned models for both engines. Each engine and each model is an independent
@@ -941,6 +945,15 @@ func (s *Service) installONNXPacks(ctx context.Context, force bool) error {
 		s.recordComponentFailure(err.Error(), "upscale-anime-model")
 	} else {
 		s.clearComponentFailure("upscale-anime-model")
+	}
+
+	if err := s.installFaceModel(ctx, force); err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		s.recordComponentFailure(err.Error(), "anonymize-model")
+	} else {
+		s.clearComponentFailure("anonymize-model")
 	}
 
 	return nil
@@ -996,7 +1009,7 @@ func (s *Service) ensureONNXVenv(ctx context.Context, force bool) error {
 
 	s.progress(PhaseONNX, onnxVenvInstallPercent, "Installing the shared ONNX engine…", false)
 	pipArgs := append([]string{"-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check"}, rembgPins...)
-	if _, err := s.runner.Run(ctx, venvPython, pipArgs, environment); err != nil {
+	if _, err := s.runRegistryCommand(ctx, pypiRegistryHost, venvPython, pipArgs, environment); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
@@ -1217,6 +1230,63 @@ func (s *Service) installUpscaleModel(ctx context.Context, force bool) error {
 	}
 
 	s.progress(PhaseUpscale, upscaleModelEndPercent, "The photo upscale model is installed.", false)
+
+	return nil
+}
+
+// installFaceModel downloads the pinned YuNet face detection model with size
+// and checksum verification. It stages the download next to its destination and
+// publishes it atomically, so a failed download or a bad checksum leaves the
+// previous model untouched.
+func (s *Service) installFaceModel(ctx context.Context, force bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	spec := faceModelSpec
+	target := anonymizeModelPath(s.root)
+	if !force && anonymizeModelState(s.root) {
+		s.progress(PhaseAnonymize, anonymizeModelEndPercent, "The face detection model is already installed.", false)
+
+		return nil
+	}
+
+	s.progress(PhaseAnonymize, anonymizeModelStartPercent, "Downloading the face detection model…", false)
+
+	modelDir := anonymizeHomeDir(s.root)
+	if err := os.MkdirAll(modelDir, 0o755); err != nil {
+		return fmt.Errorf("create the face detection model folder: %w", err)
+	}
+
+	tempFile, err := os.CreateTemp(modelDir, ".fileforge-face-model-*")
+	if err != nil {
+		return fmt.Errorf("create a temporary face detection model file: %w", err)
+	}
+	tempPath := tempFile.Name()
+	_ = tempFile.Close()
+	defer func() {
+		_ = os.Remove(tempPath)
+	}()
+
+	if err := s.downloader.DownloadArtifact(ctx, FaceModelArtifact(), tempPath, s.progressRange(
+		PhaseAnonymize, "Downloading the face detection model…",
+		anonymizeModelStartPercent, anonymizeModelEndPercent,
+	)); err != nil {
+		return fmt.Errorf("download the face detection model: %w", err)
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+
+	artifact := Artifact{FileName: spec.FileName, SHA256: spec.SHA256, SizeBytes: spec.SizeBytes}
+	if err := artifact.Verify(tempPath); err != nil {
+		return fmt.Errorf("verify the face detection model: %w", err)
+	}
+	if err := fsx.ReplaceFile(tempPath, target); err != nil {
+		return fmt.Errorf("install the face detection model: %w", err)
+	}
+
+	s.progress(PhaseAnonymize, anonymizeModelEndPercent, "The face detection model is installed.", false)
 
 	return nil
 }
@@ -1718,6 +1788,38 @@ func (s *Service) buildComponents(model string, languages []string, probeVersion
 	}
 	components = append(components, upscaleAnimeModelComponent)
 
+	// The face detection engine runs on the same shared ONNX environment, and
+	// its pinned model is part of the standard install. Neither blocks startup.
+	anonymizeReady, anonymizeDetail := anonymizeRuntimeState(s.root, s.platform.OS)
+	anonymizeComponent := models.ToolchainComponent{
+		ID:       "anonymize",
+		Label:    "Face detection engine",
+		Ready:    anonymizeReady,
+		Required: false,
+		Standard: true,
+		Detail:   anonymizeDetail,
+		Error:    s.componentFailure("anonymize"),
+	}
+	if anonymizeReady {
+		anonymizeComponent.Path = onnxVenvPythonPath(s.root, s.platform.OS)
+	}
+	components = append(components, anonymizeComponent)
+
+	anonymizeModelReady, anonymizeModelDetail := anonymizeModelReadyState(s.root)
+	anonymizeModelComponent := models.ToolchainComponent{
+		ID:       "anonymize-model",
+		Label:    "Face detection model",
+		Ready:    anonymizeModelReady,
+		Required: false,
+		Standard: true,
+		Detail:   anonymizeModelDetail,
+		Error:    s.componentFailure("anonymize-model"),
+	}
+	if anonymizeModelReady {
+		anonymizeModelComponent.Path = anonymizeModelPath(s.root)
+	}
+	components = append(components, anonymizeModelComponent)
+
 	return components
 }
 
@@ -1848,4 +1950,25 @@ func readManifest(path string) (manifest, error) {
 	}
 
 	return record, nil
+}
+
+const (
+	// condaRegistryHost and pypiRegistryHost are the package indexes the
+	// installer children contact. Their CDNs (anaconda.org, files.pythonhosted.org)
+	// may serve the bytes; FileForge can only attribute the index it asked the
+	// child to use, not the child's actual byte stream.
+	condaRegistryHost = "conda.anaconda.org"
+	pypiRegistryHost  = "pypi.org"
+)
+
+// runRegistryCommand gates and records a package installation child. Offline
+// mode refuses it before the process starts; an allowed install is recorded as
+// an attributed child-process operation, never with a byte count.
+func (s *Service) runRegistryCommand(ctx context.Context, registryHost, name string, args []string, environment []string) ([]byte, error) {
+	if offlineErr := netguard.EnsureOnline("tool-install", registryHost); offlineErr != nil {
+		return nil, offlineErr
+	}
+	netguard.RecordChildProcess(ctx, "https://"+registryHost, netguard.PurposeToolDownload)
+
+	return s.runner.Run(ctx, name, args, environment)
 }

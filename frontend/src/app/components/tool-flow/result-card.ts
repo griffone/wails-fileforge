@@ -26,6 +26,7 @@ import {
   JobError,
   JobRequest,
   JobResult,
+  JobResultItem,
   PlanJobResponse,
   RunJobResponse,
   UndoResult,
@@ -80,6 +81,8 @@ export interface ResultOutputRow {
   name: string;
   meta: string;
   grouped?: boolean;
+  /** Present for in-place renames: the name the file had before. */
+  renameFrom?: string;
 }
 
 export interface ResultFailedRow {
@@ -875,6 +878,59 @@ export class ResultCard implements DoCheck {
     }
   }
 
+  networkBadge(job: JobResult): {
+    text: string;
+    title: string;
+    tone: 'neutral' | 'info';
+  } | null {
+    const network = job.network;
+    if (!network) {
+      return null;
+    }
+    if (!network.used) {
+      return {
+        text: this.i18n.t('resultCard.network.none'),
+        title: this.i18n.t('resultCard.network.noneTitle'),
+        tone: 'neutral',
+      };
+    }
+    if (network.attributedOnly) {
+      const host = this.networkHost(job);
+      if (host) {
+        return {
+          text: this.i18n.t('resultCard.network.attributed', { host }),
+          title: this.i18n.t('resultCard.network.attributedTitle', { host }),
+          tone: 'info',
+        };
+      }
+    }
+
+    return {
+      text: this.i18n.t('resultCard.network.used'),
+      title: this.i18n.t('resultCard.network.usedTitle'),
+      tone: 'info',
+    };
+  }
+
+  private networkHost(job: JobResult): string {
+    for (const item of job.items ?? []) {
+      const raw = (item.inputPath ?? '').trim();
+      if (!raw) {
+        continue;
+      }
+      try {
+        const parsed = new URL(raw);
+        if (parsed.hostname) {
+          return parsed.hostname;
+        }
+      } catch {
+        // Not a URL input; try the next item.
+      }
+    }
+
+    return '';
+  }
+
   statusLabel(job: JobResult): string {
     const key = jobStatusDefinition(job.status)?.labels.resultCard;
     return key ? this.i18n.t(key) : job.status;
@@ -938,6 +994,8 @@ export class ResultCard implements DoCheck {
             ? [item.outputPath]
             : [];
 
+      const renameFrom = paths.length === 1 ? this.renameSource(item) : '';
+
       for (const path of paths) {
         if (!path || seen.has(path)) {
           continue;
@@ -948,17 +1006,54 @@ export class ResultCard implements DoCheck {
           outputs.length === 0 &&
           path === item.outputPath &&
           (item.outputCount ?? 0) > 0;
-        rows.push({
+        const meta = isDirectorySummary
+          ? formatCount(item.outputCount ?? 0, nouns.one, nouns.many)
+          : [this.dimensionsLabel(item), this.sizeLabel(path)]
+              .filter((part) => part.length > 0)
+              .join(' · ');
+        const row: ResultOutputRow = {
           path,
           name: fileName(path),
-          meta: isDirectorySummary
-            ? formatCount(item.outputCount ?? 0, nouns.one, nouns.many)
-            : this.sizeLabel(path),
-        });
+          meta,
+        };
+        if (renameFrom && renameFrom !== row.name) {
+          row.renameFrom = renameFrom;
+        }
+        rows.push(row);
       }
     }
 
     return rows;
+  }
+
+  /** Pixel dimensions from item details, when the tool reported them. */
+  private dimensionsLabel(item: JobResultItem): string {
+    const width = item.details?.['width'];
+    const height = item.details?.['height'];
+    if (
+      typeof width !== 'number' ||
+      typeof height !== 'number' ||
+      width <= 0 ||
+      height <= 0
+    ) {
+      return '';
+    }
+
+    return `${Math.round(width)} × ${Math.round(height)} px`;
+  }
+
+  /** Original name for an in-place rename item, or an empty string. */
+  private renameSource(item: JobResultItem): string {
+    const details = item.details;
+    const oldName =
+      typeof details?.['oldName'] === 'string' ? details['oldName'] : '';
+    const newName =
+      typeof details?.['newName'] === 'string' ? details['newName'] : '';
+    if (!oldName || !newName || oldName === newName) {
+      return '';
+    }
+
+    return oldName;
   }
 
   /** Total output count used by the "show all" toggle label. */

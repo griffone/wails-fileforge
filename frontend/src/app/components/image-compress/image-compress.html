@@ -200,7 +200,10 @@
               (change)="onFormatChange($event)"
             >
               @for (option of formatOptions; track option.value) {
-                <option [value]="option.value">{{ formatOptionLabel(option.value) }}</option>
+                <option
+                  [value]="option.value"
+                  [disabled]="formatDisabled(option.value)"
+                >{{ formatOptionLabel(option.value) }}</option>
               }
             </select>
             @if (format() === "auto") {
@@ -211,6 +214,16 @@
               <p class="field-help">
                 {{ i18n.t('imageCompress.formatHelp.png') }}
               </p>
+            } @else if (format() === "avif") {
+              @if (formatDisabled('avif')) {
+                <p class="field-help field-warning">
+                  {{ i18n.t('imageCompress.formatHelp.avifUnavailable') }}
+                </p>
+              } @else {
+                <p class="field-help">
+                  {{ i18n.t('imageCompress.formatHelp.avif') }}
+                </p>
+              }
             } @else {
               <p class="field-help">
                 {{ i18n.t('imageCompress.formatHelp.other', { format: formatBadge() }) }}
@@ -290,6 +303,36 @@
                   </p>
                 </div>
 
+                @if (isAvif()) {
+                  <div class="field">
+                    <label class="label" for="compress-avif-quality">{{ i18n.t('imageCompress.avifQuality.label') }}</label>
+                    <input
+                      id="compress-avif-quality"
+                      class="input"
+                      type="number"
+                      min="1"
+                      max="100"
+                      step="1"
+                      [value]="avifQuality()"
+                      (input)="onAvifQualityInput($event)"
+                    />
+                    <p class="field-help">{{ i18n.t('imageCompress.avifQuality.help') }}</p>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="compress-avif-speed">{{ i18n.t('imageCompress.avifSpeed.label') }}</label>
+                    <input
+                      id="compress-avif-speed"
+                      class="input"
+                      type="number"
+                      min="0"
+                      max="8"
+                      step="1"
+                      [value]="avifSpeed()"
+                      (input)="onAvifSpeedInput($event)"
+                    />
+                    <p class="field-help">{{ i18n.t('imageCompress.avifSpeed.help') }}</p>
+                  </div>
+                } @else {
                 <div class="field">
                   <label class="label" for="compress-quality"
                     >{{ i18n.t('imageCompress.field.qualityCeiling') }}</label
@@ -310,6 +353,7 @@
                     {{ i18n.t('imageCompress.field.qualityHelp') }}
                   </p>
                 </div>
+                }
 
                 <div class="field">
                   <span class="label">{{ i18n.t('imageCompress.field.metadata') }}</span>

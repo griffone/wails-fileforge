@@ -136,11 +136,11 @@ func TestCompressToolManifest(t *testing.T) {
 	if !manifest.SupportsSingle || !manifest.SupportsBatch {
 		t.Fatalf("expected single and batch support, got %+v", manifest)
 	}
-	if !slices.Equal(manifest.InputExtensions, imageInputExtensions) {
-		t.Fatalf("expected the shared image inputs, got %v", manifest.InputExtensions)
+	if !slices.Equal(manifest.InputExtensions, extendedImageInputExtensions) {
+		t.Fatalf("expected the extended image inputs, got %v", manifest.InputExtensions)
 	}
-	if !slices.Equal(manifest.OutputExtensions, []string{"jpeg", "png", "webp"}) {
-		t.Fatalf("expected jpeg/png/webp outputs, got %v", manifest.OutputExtensions)
+	if !slices.Equal(manifest.OutputExtensions, []string{"jpeg", "png", "webp", "avif"}) {
+		t.Fatalf("expected jpeg/png/webp/avif outputs, got %v", manifest.OutputExtensions)
 	}
 	if !slices.Equal(manifest.RuntimeDeps, []string{"libvips"}) {
 		t.Fatalf("expected libvips runtime dep, got %v", manifest.RuntimeDeps)

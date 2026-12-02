@@ -203,10 +203,129 @@ RequestExecutionLevel "${REQUEST_EXECUTION_LEVEL}"
 
 !macro wails.associateFiles
     ; Create file associations
-    
+    ; Generated from build/config.yml with:
+    ;   wails3 update build-assets -name fileforge-desktop -binaryname fileforge-desktop -config config.yml -dir .
+    ; Appended by hand to this customized file so unrelated assets are not churned.
+    !insertmacro APP_ASSOCIATE "ffdoc" "FileForge.Document" "FileForge Document" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "pdf" "FileForge.PDF" "PDF Document" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "png" "FileForge.PNG" "PNG Image" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "jpg" "FileForge.JPG" "JPEG Image" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "jpeg" "FileForge.JPEG" "JPEG Image" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "webp" "FileForge.WebP" "WebP Image" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "avif" "FileForge.AVIF" "AVIF Image" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "heic" "FileForge.HEIC" "HEIC Image" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "heif" "FileForge.HEIF" "HEIF Image" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "mp4" "FileForge.MP4" "MP4 Video" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "mov" "FileForge.MOV" "QuickTime Video" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "mkv" "FileForge.MKV" "Matroska Video" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "mp3" "FileForge.MP3" "MP3 Audio" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "wav" "FileForge.WAV" "WAV Audio" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "flac" "FileForge.FLAC" "FLAC Audio" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "md" "FileForge.Markdown" "Markdown Document" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "docx" "FileForge.Word" "Word Document" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "epub" "FileForge.EPUB" "EPUB Book" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "zip" "FileForge.ZIP" "ZIP Archive" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
+
+    !insertmacro APP_ASSOCIATE "7z" "FileForge.SevenZip" "7-Zip Archive" "$INSTDIR\icon.ico" "Open with ${INFO_PRODUCTNAME}" "$INSTDIR\${PRODUCT_EXECUTABLE} $\"%1$\""
+    File "..\icon.ico"
 !macroend
 
 !macro wails.unassociateFiles
     ; Delete app associations
-    
+    !insertmacro APP_UNASSOCIATE "ffdoc" "FileForge.Document"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "pdf" "FileForge.PDF"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "png" "FileForge.PNG"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "jpg" "FileForge.JPG"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "jpeg" "FileForge.JPEG"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "webp" "FileForge.WebP"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "avif" "FileForge.AVIF"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "heic" "FileForge.HEIC"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "heif" "FileForge.HEIF"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "mp4" "FileForge.MP4"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "mov" "FileForge.MOV"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "mkv" "FileForge.MKV"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "mp3" "FileForge.MP3"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "wav" "FileForge.WAV"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "flac" "FileForge.FLAC"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "md" "FileForge.Markdown"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "docx" "FileForge.Word"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "epub" "FileForge.EPUB"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "zip" "FileForge.ZIP"
+    Delete "$INSTDIR\icon.ico"
+
+    !insertmacro APP_UNASSOCIATE "7z" "FileForge.SevenZip"
+    Delete "$INSTDIR\icon.ico"
 !macroend

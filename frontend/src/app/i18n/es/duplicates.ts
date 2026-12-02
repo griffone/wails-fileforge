@@ -1,10 +1,26 @@
 export const duplicatesEs = {
   'duplicates.page.eyebrow': 'Biblioteca',
-  'duplicates.page.titleLead': 'Encontrar',
-  'duplicates.page.titleTail': 'duplicados',
+  'duplicates.page.titleLead': 'Analiza tu',
+  'duplicates.page.titleTail': 'biblioteca',
   'duplicates.page.sub':
-    'Analiza una o más carpetas en busca de archivos con contenido idéntico y mira cuánto espacio ocupan de más. Nada se borra, se mueve ni se renombra.',
+    'Lee carpetas para encontrar duplicados exactos, imágenes y videos similares, los archivos más grandes o archivos que no se pueden decodificar. Nada se borra, se mueve ni se renombra.',
   'duplicates.page.readOnlyBadge': 'Solo lectura',
+  'duplicates.mode.label': 'Qué buscar',
+  'duplicates.mode.exact': 'Duplicados exactos',
+  'duplicates.mode.exactHint':
+    'Archivos con contenido idéntico byte a byte, agrupados por SHA-256.',
+  'duplicates.mode.similarImages': 'Imágenes similares',
+  'duplicates.mode.similarImagesHint':
+    'Imágenes que sobreviven a un cambio de tamaño o a una recompresión, agrupadas por un hash perceptual de 64 bits.',
+  'duplicates.mode.similarVideos': 'Videos similares',
+  'duplicates.mode.similarVideosHint':
+    'Videos con fotogramas muestreados coincidentes, incluidas copias recortadas o recodificadas.',
+  'duplicates.mode.bigFiles': 'Archivos grandes',
+  'duplicates.mode.bigFilesHint':
+    'Los archivos más grandes con un resumen de tamaño por carpeta.',
+  'duplicates.mode.brokenFiles': 'Archivos dañados',
+  'duplicates.mode.brokenFilesHint':
+    'Archivos que fallan su prueba de decodificación, con un motivo tipado por cada fallo.',
   'duplicates.form.title': 'Nuevo análisis',
   'duplicates.form.subtitle':
     'Las carpetas se leen una vez. El análisis nunca escribe en ellas.',
@@ -20,7 +36,18 @@ export const duplicatesEs = {
   'duplicates.form.minSize': 'Tamaño mínimo de archivo (KiB)',
   'duplicates.form.minSizePlaceholder': '4',
   'duplicates.form.minSizeHelp':
-    'Los archivos más chicos se omiten. Déjalo vacío o en 4 para usar el valor por defecto.',
+    'Los archivos más chicos se omiten. Déjalo vacío para usar el valor del modo (4 KiB para duplicados exactos, 0 para los demás análisis).',
+  'duplicates.form.threshold': 'Umbral de similitud',
+  'duplicates.form.thresholdValue': '{distance} bits',
+  'duplicates.threshold.live':
+    'Los valores más altos agrupan más archivos, incluidos falsos positivos. Revisa cada grupo antes de actuar.',
+  'duplicates.threshold.high':
+    'Este umbral es alto para un hash de 64 bits: imágenes no relacionadas pueden caer en el mismo grupo. Revisa cada miembro.',
+  'duplicates.threshold.exactOnly':
+    'Un umbral de 0 solo agrupa imágenes cuyo hash perceptual es idéntico.',
+  'duplicates.form.bigFilesLimit': 'Cuántos archivos grandes listar',
+  'duplicates.form.bigFilesLimitHelp':
+    'El informe lista esta cantidad de archivos más grandes. Los totales por carpeta siguen cubriendo todos los archivos analizados.',
   'duplicates.form.extensions': 'Extensiones',
   'duplicates.form.extensionsPlaceholder': 'jpg, png, pdf',
   'duplicates.form.extensionsHelp':
@@ -28,7 +55,7 @@ export const duplicatesEs = {
   'duplicates.form.maxFiles': 'Límite de archivos',
   'duplicates.form.maxFilesPlaceholder': '20000',
   'duplicates.form.maxFilesHelp':
-    'El análisis se detiene al llegar a esta cantidad de archivos y muestra una advertencia. Por defecto: 20000.',
+    'El recorrido se detiene al llegar a esta cantidad de archivos y muestra una advertencia. Los análisis exactos usan 20000 por defecto; los demás modos usan 500000.',
   'duplicates.form.unlimitedFiles': 'Sin límite de archivos',
   'duplicates.form.start': 'Iniciar análisis',
   'duplicates.form.starting': 'Iniciando…',
@@ -37,14 +64,27 @@ export const duplicatesEs = {
     'Ingresa el tamaño mínimo en KiB o déjalo vacío para usar el valor por defecto.',
   'duplicates.error.maxFiles':
     'Ingresa un límite mayor que cero o elige no limitar los archivos.',
+  'duplicates.error.bigFilesLimit':
+    'Ingresa cuántos archivos grandes listar o déjalo vacío para usar el valor por defecto.',
   'duplicates.error.start':
     'El análisis no pudo iniciarse. Abre la aplicación de escritorio e inténtalo de nuevo.',
+  'duplicates.plan.title': 'Plan del análisis',
+  'duplicates.plan.maxFiles': 'Límite de archivos',
+  'duplicates.plan.maxCandidates': 'Límite de candidatos',
+  'duplicates.plan.comparisons': 'Pares a comparar',
+  'duplicates.plan.threshold': 'Umbral',
+  'duplicates.plan.topFiles': 'Archivos listados',
+  'duplicates.plan.probeLimit': 'Límite de prueba de imagen',
   'duplicates.scan.title': 'Estado del análisis',
   'duplicates.scan.stage.walking': 'Recorriendo carpetas',
   'duplicates.scan.stage.hashing': 'Calculando hashes',
+  'duplicates.scan.stage.comparing': 'Comparando candidatos',
+  'duplicates.scan.stage.probing': 'Probando archivos',
   'duplicates.scan.stage.done': 'Terminado',
   'duplicates.scan.walked': '{count} archivos analizados',
   'duplicates.scan.hashed': '{current} / {total} archivos con hash',
+  'duplicates.scan.compared': '{current} / {total} pares comparados',
+  'duplicates.scan.probed': '{current} / {total} archivos probados',
   'duplicates.scan.cancel': 'Cancelar análisis',
   'duplicates.scan.cancelling': 'Cancelando…',
   'duplicates.scan.cancelledHint':
@@ -55,9 +95,34 @@ export const duplicatesEs = {
   'duplicates.results.title': 'Resultado',
   'duplicates.totals.filesScanned': 'Archivos analizados',
   'duplicates.totals.filesHashed': 'Archivos con hash',
+  'duplicates.totals.filesProbed': 'Archivos probados',
   'duplicates.totals.groups': 'Grupos',
   'duplicates.totals.wasted': 'Espacio desperdiciado',
-  'duplicates.groups.title': 'Grupos de duplicados',
+  'duplicates.totals.comparisons': 'Pares comparados',
+  'duplicates.totals.scannedSize': 'Tamaño total',
+  'duplicates.totals.topFiles': 'Archivos listados',
+  'duplicates.totals.broken': 'Archivos dañados',
+  'duplicates.groups.title': 'Grupos',
+  'duplicates.similar.maxDistance': 'Peor distancia: {distance} bits',
+  'duplicates.similar.distance': '{distance} bits',
+  'duplicates.similar.frames': 'Fotogramas {left}s / {right}s',
+  'duplicates.big.topTitle': 'Archivos más grandes',
+  'duplicates.big.rollupTitle': 'Por carpeta',
+  'duplicates.big.rollupRow': '{files} archivos · {size}',
+  'duplicates.broken.reason.empty_file': 'Archivo vacío',
+  'duplicates.broken.reason.unreadable': 'No se puede leer',
+  'duplicates.broken.reason.image_decode_failed': 'Falló la decodificación de imagen',
+  'duplicates.broken.reason.image_too_large': 'Imagen demasiado grande para probar',
+  'duplicates.broken.reason.pdf_invalid': 'PDF inválido',
+  'duplicates.broken.reason.pdf_encrypted': 'PDF cifrado',
+  'duplicates.broken.reason.media_probe_failed': 'Falló la prueba del medio',
+  'duplicates.broken.reason.media_no_stream': 'Sin flujo legible',
+  'duplicates.broken.reason.probe_timeout': 'La prueba agotó el tiempo',
+  'duplicates.broken.reason.runtime_unavailable': 'Entorno de prueba no disponible',
+  'duplicates.broken.kind.image': 'Imagen',
+  'duplicates.broken.kind.pdf': 'PDF',
+  'duplicates.broken.kind.video': 'Video',
+  'duplicates.broken.kind.audio': 'Audio',
   'duplicates.group.filesOne': '{count} archivo',
   'duplicates.group.filesMany': '{count} archivos',
   'duplicates.group.size': 'Cada archivo: {size}',
@@ -74,6 +139,15 @@ export const duplicatesEs = {
   'duplicates.empty.title': 'No se encontraron duplicados',
   'duplicates.empty.body':
     'Todos los archivos que cumplen los filtros tienen contenido único.',
+  'duplicates.empty.similarTitle': 'No se encontraron archivos similares',
+  'duplicates.empty.similarBody':
+    'Cada imagen o video comparado está más lejos que el umbral actual. Baja el umbral para ver más candidatos.',
+  'duplicates.empty.bigTitle': 'No hay archivos para listar',
+  'duplicates.empty.bigBody':
+    'Las carpetas no produjeron ningún archivo por encima del tamaño mínimo. Sube el mínimo o analiza otra carpeta.',
+  'duplicates.empty.brokenTitle': 'No se encontraron archivos dañados',
+  'duplicates.empty.brokenBody':
+    'Todos los archivos probados se decodificaron con su formato esperado. Un archivo que este análisis no puede decodificar se informa con su motivo, nunca se adivina.',
   'duplicates.error.title': 'El análisis falló',
   'duplicates.error.body':
     'No se muestra ningún resultado porque el análisis no terminó. Revisa las carpetas e inténtalo de nuevo.',
@@ -88,6 +162,11 @@ export const duplicatesEs = {
   'duplicates.history.current': 'Mostrando',
   'duplicates.history.noGroups': 'Sin duplicados',
   'duplicates.history.summary': '{groups} grupos · {size} desperdiciados',
+  'duplicates.history.noSimilar': 'Sin archivos similares',
+  'duplicates.history.similarSummary':
+    '{groups} grupos similares · {size} desperdiciados',
+  'duplicates.history.bigSummary': '{count} archivos grandes listados',
+  'duplicates.history.brokenSummary': '{count} archivos dañados',
   'duplicates.history.started': 'Iniciado {time}',
   'duplicates.error.history':
     'No se pudieron listar los análisis anteriores. Abre la aplicación de escritorio para revisarlos.',

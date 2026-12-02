@@ -16,6 +16,8 @@ import {
   toolOptionsStorageKey,
 } from '../../services/preferences.service';
 import { LAST_REQUEST_STORAGE_PREFIX } from '../../services/last-request.service';
+import { FormatSupportService } from '../../services/format-support.service';
+import { FakeFormatSupport, createFakeFormatSupport } from '../../../testing/format-support';
 import {
   FileInfo,
   JobProgressEvent,
@@ -30,6 +32,7 @@ describe('ImageCompress', () => {
   let fixture: ComponentFixture<ImageCompress>;
   let component: ImageCompress;
   let wailsSpy: jasmine.SpyObj<Wails>;
+  let formatSupport: FakeFormatSupport;
   let jobProgressSubject: Subject<JobProgressEvent>;
 
   function planResponse(request: JobRequest): PlanJobResponse {
@@ -140,6 +143,7 @@ describe('ImageCompress', () => {
   }
 
   beforeEach(async () => {
+    formatSupport = createFakeFormatSupport();
     localStorage.removeItem('ff-preferences');
     clearToolStorage();
     wailsSpy = jasmine.createSpyObj<Wails>('Wails', [
@@ -217,7 +221,10 @@ describe('ImageCompress', () => {
 
     await TestBed.configureTestingModule({
       imports: [ImageCompress],
-      providers: [{ provide: Wails, useValue: wailsSpy }],
+      providers: [
+        { provide: Wails, useValue: wailsSpy },
+        { provide: FormatSupportService, useValue: formatSupport },
+      ],
     }).compileComponents();
 
     TestBed.inject(I18nService).setLocale('en');
@@ -701,6 +708,8 @@ describe('ImageCompress', () => {
         allowDownscale: false,
         maxDimension: 1600,
         quality: 80,
+        avifQuality: 60,
+        avifSpeed: 4,
         stripMetadata: false,
       },
     });
@@ -750,5 +759,30 @@ describe('ImageCompress', () => {
     );
 
     recreated.destroy();
+  }));
+
+  it('disables AVIF and shows its quality and speed only when supported', fakeAsync(() => {
+    formatSupport.writeAVIF.set(false);
+    fixture.detectChanges();
+
+    const option = (fixture.nativeElement as HTMLElement).querySelector(
+      'option[value="avif"]',
+    ) as HTMLOptionElement;
+    expect(option.disabled).toBeTrue();
+    expect(option.textContent).toContain('unavailable in this build');
+
+    formatSupport.writeAVIF.set(true);
+    fixture.detectChanges();
+    expect(option.disabled).toBeFalse();
+
+    component.onPathsSelected(['/tmp/photo.png']);
+    flushMicrotasks();
+    component.onFormatChange(inputEvent('avif'));
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('#compress-avif-quality')).not.toBeNull();
+    expect(element.querySelector('#compress-avif-speed')).not.toBeNull();
+    expect(element.querySelector('#compress-quality')).toBeNull();
   }));
 });

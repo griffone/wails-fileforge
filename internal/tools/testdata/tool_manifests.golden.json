@@ -181,6 +181,161 @@
     "maxWorkers": 2
   },
   {
+    "toolId": "tool.doc.to_markdown",
+    "name": "Document to Markdown",
+    "description": "Export DOCX, PDF, HTML, EPUB and TXT documents to Markdown with a fidelity report",
+    "domain": "doc",
+    "capability": "tool.doc.to_markdown",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "docx",
+      "pdf",
+      "html",
+      "htm",
+      "epub",
+      "txt"
+    ],
+    "outputExtensions": [
+      "md",
+      "json"
+    ],
+    "runtimeDependencies": [
+      "pdftotext"
+    ],
+    "tags": [
+      "doc",
+      "docx",
+      "pdf",
+      "html",
+      "epub",
+      "txt",
+      "markdown",
+      "ocr"
+    ],
+    "resourceClass": "cpu",
+    "maxWorkers": 2
+  },
+  {
+    "toolId": "tool.files.archive",
+    "name": "Create Archive",
+    "description": "Create ZIP, TAR, TAR.GZ or 7z archives from files and folders",
+    "domain": "files",
+    "capability": "tool.files.archive",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "*"
+    ],
+    "outputExtensions": [
+      "zip",
+      "tar",
+      "tar.gz",
+      "7z"
+    ],
+    "runtimeDependencies": [],
+    "tags": [
+      "archive",
+      "zip",
+      "tar",
+      "7z",
+      "compress",
+      "encrypt",
+      "backup"
+    ],
+    "resourceClass": "io"
+  },
+  {
+    "toolId": "tool.files.checksum",
+    "name": "Checksum",
+    "description": "Write SHA-256, SHA-1 or MD5 sidecars and verify files against them",
+    "domain": "files",
+    "capability": "tool.files.checksum",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "*"
+    ],
+    "outputExtensions": [
+      "sha256",
+      "sha1",
+      "md5"
+    ],
+    "runtimeDependencies": [],
+    "tags": [
+      "checksum",
+      "hash",
+      "sha256",
+      "sha1",
+      "md5",
+      "verify",
+      "integrity"
+    ],
+    "resourceClass": "io"
+  },
+  {
+    "toolId": "tool.files.extract",
+    "name": "Extract Archive",
+    "description": "Extract or integrity-test ZIP, TAR, TAR.GZ, 7z and RAR archives",
+    "domain": "files",
+    "capability": "tool.files.extract",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "zip",
+      "tar",
+      "gz",
+      "tgz",
+      "7z",
+      "rar",
+      "001",
+      "z01"
+    ],
+    "outputExtensions": [
+      "*"
+    ],
+    "runtimeDependencies": [],
+    "tags": [
+      "archive",
+      "extract",
+      "unzip",
+      "untar",
+      "7z",
+      "rar",
+      "integrity"
+    ],
+    "resourceClass": "io"
+  },
+  {
+    "toolId": "tool.files.rename",
+    "name": "Batch Rename",
+    "description": "Rename files with a template, counters and metadata tokens",
+    "domain": "files",
+    "capability": "tool.files.rename",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "*"
+    ],
+    "outputExtensions": [
+      "*"
+    ],
+    "runtimeDependencies": [],
+    "tags": [
+      "rename",
+      "files",
+      "template",
+      "counter",
+      "batch"
+    ],
+    "resourceClass": "io"
+  },
+  {
     "toolId": "tool.image.annotate",
     "name": "Image Annotate",
     "description": "Annotate images with text, arrows, rectangles, blur and redact",
@@ -217,6 +372,42 @@
       "rect",
       "blur",
       "redact"
+    ]
+  },
+  {
+    "toolId": "tool.image.anonymize",
+    "name": "Anonymize Faces",
+    "description": "Blur or mosaic detected faces in images locally with a pinned ONNX model",
+    "domain": "image",
+    "capability": "tool.image.anonymize",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "jpg",
+      "jpeg",
+      "png",
+      "webp",
+      "tiff",
+      "tif"
+    ],
+    "outputExtensions": [
+      "jpg",
+      "jpeg",
+      "png",
+      "webp",
+      "tiff",
+      "tif"
+    ],
+    "runtimeDependencies": [
+      "onnx-face-model"
+    ],
+    "tags": [
+      "image",
+      "privacy",
+      "face",
+      "blur",
+      "anonymize"
     ]
   },
   {
@@ -268,12 +459,16 @@
       "webp",
       "bmp",
       "tiff",
-      "tif"
+      "tif",
+      "heic",
+      "heif",
+      "avif"
     ],
     "outputExtensions": [
       "jpeg",
       "png",
-      "webp"
+      "webp",
+      "avif"
     ],
     "runtimeDependencies": [
       "libvips"
@@ -301,7 +496,10 @@
       "webp",
       "bmp",
       "tiff",
-      "tif"
+      "tif",
+      "heic",
+      "heif",
+      "avif"
     ],
     "outputExtensions": [
       "avif",
@@ -389,6 +587,45 @@
     ]
   },
   {
+    "toolId": "tool.image.resize",
+    "name": "Image Resizer",
+    "description": "Resize images to a preset, a percentage or an exact size",
+    "domain": "image",
+    "capability": "tool.image.resize",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "jpg",
+      "jpeg",
+      "png",
+      "gif",
+      "webp",
+      "bmp",
+      "tiff",
+      "tif",
+      "heic",
+      "heif",
+      "avif"
+    ],
+    "outputExtensions": [
+      "png",
+      "jpg",
+      "webp",
+      "avif"
+    ],
+    "runtimeDependencies": [
+      "libvips"
+    ],
+    "tags": [
+      "image",
+      "resize",
+      "scale",
+      "presets"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.image.upscale",
     "name": "Upscale Image",
     "description": "Upscale images 2x or 4x locally with a pinned ONNX model",
@@ -457,6 +694,34 @@
     ]
   },
   {
+    "toolId": "tool.pdf.conformance",
+    "name": "PDF Conformance",
+    "description": "Check PDF/A and PDF/UA readiness, or validate against a profile with veraPDF",
+    "domain": "pdf",
+    "capability": "tool.pdf.conformance",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "json"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "pdfa",
+      "pdfua",
+      "conformance",
+      "accessibility",
+      "verapdf"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.pdf.crop",
     "name": "PDF Crop",
     "description": "Crop PDF pages using presets or custom margins",
@@ -479,6 +744,34 @@
       "crop",
       "margins"
     ]
+  },
+  {
+    "toolId": "tool.pdf.einvoice",
+    "name": "E-Invoice Inspector",
+    "description": "Inspect Factur-X and ZUGFeRD invoice data, profile and arithmetic in a PDF",
+    "domain": "pdf",
+    "capability": "tool.pdf.einvoice",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "json"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "einvoice",
+      "factur-x",
+      "zugferd",
+      "cii",
+      "en16931"
+    ],
+    "resourceClass": "cpu"
   },
   {
     "toolId": "tool.pdf.extract_images",
@@ -507,6 +800,62 @@
       "pdf",
       "images",
       "extract"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
+    "toolId": "tool.pdf.flatten",
+    "name": "PDF Flatten",
+    "description": "Lock form fields read-only or visually flatten annotations into the page",
+    "domain": "pdf",
+    "capability": "tool.pdf.flatten",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "flatten",
+      "lock",
+      "annotations",
+      "forms"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
+    "toolId": "tool.pdf.forms",
+    "name": "PDF Forms",
+    "description": "List, fill and lock AcroForm fields, including batch CSV values",
+    "domain": "pdf",
+    "capability": "tool.pdf.forms",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf",
+      "json"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "forms",
+      "acroform",
+      "fill",
+      "lock",
+      "csv"
     ],
     "resourceClass": "cpu"
   },
@@ -571,6 +920,33 @@
     "maxWorkers": 1
   },
   {
+    "toolId": "tool.pdf.nup",
+    "name": "PDF N-up",
+    "description": "Place several pages on one sheet or impose a folded booklet",
+    "domain": "pdf",
+    "capability": "tool.pdf.nup",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "n-up",
+      "booklet",
+      "imposition",
+      "pages"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.pdf.ocr",
     "name": "PDF OCR",
     "description": "Make scanned PDFs searchable with local OCR",
@@ -622,6 +998,34 @@
       "compress",
       "metadata"
     ]
+  },
+  {
+    "toolId": "tool.pdf.protect",
+    "name": "PDF Protect",
+    "description": "Encrypt with AES-128 or AES-256, remove encryption, or change print/copy/modify permissions",
+    "domain": "pdf",
+    "capability": "tool.pdf.protect",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "encrypt",
+      "decrypt",
+      "password",
+      "permissions",
+      "aes"
+    ],
+    "resourceClass": "cpu"
   },
   {
     "toolId": "tool.pdf.remove_pages",
@@ -726,6 +1130,33 @@
     ]
   },
   {
+    "toolId": "tool.pdf.stamp",
+    "name": "PDF Stamp",
+    "description": "Add page numbers, Bates numbering, watermarks or an image stamp to PDF pages",
+    "domain": "pdf",
+    "capability": "tool.pdf.stamp",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "pdf"
+    ],
+    "runtimeDependencies": [
+      "pdfcpu"
+    ],
+    "tags": [
+      "pdf",
+      "stamp",
+      "watermark",
+      "bates",
+      "page numbers"
+    ],
+    "resourceClass": "cpu"
+  },
+  {
     "toolId": "tool.pdf.to_docx",
     "name": "PDF to DOCX",
     "description": "Convert a PDF into an editable DOCX while preserving fonts, weight, colors, images, tables and page layout.",
@@ -751,6 +1182,68 @@
       "layout",
       "fidelity"
     ]
+  },
+  {
+    "toolId": "tool.pdf.to_images",
+    "name": "PDF to Images",
+    "description": "Render PDF pages as PNG or JPEG images at a chosen resolution.",
+    "domain": "pdf",
+    "capability": "tool.pdf.to_images",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "pdf"
+    ],
+    "outputExtensions": [
+      "png",
+      "jpg"
+    ],
+    "runtimeDependencies": [
+      "pdftoppm"
+    ],
+    "tags": [
+      "pdf",
+      "images",
+      "png",
+      "jpeg",
+      "render",
+      "rasterize"
+    ],
+    "resourceClass": "cpu",
+    "maxWorkers": 2
+  },
+  {
+    "toolId": "tool.video.anonymize",
+    "name": "Video Anonymize",
+    "description": "Blur or mosaic detected faces across a video locally and keep the audio track",
+    "domain": "video",
+    "capability": "tool.video.anonymize",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "mp4",
+      "mov",
+      "mkv"
+    ],
+    "outputExtensions": [
+      "mp4"
+    ],
+    "runtimeDependencies": [
+      "ffmpeg",
+      "ffprobe",
+      "onnx-face-model"
+    ],
+    "tags": [
+      "video",
+      "privacy",
+      "face",
+      "blur",
+      "anonymize"
+    ],
+    "resourceClass": "external",
+    "maxWorkers": 1
   },
   {
     "toolId": "tool.video.audio_sync",
@@ -794,6 +1287,39 @@
     "maxWorkers": 1
   },
   {
+    "toolId": "tool.video.contact_sheet",
+    "name": "Contact Sheet",
+    "description": "Tile frames from a video into a single preview grid",
+    "domain": "video",
+    "capability": "tool.video.contact_sheet",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "mp4",
+      "mov",
+      "mkv",
+      "webm"
+    ],
+    "outputExtensions": [
+      "jpg",
+      "png"
+    ],
+    "runtimeDependencies": [
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "tags": [
+      "video",
+      "contact-sheet",
+      "thumbnail",
+      "tile",
+      "ffmpeg"
+    ],
+    "resourceClass": "external",
+    "maxWorkers": 1
+  },
+  {
     "toolId": "tool.video.convert",
     "name": "Video Convert",
     "description": "Convert videos to mp4 or webm with quality presets",
@@ -818,6 +1344,38 @@
     "tags": [
       "video",
       "convert",
+      "ffmpeg"
+    ],
+    "resourceClass": "external",
+    "maxWorkers": 1
+  },
+  {
+    "toolId": "tool.video.gif",
+    "name": "GIF Export",
+    "description": "Export a clip as an animated GIF with a two-pass palette",
+    "domain": "video",
+    "capability": "tool.video.gif",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "mp4",
+      "mov",
+      "mkv",
+      "webm"
+    ],
+    "outputExtensions": [
+      "gif"
+    ],
+    "runtimeDependencies": [
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "tags": [
+      "video",
+      "gif",
+      "animation",
+      "clip",
       "ffmpeg"
     ],
     "resourceClass": "external",

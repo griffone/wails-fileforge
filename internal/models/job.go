@@ -59,6 +59,9 @@ type JobResult struct {
 	Error     *JobError       `json:"error,omitempty"`
 	StartedAt int64           `json:"startedAt"`
 	EndedAt   int64           `json:"endedAt,omitempty"`
+	// Network is the per-job network receipt. It is set when the job reaches a
+	// terminal state; a job that never dialed reports Used=false.
+	Network *JobNetwork `json:"network,omitempty"`
 }
 
 type ValidateJobResponse struct {

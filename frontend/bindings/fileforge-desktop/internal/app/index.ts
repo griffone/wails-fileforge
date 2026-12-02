@@ -8,6 +8,7 @@ import * as InsightsService from "./insightsservice.js";
 import * as MediaService from "./mediaservice.js";
 import * as Notifier from "./notifier.js";
 import * as PreviewService from "./previewservice.js";
+import * as PrivacyService from "./privacyservice.js";
 import * as RecipeService from "./recipeservice.js";
 import * as SystemService from "./systemservice.js";
 import * as ToolService from "./toolservice.js";
@@ -22,6 +23,7 @@ export {
     MediaService,
     Notifier,
     PreviewService,
+    PrivacyService,
     RecipeService,
     SystemService,
     ToolService,
@@ -29,3 +31,7 @@ export {
     UpdateService,
     WindowService
 };
+
+export type {
+    OpenFilesPayload
+} from "./models.js";

@@ -45,6 +45,7 @@ import {
 } from '../../utils/format';
 import { createToolOptions } from '../../utils/tool-options';
 import { ToolRunController } from '../../utils/tool-run-controller';
+import { FormatSupportService } from '../../services/format-support.service';
 
 const IMAGE_TOOL_ID = 'tool.image.compress';
 const SETTINGS_PLAN_DEBOUNCE_MS = 200;
@@ -65,7 +66,7 @@ const SUPPORTED_IMAGE_EXTENSIONS = new Set([
   'tif',
 ]);
 
-type CompressFormat = 'auto' | 'jpeg' | 'webp' | 'png';
+type CompressFormat = 'auto' | 'jpeg' | 'webp' | 'png' | 'avif';
 
 interface SelectOption<T extends string> {
   value: T;
@@ -77,6 +78,7 @@ const FORMAT_OPTIONS: readonly SelectOption<CompressFormat>[] = [
   { value: 'jpeg', label: 'JPEG' },
   { value: 'webp', label: 'WebP' },
   { value: 'png', label: 'PNG' },
+  { value: 'avif', label: 'AVIF' },
 ];
 
 type ImageCompressOptions = {
@@ -85,6 +87,8 @@ type ImageCompressOptions = {
   allowDownscale: boolean;
   maxDimension: number | null;
   quality: number | null;
+  avifQuality: number;
+  avifSpeed: number;
   stripMetadata: boolean;
 };
 
@@ -95,6 +99,8 @@ function defaultOptions(): ImageCompressOptions {
     allowDownscale: true,
     maxDimension: null,
     quality: null,
+    avifQuality: 60,
+    avifSpeed: 4,
     stripMetadata: true,
   };
 }
@@ -149,6 +155,26 @@ function normalizeOptions(
     result.quality = quality;
   }
 
+  const avifQuality = stored['avifQuality'];
+  if (
+    typeof avifQuality === 'number' &&
+    Number.isInteger(avifQuality) &&
+    avifQuality >= 1 &&
+    avifQuality <= 100
+  ) {
+    result.avifQuality = avifQuality;
+  }
+
+  const avifSpeed = stored['avifSpeed'];
+  if (
+    typeof avifSpeed === 'number' &&
+    Number.isInteger(avifSpeed) &&
+    avifSpeed >= 0 &&
+    avifSpeed <= 8
+  ) {
+    result.avifSpeed = avifSpeed;
+  }
+
   return result;
 }
 
@@ -173,6 +199,7 @@ export class ImageCompress implements OnDestroy, OnInit {
   private readonly lastRequests = inject(LastRequestService);
   readonly i18n = inject(I18nService);
   private readonly wailsService = inject(Wails);
+  readonly formatSupport = inject(FormatSupportService);
 
   private readonly settings = createToolOptions(this.preferences, {
     toolId: IMAGE_TOOL_ID,
@@ -190,8 +217,7 @@ export class ImageCompress implements OnDestroy, OnInit {
     lastRequests: this.lastRequests,
     initialOutputDir: this.preferences.defaultOutputDir(),
     buildRequest: () => this.buildRequest(),
-    acceptsPath: (path) =>
-      SUPPORTED_IMAGE_EXTENSIONS.has(fileExtension(path).toLowerCase()),
+    acceptsPath: (path) => this.acceptsImagePath(path),
     canPlan: () => this.selectedPaths().length > 0 && this.targetValid(),
     canRun: () => this.canRun(),
     describeFileInfo: (info) => this.describeFileInfo(info),
@@ -240,6 +266,8 @@ export class ImageCompress implements OnDestroy, OnInit {
   readonly allowDownscale = signal(true);
   readonly maxDimension = signal<number | null>(null);
   readonly quality = signal<number | null>(null);
+  readonly avifQuality = signal(60);
+  readonly avifSpeed = signal(4);
   readonly stripMetadata = signal(true);
   readonly outputDir = this.job.outputDir;
   readonly advancedOpen = signal(false);
@@ -271,6 +299,7 @@ export class ImageCompress implements OnDestroy, OnInit {
   );
 
   readonly targetValid = computed(() => this.targetSizeBytes() > 0);
+  readonly isAvif = computed(() => this.format() === 'avif');
 
   readonly activeTargetPreset = computed<DestinationPreset | null>(() =>
     presetForTargetMb(this.targetMb()),
@@ -462,6 +491,7 @@ export class ImageCompress implements OnDestroy, OnInit {
 
   ngOnInit(): void {
     this.restoreOptions();
+    void this.formatSupport.ensureLoaded();
     this.job.takePendingDrop('/image-compress');
     this.job.resume();
   }
@@ -480,10 +510,30 @@ export class ImageCompress implements OnDestroy, OnInit {
 
   /** Format copy resolved at render time so the locale switch applies. */
   formatOptionLabel(format: CompressFormat): string {
-    return this.i18n.tOr(
+    const label = this.i18n.tOr(
       `imageCompress.format.${format}.label`,
       FORMAT_OPTIONS.find((option) => option.value === format)?.label ?? format,
     );
+    if (this.formatDisabled(format)) {
+      return `${label} ${this.i18n.t('imageCompress.format.unavailable')}`;
+    }
+
+    return label;
+  }
+
+  formatDisabled(format: CompressFormat): boolean {
+    return format === 'avif' && !this.formatSupport.writeAVIF();
+  }
+
+  acceptsImagePath(path: string): boolean {
+    const extension = fileExtension(path).toLowerCase();
+    if (extension === 'heic' || extension === 'heif') {
+      return this.formatSupport.readHEIF();
+    }
+    if (extension === 'avif') {
+      return this.formatSupport.readAVIF();
+    }
+    return SUPPORTED_IMAGE_EXTENSIONS.has(extension);
   }
 
   /** Preset copy resolved at render time so the locale switch applies. */
@@ -536,7 +586,8 @@ export class ImageCompress implements OnDestroy, OnInit {
     const value = this.readValue(event) as CompressFormat;
     if (
       !FORMAT_OPTIONS.some((option) => option.value === value) ||
-      value === this.format()
+      value === this.format() ||
+      this.formatDisabled(value)
     ) {
       return;
     }
@@ -553,6 +604,26 @@ export class ImageCompress implements OnDestroy, OnInit {
 
   onMaxDimensionInput(event: Event): void {
     this.maxDimension.set(this.readPositiveInteger(event));
+    this.schedulePlan();
+  }
+
+  onAvifQualityInput(event: Event): void {
+    const value = Number((event.target as HTMLInputElement | null)?.value ?? '');
+    if (!Number.isFinite(value)) {
+      return;
+    }
+    this.avifQuality.set(Math.max(1, Math.min(100, Math.trunc(value))));
+    this.actionMessage.set('');
+    this.schedulePlan();
+  }
+
+  onAvifSpeedInput(event: Event): void {
+    const value = Number((event.target as HTMLInputElement | null)?.value ?? '');
+    if (!Number.isFinite(value)) {
+      return;
+    }
+    this.avifSpeed.set(Math.max(0, Math.min(8, Math.trunc(value))));
+    this.actionMessage.set('');
     this.schedulePlan();
   }
 
@@ -658,6 +729,8 @@ export class ImageCompress implements OnDestroy, OnInit {
       allowDownscale: this.allowDownscale(),
       maxDimension: this.maxDimension(),
       quality: this.quality(),
+      avifQuality: this.avifQuality(),
+      avifSpeed: this.avifSpeed(),
       stripMetadata: this.stripMetadata(),
     };
   }
@@ -669,6 +742,8 @@ export class ImageCompress implements OnDestroy, OnInit {
     this.allowDownscale.set(options.allowDownscale);
     this.maxDimension.set(options.maxDimension);
     this.quality.set(options.quality);
+    this.avifQuality.set(options.avifQuality);
+    this.avifSpeed.set(options.avifSpeed);
     this.stripMetadata.set(options.stripMetadata);
   }
 
@@ -707,9 +782,14 @@ export class ImageCompress implements OnDestroy, OnInit {
       options['maxDimension'] = maxDimension;
     }
 
-    const quality = this.quality();
-    if (quality !== null) {
-      options['quality'] = quality;
+    if (this.isAvif()) {
+      options['avifQuality'] = this.avifQuality();
+      options['avifSpeed'] = this.avifSpeed();
+    } else {
+      const quality = this.quality();
+      if (quality !== null) {
+        options['quality'] = quality;
+      }
     }
 
     const paths = this.selectedPaths();

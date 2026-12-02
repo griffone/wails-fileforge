@@ -16,6 +16,8 @@ var registeredToolIDs = []string{
 	"tool.image.ocr",
 	"tool.image.background",
 	"tool.image.watermark",
+	"tool.image.anonymize",
+	"tool.image.resize",
 	"tool.pdf.merge",
 	"tool.pdf.split",
 	"tool.pdf.crop",
@@ -27,15 +29,24 @@ var registeredToolIDs = []string{
 	"tool.pdf.remove_pages",
 	"tool.pdf.reorder",
 	"tool.pdf.extract_images",
+	"tool.pdf.to_images",
+	"tool.pdf.conformance",
+	"tool.pdf.einvoice",
 	"tool.doc.docx_to_pdf",
 	"tool.doc.md_to_pdf",
+	"tool.doc.to_markdown",
 	"tool.video.convert",
 	"tool.video.trim",
 	"tool.video.merge",
+	"tool.video.anonymize",
 	"tool.video.transcribe",
 	"tool.audio.extract",
 	"tool.audio.convert",
 	"tool.audio.normalize",
+	"tool.files.checksum",
+	"tool.files.rename",
+	"tool.files.archive",
+	"tool.files.extract",
 	"tool.web.download",
 }
 
@@ -59,6 +70,10 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "docx primary", toolID: "tool.doc.docx_to_pdf", detailCode: "DOC_DOCX_TO_PDF_PRIMARY_EXECUTION_FAILED", want: true},
 		{name: "docx execution", toolID: "tool.doc.docx_to_pdf", detailCode: "DOC_DOCX_TO_PDF_EXECUTION_FAILED", want: true},
 		{name: "markdown render", toolID: "tool.doc.md_to_pdf", detailCode: "DOC_MD_TO_PDF_RENDER_FAILED", want: true},
+		{name: "document to markdown convert", toolID: "tool.doc.to_markdown", detailCode: "DOC_TO_MARKDOWN_CONVERT_FAILED", want: true},
+		{name: "document to markdown write", toolID: "tool.doc.to_markdown", detailCode: "DOC_TO_MARKDOWN_WRITE_FAILED", want: true},
+		{name: "document to markdown no text layer", toolID: "tool.doc.to_markdown", detailCode: "DOC_PDF_NO_TEXT_LAYER", want: false},
+		{name: "document to markdown ocr missing", toolID: "tool.doc.to_markdown", detailCode: "DOC_OCR_DEPENDENCY_MISSING", want: false},
 		{name: "video convert", toolID: "tool.video.convert", detailCode: "VIDEO_CONVERT_EXECUTION_FAILED", want: true},
 		{name: "video trim", toolID: "tool.video.trim", detailCode: "VIDEO_TRIM_EXECUTION_FAILED", want: true},
 		{name: "video merge", toolID: "tool.video.merge", detailCode: "VIDEO_MERGE_EXECUTION_FAILED", want: true},
@@ -84,6 +99,19 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "image background process", toolID: "tool.image.background", detailCode: "IMAGE_BACKGROUND_PROCESS_FAILED", want: true},
 		{name: "image background publish", toolID: "tool.image.background", detailCode: "IMAGE_BACKGROUND_PUBLISH_FAILED", want: true},
 
+		// image.anonymize: detection bridge process and output I/O. A missing
+		// runtime/model or an unsupported input is deterministic.
+		{name: "image anonymize process", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_PROCESS_FAILED", want: true},
+		{name: "image anonymize publish", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_PUBLISH_FAILED", want: true},
+		{name: "image anonymize runtime missing", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_RUNTIME_UNAVAILABLE", want: false},
+		{name: "image anonymize model missing", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_MODEL_UNAVAILABLE", want: false},
+		{name: "image anonymize unsupported input", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_INPUT_UNSUPPORTED", want: false},
+		{name: "image anonymize cancelled", toolID: "tool.image.anonymize", detailCode: "ANONYMIZE_CANCELLED", want: false},
+		{name: "video anonymize process", toolID: "tool.video.anonymize", detailCode: "ANONYMIZE_PROCESS_FAILED", want: true},
+		{name: "video anonymize publish", toolID: "tool.video.anonymize", detailCode: "ANONYMIZE_PUBLISH_FAILED", want: true},
+		{name: "video anonymize limit", toolID: "tool.video.anonymize", detailCode: "ANONYMIZE_LIMIT_EXCEEDED", want: false},
+		{name: "video anonymize cancelled", toolID: "tool.video.anonymize", detailCode: "ANONYMIZE_CANCELLED", want: false},
+
 		// image.watermark: in-process render/write.
 		{name: "image watermark single execution", toolID: "tool.image.watermark", detailCode: "IMAGE_WATERMARK_EXECUTION", want: true},
 		{name: "image watermark batch item", toolID: "tool.image.watermark", detailCode: "IMAGE_WATERMARK_BATCH_ITEM", want: true},
@@ -106,9 +134,26 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "pdf remove pages", toolID: "tool.pdf.remove_pages", detailCode: "PDF_REMOVE_PAGES_FAILED", want: true},
 		{name: "pdf reorder", toolID: "tool.pdf.reorder", detailCode: "PDF_REORDER_FAILED", want: true},
 		{name: "pdf extract images", toolID: "tool.pdf.extract_images", detailCode: "PDF_EXTRACT_IMAGES_FAILED", want: true},
+		{name: "pdf to images render", toolID: "tool.pdf.to_images", detailCode: "PDF_TO_IMAGES_RENDER_FAILED", want: true},
 
 		// pdf.to_docx: converter process failure.
 		{name: "pdf to docx conversion", toolID: "tool.pdf.to_docx", detailCode: "PDF_DOCX_CONVERSION_FAILED", want: true},
+
+		// pdf.conformance: engine and report I/O failures retry; a bad profile,
+		// a missing engine or a failed verification does not.
+		{name: "pdf conformance engine failed", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_ENGINE_FAILED", want: true},
+		{name: "pdf conformance failed", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_FAILED", want: true},
+		{name: "pdf conformance report write", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_REPORT_WRITE_FAILED", want: true},
+		{name: "pdf conformance profile invalid", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_PROFILE_INVALID", want: false},
+		{name: "pdf conformance engine required", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_ENGINE_REQUIRED", want: false},
+		{name: "pdf conformance verify", toolID: "tool.pdf.conformance", detailCode: "CONFORMANCE_VERIFY_FAILED", want: false},
+		{name: "pdf einvoice failed", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_FAILED", want: true},
+		{name: "pdf einvoice report write", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_REPORT_WRITE_FAILED", want: true},
+		{name: "pdf einvoice not found", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_NOT_FOUND", want: false},
+		{name: "pdf einvoice xml invalid", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_XML_INVALID", want: false},
+		{name: "pdf einvoice not cii", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_NOT_CII", want: false},
+		{name: "pdf einvoice profile unknown", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_PROFILE_UNKNOWN", want: false},
+		{name: "pdf einvoice verify", toolID: "tool.pdf.einvoice", detailCode: "EINVOICE_VERIFY_FAILED", want: false},
 
 		// video.transcribe: audio extraction, Whisper and subtitle write.
 		{name: "transcribe audio", toolID: "tool.video.transcribe", detailCode: "TRANSCRIBE_AUDIO_FAILED", want: true},
@@ -148,6 +193,8 @@ func TestIsRetryableErrorMatchesEmittedDetailCodes(t *testing.T) {
 		{name: "pdf remove all pages", toolID: "tool.pdf.remove_pages", detailCode: "PDF_REMOVE_PAGES_ALL_PAGES", want: false},
 		{name: "pdf reorder missing", toolID: "tool.pdf.reorder", detailCode: "PDF_REORDER_PAGE_MISSING", want: false},
 		{name: "pdf extract none", toolID: "tool.pdf.extract_images", detailCode: "PDF_EXTRACT_IMAGES_NONE", want: false},
+		{name: "pdf to images verify", toolID: "tool.pdf.to_images", detailCode: "PDF_TO_IMAGES_VERIFY_FAILED", want: false},
+		{name: "pdf to images limit", toolID: "tool.pdf.to_images", detailCode: "PDF_TO_IMAGES_PAGE_LIMIT", want: false},
 		{name: "pdf extract count mismatch", toolID: "tool.pdf.extract_images", detailCode: "PDF_EXTRACT_IMAGES_COUNT_MISMATCH", want: false},
 
 		// Deterministic DOC codes never retry.

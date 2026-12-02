@@ -66,11 +66,29 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 		"IMAGE_UPSCALE_PROCESS_FAILED": {},
 		"IMAGE_UPSCALE_PUBLISH_FAILED": {},
 	},
+	// Face anonymisation failures come from the detection bridge process and
+	// from publishing the blurred copy. Missing runtime/model, unsupported
+	// inputs and verification failures are deterministic and stay out.
+	"tool.image.anonymize": {
+		"ANONYMIZE_PROCESS_FAILED": {},
+		"ANONYMIZE_PUBLISH_FAILED": {},
+	},
+	// The video pipeline is the same bridge plus two ffmpeg processes; a failed
+	// process is transient, a cap or missing model is not.
+	"tool.video.anonymize": {
+		"ANONYMIZE_PROCESS_FAILED": {},
+		"ANONYMIZE_PUBLISH_FAILED": {},
+	},
 	// Watermarks render in-process; the only transient outcome is the generic
 	// render/write failure for a single item or a batch item.
 	"tool.image.watermark": {
 		"IMAGE_WATERMARK_EXECUTION":  {},
 		"IMAGE_WATERMARK_BATCH_ITEM": {},
+	},
+	// A libvips process failure is transient; dimension, format, metadata and
+	// verification codes are deterministic and stay out.
+	"tool.image.resize": {
+		"IMAGE_RESIZE_EXECUTION": {},
 	},
 	// pdfcpu read/merge/write failures are transient; input validation and
 	// protected-file codes are not.
@@ -88,6 +106,19 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	// pdfcpu read/rotate/write failures; angle and selection codes are not.
 	"tool.pdf.rotate": {
 		"PDF_ROTATE_FAILED": {},
+	},
+	// A poppler process failure is transient (killed, out of memory, a locked
+	// page); dimension, page-limit and plan-mismatch codes are deterministic.
+	"tool.pdf.to_images": {
+		"PDF_TO_IMAGES_RENDER_FAILED": {},
+	},
+	// pdfcpu read/stamp/write failures; option and selection validation stay out.
+	"tool.pdf.stamp": {
+		"PDF_STAMP_FAILED": {},
+	},
+	// pdfcpu read/impose/write failures; grid, paper and binding validation stay out.
+	"tool.pdf.nup": {
+		"PDF_NUP_FAILED": {},
 	},
 	// pdfcpu read/remove/write failures; selection and all-pages codes are not.
 	"tool.pdf.remove_pages": {
@@ -124,6 +155,20 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	"tool.pdf.to_docx": {
 		"PDF_DOCX_CONVERSION_FAILED": {},
 	},
+	// veraPDF process failures and report I/O are transient. A bad profile, a
+	// missing engine and a failed verification stay deterministic and are
+	// deliberately excluded.
+	"tool.pdf.conformance": {
+		"CONFORMANCE_ENGINE_FAILED":       {},
+		"CONFORMANCE_FAILED":              {},
+		"CONFORMANCE_REPORT_WRITE_FAILED": {},
+	},
+	// Report I/O and batch orchestration are transient. A missing or malformed
+	// invoice, a non-CII attachment and an unknown profile are deterministic.
+	"tool.pdf.einvoice": {
+		"EINVOICE_FAILED":              {},
+		"EINVOICE_REPORT_WRITE_FAILED": {},
+	},
 	// Fonts substitution is a warning code; the transient entries are the
 	// renderer's process and output write failures.
 	"tool.doc.docx_to_pdf": {
@@ -150,6 +195,14 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	"tool.video.audio_sync": {
 		"VIDEO_AUDIO_SYNC_EXECUTION_FAILED": {}, // ffmpeg process failure
 	},
+	// GIF and contact-sheet exports are a single ffmpeg encode; only a process
+	// failure is retried. A verify mismatch is deterministic and stays out.
+	"tool.video.gif": {
+		"VIDEO_GIF_EXECUTION_FAILED": {},
+	},
+	"tool.video.contact_sheet": {
+		"VIDEO_CONTACT_SHEET_EXECUTION_FAILED": {},
+	},
 	// Audio extraction, Whisper execution and subtitle writing are the
 	// transient stages. Runtime, model and validation codes are excluded.
 	"tool.video.transcribe": {
@@ -173,6 +226,16 @@ var transientDetailCodesByTool = map[string]map[string]struct{}{
 	// Validation, runtime, unsupported-site and cancellation codes stay out.
 	"tool.web.download": {
 		"WEB_DOWNLOAD_EXECUTION_FAILED": {},
+	},
+
+	// Document to Markdown: read/convert and write failures. A missing text
+	// layer, a missing poppler/tesseract dependency and a verification failure
+	// stay deterministic and are excluded.
+	"tool.doc.to_markdown": {
+		"DOC_TO_MARKDOWN_CONVERT_FAILED":      {},
+		"DOC_TO_MARKDOWN_WRITE_FAILED":        {},
+		"DOC_TO_MARKDOWN_ASSET_WRITE_FAILED":  {},
+		"DOC_TO_MARKDOWN_REPORT_WRITE_FAILED": {},
 	},
 }
 

@@ -8,4 +8,7 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(NewMergeTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewTranscribeTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewAudioSyncTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewGIFTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewContactSheetTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewVideoAnonymizeTool())
 }

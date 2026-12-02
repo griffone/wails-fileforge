@@ -1,0 +1,565 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t(copy.eyebrow) }}</p>
+        <h1 class="page-title">
+          {{ i18n.t(copy.titleLead) }}
+          <em>{{ i18n.t(copy.titleTail) }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t(copy.sub) }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('pdfPageOps.page.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.intakeTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.intakeSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ fileCountLabel() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            [accept]="acceptAttribute"
+            [title]="i18n.t(copy.dropTitle)"
+            [hint]="i18n.t(copy.dropHint)"
+            [ariaLabel]="i18n.t(copy.dropAria)"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseFiles()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('pdfPageOps.intake.actionsAria')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseFiles()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('pdfPageOps.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t(copy.outputTitle) }}</h2>
+            <p class="panel-sub">{{ i18n.t(copy.outputSub) }}</p>
+          </div>
+          <span class="badge badge-neutral">{{ outputBadge() }}</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="pdf-stamp-mode-label">{{ i18n.t('pdfStamp.field.mode') }}</span>
+            <div class="preset-grid" role="tablist" [attr.aria-labelledby]="'pdf-stamp-mode-label'">
+              @for (option of modes; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  role="tab"
+                  [class.is-active]="option === mode()"
+                  [attr.aria-selected]="option === mode()"
+                  [attr.data-mode]="option"
+                  (click)="selectMode(option)"
+                >
+                  <span class="preset-label">{{ modeLabel(option) }}</span>
+                  <span class="preset-hint">{{ modeHint(option) }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (mode() === 'pageNumbers') {
+            <div class="field">
+              <label class="label" for="pdf-stamp-format">{{ i18n.t('pdfStamp.field.textFormat') }}</label>
+              <input
+                id="pdf-stamp-format"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [attr.placeholder]="i18n.t('pdfStamp.field.textFormatPlaceholder')"
+                [value]="textFormat()"
+                (input)="onTextFormatInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('pdfStamp.field.textFormatHelp') }}</p>
+              @if (formatError(); as error) {
+                <p class="field-error" role="alert">{{ error }}</p>
+              }
+            </div>
+
+            <div class="field-pair">
+              <div class="field">
+                <label class="label" for="pdf-stamp-start">{{ i18n.t('pdfStamp.field.startNumber') }}</label>
+                <input
+                  id="pdf-stamp-start"
+                  class="input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  [value]="startNumber()"
+                  (input)="onStartNumberInput($event)"
+                />
+                <p class="field-help">{{ i18n.t('pdfStamp.field.startNumberHelp') }}</p>
+              </div>
+              <div class="field">
+                <label class="label" for="pdf-stamp-font">{{ i18n.t('pdfStamp.field.fontSize') }}</label>
+                <input
+                  id="pdf-stamp-font"
+                  class="input"
+                  type="number"
+                  min="4"
+                  max="144"
+                  step="1"
+                  [value]="fontSize()"
+                  (input)="onFontSizeInput($event)"
+                />
+                <p class="field-help">{{ i18n.t('pdfStamp.field.fontSizeHelp') }}</p>
+              </div>
+            </div>
+          }
+
+          @if (mode() === 'bates') {
+            <div class="field-pair">
+              <div class="field">
+                <label class="label" for="pdf-stamp-prefix">{{ i18n.t('pdfStamp.field.prefix') }}</label>
+                <input
+                  id="pdf-stamp-prefix"
+                  class="input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [value]="prefix()"
+                  (input)="onPrefixInput($event)"
+                />
+              </div>
+              <div class="field">
+                <label class="label" for="pdf-stamp-suffix">{{ i18n.t('pdfStamp.field.suffix') }}</label>
+                <input
+                  id="pdf-stamp-suffix"
+                  class="input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [value]="suffix()"
+                  (input)="onSuffixInput($event)"
+                />
+              </div>
+            </div>
+
+            <div class="field-pair">
+              <div class="field">
+                <label class="label" for="pdf-stamp-separator">{{ i18n.t('pdfStamp.field.separator') }}</label>
+                <input
+                  id="pdf-stamp-separator"
+                  class="input"
+                  type="text"
+                  maxlength="8"
+                  autocomplete="off"
+                  [value]="separator()"
+                  (input)="onSeparatorInput($event)"
+                />
+              </div>
+              <div class="field">
+                <label class="label" for="pdf-stamp-padding">{{ i18n.t('pdfStamp.field.padding') }}</label>
+                <input
+                  id="pdf-stamp-padding"
+                  class="input"
+                  type="number"
+                  min="1"
+                  max="12"
+                  step="1"
+                  [value]="padding()"
+                  (input)="onPaddingInput($event)"
+                />
+                <p class="field-help">{{ i18n.t('pdfStamp.field.paddingHelp') }}</p>
+              </div>
+            </div>
+
+            <div class="field-pair">
+              <div class="field">
+                <label class="label" for="pdf-stamp-bates-start">{{ i18n.t('pdfStamp.field.startNumber') }}</label>
+                <input
+                  id="pdf-stamp-bates-start"
+                  class="input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  [value]="startNumber()"
+                  (input)="onStartNumberInput($event)"
+                />
+              </div>
+              <div class="field">
+                <label class="label" for="pdf-stamp-bates-font">{{ i18n.t('pdfStamp.field.fontSize') }}</label>
+                <input
+                  id="pdf-stamp-bates-font"
+                  class="input"
+                  type="number"
+                  min="4"
+                  max="144"
+                  step="1"
+                  [value]="fontSize()"
+                  (input)="onFontSizeInput($event)"
+                />
+              </div>
+            </div>
+          }
+
+          @if (mode() === 'watermark') {
+            <div class="field">
+              <label class="label" for="pdf-stamp-text">{{ i18n.t('pdfStamp.field.text') }}</label>
+              <input
+                id="pdf-stamp-text"
+                class="input"
+                type="text"
+                autocomplete="off"
+                [attr.placeholder]="i18n.t('pdfStamp.field.textPlaceholder')"
+                [value]="text()"
+                (input)="onTextInput($event)"
+              />
+              @if (textError(); as error) {
+                <p class="field-error" role="alert">{{ error }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <span class="label" id="pdf-stamp-placement-label">{{ i18n.t('pdfStamp.field.placement') }}</span>
+              <div class="preset-grid" role="group" [attr.aria-labelledby]="'pdf-stamp-placement-label'">
+                @for (option of ['watermark', 'stamp']; track option) {
+                  <button
+                    type="button"
+                    class="preset-card"
+                    [class.is-active]="option === placement()"
+                    [attr.aria-pressed]="option === placement()"
+                    (click)="selectPlacement(option === 'stamp' ? 'stamp' : 'watermark')"
+                  >
+                    <span class="preset-label">{{ placementLabel(option === 'stamp' ? 'stamp' : 'watermark') }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="field-pair">
+              <div class="field">
+                <label class="label" for="pdf-stamp-rotation">{{ i18n.t('pdfStamp.field.rotation') }}</label>
+                <input
+                  id="pdf-stamp-rotation"
+                  class="input"
+                  type="number"
+                  min="-180"
+                  max="180"
+                  step="1"
+                  [value]="rotation()"
+                  [disabled]="diagonal()"
+                  (input)="onRotationInput($event)"
+                />
+                <p class="field-help">{{ i18n.t('pdfStamp.field.rotationHelp') }}</p>
+              </div>
+              <div class="field">
+                <label class="label" for="pdf-stamp-watermark-font">{{ i18n.t('pdfStamp.field.fontSize') }}</label>
+                <input
+                  id="pdf-stamp-watermark-font"
+                  class="input"
+                  type="number"
+                  min="4"
+                  max="144"
+                  step="1"
+                  [value]="fontSize()"
+                  (input)="onFontSizeInput($event)"
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="toggle-row">
+                <input type="checkbox" [checked]="diagonal()" (change)="onDiagonalToggle($event)" />
+                {{ i18n.t('pdfStamp.field.diagonal') }}
+              </label>
+              <label class="toggle-row">
+                <input
+                  type="checkbox"
+                  [checked]="repeat()"
+                  [disabled]="imagePath() !== ''"
+                  (change)="onRepeatToggle($event)"
+                />
+                {{ i18n.t('pdfStamp.field.repeat') }}
+              </label>
+              <p class="field-help">{{ i18n.t('pdfStamp.field.repeatHelp') }}</p>
+            </div>
+          }
+
+          @if (mode() === 'imageStamp') {
+            <div class="field-pair">
+              <div class="field">
+                <label class="label" for="pdf-stamp-x">{{ i18n.t('pdfStamp.field.x') }}</label>
+                <input
+                  id="pdf-stamp-x"
+                  class="input"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  [value]="x()"
+                  (input)="onXInput($event)"
+                />
+              </div>
+              <div class="field">
+                <label class="label" for="pdf-stamp-y">{{ i18n.t('pdfStamp.field.y') }}</label>
+                <input
+                  id="pdf-stamp-y"
+                  class="input"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  [value]="y()"
+                  (input)="onYInput($event)"
+                />
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="pdf-stamp-scale">{{ i18n.t('pdfStamp.field.scale') }}</label>
+              <input
+                id="pdf-stamp-scale"
+                class="input"
+                type="number"
+                min="0.01"
+                max="1"
+                step="0.05"
+                [value]="scale()"
+                (input)="onScaleInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('pdfStamp.field.scaleHelp') }}</p>
+            </div>
+            <p class="field-help">{{ i18n.t('pdfStamp.field.positionHelp') }}</p>
+          }
+
+          @if (mode() === 'watermark' || mode() === 'imageStamp') {
+            <div class="field">
+              <span class="label">{{ i18n.t('pdfStamp.image.label') }}</span>
+              <div class="image-picker">
+                <span class="image-name">{{ imageLabel() }}</span>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="chooseImage()">
+                  <lucide-icon [img]="imageIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+                  {{ i18n.t('pdfStamp.image.choose') }}
+                </button>
+                @if (imagePath() !== '') {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="clearImage()">
+                    {{ i18n.t('pdfStamp.image.clear') }}
+                  </button>
+                }
+              </div>
+              <p class="field-help">{{ i18n.t('pdfStamp.image.help') }}</p>
+              @if (imageError(); as error) {
+                <p class="field-error" role="alert">{{ error }}</p>
+              }
+            </div>
+          }
+
+          <div class="field">
+            <span class="label" id="pdf-stamp-anchor-label">{{ i18n.t('pdfStamp.field.anchor') }}</span>
+            <div class="anchor-grid" role="group" [attr.aria-labelledby]="'pdf-stamp-anchor-label'">
+              @for (option of anchors; track option) {
+                <button
+                  type="button"
+                  class="anchor-button"
+                  [class.is-active]="option === anchor()"
+                  [attr.aria-pressed]="option === anchor()"
+                  [attr.aria-label]="anchorLabel(option)"
+                  [attr.data-anchor]="option"
+                  (click)="selectAnchor(option)"
+                >
+                  <span class="anchor-dot" aria-hidden="true"></span>
+                </button>
+              }
+            </div>
+            <p class="field-help">{{ i18n.t('pdfStamp.field.anchorHelp') }}</p>
+          </div>
+
+          <div class="field-pair">
+            <div class="field">
+              <label class="label" for="pdf-stamp-color">{{ i18n.t('pdfStamp.field.color') }}</label>
+              <input
+                id="pdf-stamp-color"
+                class="input color-input"
+                type="color"
+                [value]="color()"
+                (input)="onColorInput($event)"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="pdf-stamp-opacity">{{ i18n.t('pdfStamp.field.opacity') }}</label>
+              <input
+                id="pdf-stamp-opacity"
+                class="input"
+                type="number"
+                min="0"
+                max="1"
+                step="0.05"
+                [value]="opacity()"
+                (input)="onOpacityInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('pdfStamp.field.opacityHelp') }}</p>
+            </div>
+          </div>
+
+          @if (mode() === 'pageNumbers' || mode() === 'bates') {
+            <div class="field">
+              <label class="label" for="pdf-stamp-margin">{{ i18n.t('pdfStamp.field.margin') }}</label>
+              <input
+                id="pdf-stamp-margin"
+                class="input"
+                type="number"
+                min="0"
+                max="144"
+                step="1"
+                [value]="margin()"
+                (input)="onMarginInput($event)"
+              />
+              <p class="field-help">{{ i18n.t('pdfStamp.field.marginHelp') }}</p>
+            </div>
+          }
+
+          <div class="field">
+            <label class="label" for="pdf-stamp-pages">{{ i18n.t('pdfPageOps.pages.label') }}</label>
+            <input
+              id="pdf-stamp-pages"
+              class="input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              [attr.placeholder]="i18n.t('pdfPageOps.pages.placeholder')"
+              [value]="pageSelection()"
+              (input)="onPagesInput($event)"
+            />
+            <p class="field-help">{{ i18n.t('pdfPageOps.pages.help') }}</p>
+            @if (pageError(); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
+          </div>
+
+          <div class="live-example" aria-live="polite">
+            <span class="label">{{ i18n.t('pdfStamp.example.label') }}</span>
+            <code class="live-example-value">{{ liveExample() }}</code>
+          </div>
+
+          <p class="field-help">{{ i18n.t('pdfStamp.note.verification') }}</p>
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="isDefaultDestination()"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (!isDefaultDestination()) {
+            <div class="destination-actions">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="useOriginalFolders()">
+                {{ i18n.t('pdfPageOps.output.useOriginalFolders') }}
+              </button>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (actionHelper(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('pdfPageOps.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('pdfPageOps.progress.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        [toolLabel]="toolLabel"
+        [verbPast]="verbPast"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>

@@ -29,8 +29,26 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
   { path: '/pdf-merge', tag: 'app-pdf-merge', selector: 'h1.page-title' },
   { path: '/video-trim', tag: 'app-video-trim', selector: 'h1.page-title' },
   {
+    path: '/video-gif',
+    tag: 'app-video-gif',
+    selector: '#video-gif-duration',
+    expectText: false,
+  },
+  {
+    path: '/video-contact-sheet',
+    tag: 'app-video-contact-sheet',
+    selector: '#video-contact-rows',
+    expectText: false,
+  },
+
+  {
     path: '/doc-md-to-pdf',
     tag: 'app-doc-md-to-pdf',
+    selector: 'h1.page-title',
+  },
+  {
+    path: '/doc-to-markdown',
+    tag: 'app-doc-to-markdown',
     selector: 'h1.page-title',
   },
   {
@@ -43,6 +61,25 @@ const LAZY_ROUTES: readonly LazyRouteSample[] = [
     tag: 'app-pdf-rotate',
     selector: '#pdf-rotate-pages',
     // The anchor is a bare input, so presence is the meaningful assertion.
+    expectText: false,
+  },
+  { path: '/checksum', tag: 'app-checksum', selector: 'h1.page-title' },
+  {
+    path: '/rename',
+    tag: 'app-rename',
+    selector: '#rename-template',
+    expectText: false,
+  },
+  {
+    path: '/image-resize',
+    tag: 'app-image-resize',
+    selector: '#image-resize-longest-edge',
+    expectText: false,
+  },
+  {
+    path: '/pdf-to-images',
+    tag: 'app-pdf-to-images',
+    selector: '#pdf-to-images-pages',
     expectText: false,
   },
   { path: '/duplicates', tag: 'app-duplicates', selector: '.page-readonly' },

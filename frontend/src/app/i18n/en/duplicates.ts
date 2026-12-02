@@ -1,10 +1,24 @@
 export const duplicatesEn = {
   'duplicates.page.eyebrow': 'Library',
-  'duplicates.page.titleLead': 'Find',
-  'duplicates.page.titleTail': 'duplicates',
+  'duplicates.page.titleLead': 'Scan your',
+  'duplicates.page.titleTail': 'library',
   'duplicates.page.sub':
-    'Scan one or more folders for files with identical content and see how much space they waste. Nothing is deleted, moved or renamed.',
+    'Read folders to find exact duplicates, perceptually similar pictures and videos, the largest files or files that fail to decode. Nothing is deleted, moved or renamed.',
   'duplicates.page.readOnlyBadge': 'Read-only',
+  'duplicates.mode.label': 'What to look for',
+  'duplicates.mode.exact': 'Exact duplicates',
+  'duplicates.mode.exactHint': 'Files whose full content is byte-identical, grouped by SHA-256.',
+  'duplicates.mode.similarImages': 'Similar images',
+  'duplicates.mode.similarImagesHint':
+    'Pictures that survive a resize or recompression, grouped by a 64-bit perceptual hash.',
+  'duplicates.mode.similarVideos': 'Similar videos',
+  'duplicates.mode.similarVideosHint':
+    'Videos with matching sampled frames, including trimmed or re-encoded copies.',
+  'duplicates.mode.bigFiles': 'Big files',
+  'duplicates.mode.bigFilesHint': 'The largest files with a per-folder size rollup.',
+  'duplicates.mode.brokenFiles': 'Broken files',
+  'duplicates.mode.brokenFilesHint':
+    'Files that fail their decode probe, with a typed reason for each failure.',
   'duplicates.form.title': 'New scan',
   'duplicates.form.subtitle':
     'Folders are read once. The scan never writes to them.',
@@ -19,7 +33,18 @@ export const duplicatesEn = {
   'duplicates.form.minSize': 'Minimum file size (KiB)',
   'duplicates.form.minSizePlaceholder': '4',
   'duplicates.form.minSizeHelp':
-    'Smaller files are skipped. Leave it blank or at 4 to keep the default.',
+    'Smaller files are skipped. Leave it blank to use the mode default (4 KiB for exact duplicates, 0 for the other scans).',
+  'duplicates.form.threshold': 'Similarity threshold',
+  'duplicates.form.thresholdValue': '{distance} bits',
+  'duplicates.threshold.live':
+    'Higher values group more files, including false positives. Review every group before acting.',
+  'duplicates.threshold.high':
+    'This threshold is high for a 64-bit hash: unrelated pictures can land in the same group. Review every member.',
+  'duplicates.threshold.exactOnly':
+    'A threshold of 0 only groups pictures whose perceptual hash is identical.',
+  'duplicates.form.bigFilesLimit': 'How many large files to list',
+  'duplicates.form.bigFilesLimitHelp':
+    'The report lists this many of the largest files. Folder totals still cover every scanned file.',
   'duplicates.form.extensions': 'Extensions',
   'duplicates.form.extensionsPlaceholder': 'jpg, png, pdf',
   'duplicates.form.extensionsHelp':
@@ -27,7 +52,7 @@ export const duplicatesEn = {
   'duplicates.form.maxFiles': 'File cap',
   'duplicates.form.maxFilesPlaceholder': '20000',
   'duplicates.form.maxFilesHelp':
-    'The scan stops after this many files and reports a warning. Default: 20000.',
+    'The walk stops after this many files and reports a warning. Exact scans default to 20000; the other modes default to 500000.',
   'duplicates.form.unlimitedFiles': 'No file cap',
   'duplicates.form.start': 'Start scan',
   'duplicates.form.starting': 'Starting…',
@@ -36,14 +61,27 @@ export const duplicatesEn = {
     'Enter the minimum size in KiB, or leave it blank for the default.',
   'duplicates.error.maxFiles':
     'Enter a file cap greater than zero, or choose no file cap.',
+  'duplicates.error.bigFilesLimit':
+    'Enter how many large files to list, or leave it blank for the default.',
   'duplicates.error.start':
     'The scan could not start. Open the desktop app and try again.',
+  'duplicates.plan.title': 'Scan plan',
+  'duplicates.plan.maxFiles': 'File cap',
+  'duplicates.plan.maxCandidates': 'Candidate cap',
+  'duplicates.plan.comparisons': 'Pairs to compare',
+  'duplicates.plan.threshold': 'Threshold',
+  'duplicates.plan.topFiles': 'Top files',
+  'duplicates.plan.probeLimit': 'Image probe limit',
   'duplicates.scan.title': 'Scan status',
   'duplicates.scan.stage.walking': 'Walking folders',
   'duplicates.scan.stage.hashing': 'Hashing candidates',
+  'duplicates.scan.stage.comparing': 'Comparing candidates',
+  'duplicates.scan.stage.probing': 'Probing files',
   'duplicates.scan.stage.done': 'Done',
   'duplicates.scan.walked': '{count} files scanned',
   'duplicates.scan.hashed': '{current} / {total} files hashed',
+  'duplicates.scan.compared': '{current} / {total} pairs compared',
+  'duplicates.scan.probed': '{current} / {total} files probed',
   'duplicates.scan.cancel': 'Cancel scan',
   'duplicates.scan.cancelling': 'Cancelling…',
   'duplicates.scan.cancelledHint':
@@ -53,9 +91,34 @@ export const duplicatesEn = {
   'duplicates.results.title': 'Result',
   'duplicates.totals.filesScanned': 'Files scanned',
   'duplicates.totals.filesHashed': 'Files hashed',
+  'duplicates.totals.filesProbed': 'Files probed',
   'duplicates.totals.groups': 'Groups',
   'duplicates.totals.wasted': 'Wasted space',
-  'duplicates.groups.title': 'Duplicate groups',
+  'duplicates.totals.comparisons': 'Pairs compared',
+  'duplicates.totals.scannedSize': 'Total size',
+  'duplicates.totals.topFiles': 'Listed files',
+  'duplicates.totals.broken': 'Broken files',
+  'duplicates.groups.title': 'Groups',
+  'duplicates.similar.maxDistance': 'Worst distance: {distance} bits',
+  'duplicates.similar.distance': '{distance} bits',
+  'duplicates.similar.frames': 'Frames {left}s / {right}s',
+  'duplicates.big.topTitle': 'Largest files',
+  'duplicates.big.rollupTitle': 'By folder',
+  'duplicates.big.rollupRow': '{files} files · {size}',
+  'duplicates.broken.reason.empty_file': 'Empty file',
+  'duplicates.broken.reason.unreadable': 'Unreadable',
+  'duplicates.broken.reason.image_decode_failed': 'Image decode failed',
+  'duplicates.broken.reason.image_too_large': 'Image too large to probe',
+  'duplicates.broken.reason.pdf_invalid': 'Invalid PDF',
+  'duplicates.broken.reason.pdf_encrypted': 'Encrypted PDF',
+  'duplicates.broken.reason.media_probe_failed': 'Media probe failed',
+  'duplicates.broken.reason.media_no_stream': 'No readable stream',
+  'duplicates.broken.reason.probe_timeout': 'Probe timed out',
+  'duplicates.broken.reason.runtime_unavailable': 'Probe runtime unavailable',
+  'duplicates.broken.kind.image': 'Image',
+  'duplicates.broken.kind.pdf': 'PDF',
+  'duplicates.broken.kind.video': 'Video',
+  'duplicates.broken.kind.audio': 'Audio',
   'duplicates.group.filesOne': '{count} file',
   'duplicates.group.filesMany': '{count} files',
   'duplicates.group.size': 'Each file: {size}',
@@ -72,6 +135,15 @@ export const duplicatesEn = {
   'duplicates.empty.title': 'No duplicates found',
   'duplicates.empty.body':
     'Every eligible file in these folders has unique content.',
+  'duplicates.empty.similarTitle': 'No similar files found',
+  'duplicates.empty.similarBody':
+    'Every compared picture or video is further apart than the current threshold. Lower the threshold to see more candidates.',
+  'duplicates.empty.bigTitle': 'No files to list',
+  'duplicates.empty.bigBody':
+    'The folders produced no file above the minimum size. Raise the minimum or scan another folder.',
+  'duplicates.empty.brokenTitle': 'No broken files found',
+  'duplicates.empty.brokenBody':
+    'Every probed file decoded with its expected format. A file this scan cannot decode is reported with its reason, never guessed.',
   'duplicates.error.title': 'The scan failed',
   'duplicates.error.body':
     'No result is shown because the scan did not finish. Check the folders and try again.',
@@ -85,6 +157,10 @@ export const duplicatesEn = {
   'duplicates.history.current': 'Showing',
   'duplicates.history.noGroups': 'No duplicates',
   'duplicates.history.summary': '{groups} groups · {size} wasted',
+  'duplicates.history.noSimilar': 'No similar files',
+  'duplicates.history.similarSummary': '{groups} similar groups · {size} wasted',
+  'duplicates.history.bigSummary': '{count} large files listed',
+  'duplicates.history.brokenSummary': '{count} broken files',
   'duplicates.history.started': 'Started {time}',
   'duplicates.error.history':
     'Previous scans could not be listed. Open the desktop app to inspect them.',

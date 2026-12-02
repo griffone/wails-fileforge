@@ -11,7 +11,7 @@ export const toolsEs = {
   'tools.tool.image.convert.name': 'Convertir imagen',
   'tools.tool.image.convert.navName': 'Convertir',
   'tools.tool.image.convert.description':
-    'Convierte imágenes PNG, JPG, WebP y GIF en modo individual o por lotes.',
+    'Convierte imágenes PNG, JPG, WebP, AVIF y GIF; lee HEIC/HEIF en modo individual o por lotes.',
 
   'tools.tool.image.crop.name': 'Recortar imagen',
   'tools.tool.image.crop.navName': 'Recortar',
@@ -26,7 +26,7 @@ export const toolsEs = {
   'tools.tool.image.compress.name': 'Comprimir imagen',
   'tools.tool.image.compress.navName': 'Comprimir',
   'tools.tool.image.compress.description':
-    'Comprime imágenes a un tamaño de archivo objetivo con reducción de escala opcional.',
+    'Comprime imágenes a un tamaño de archivo objetivo con reducción de escala opcional, incluida la salida AVIF y la entrada HEIC.',
 
   'tools.tool.image.watermark.name': 'Marca de agua',
   'tools.tool.image.watermark.navName': 'Marca de agua',
@@ -43,10 +43,20 @@ export const toolsEs = {
   'tools.tool.image.background.description':
     'Elimina fondos de imágenes localmente y guarda un PNG transparente o un color elegido.',
 
+  'tools.tool.image.resize.name': 'Cambiar tamaño',
+  'tools.tool.image.resize.navName': 'Tamaño',
+  'tools.tool.image.resize.description':
+    'Cambia el tamaño de las imágenes a un valor predefinido, un porcentaje o un tamaño exacto, incluida la salida AVIF y la entrada HEIC.',
+
   'tools.tool.image.upscale.name': 'Ampliar imagen',
   'tools.tool.image.upscale.navName': 'Ampliar',
   'tools.tool.image.upscale.description':
     'Amplía imágenes 2x o 4x localmente con un paquete opcional de modelos ONNX.',
+
+  'tools.tool.image.anonymize.name': 'Anonimizar rostros',
+  'tools.tool.image.anonymize.navName': 'Anonimizar',
+  'tools.tool.image.anonymize.description':
+    'Difumina o aplica mosaico a los rostros detectados en imágenes localmente con un modelo ONNX fijado.',
 
   'tools.tool.pdf.merge.name': 'Unir PDF',
   'tools.tool.pdf.merge.navName': 'Unir',
@@ -138,6 +148,21 @@ export const toolsEs = {
   'tools.tool.web.download.description':
     'Descarga un enlace como video MP4 o como pista de audio MP3.',
 
+  'tools.tool.video.gif.name': 'Exportar GIF',
+  'tools.tool.video.gif.navName': 'GIF',
+  'tools.tool.video.gif.description':
+    'Exporta un fragmento como GIF animado con paleta en dos pasadas.',
+
+  'tools.tool.video.contact_sheet.name': 'Hoja de contactos',
+  'tools.tool.video.contact_sheet.navName': 'Contactos',
+  'tools.tool.video.contact_sheet.description':
+    'Organiza cuadros muestreados de un video en una sola grilla de vista previa.',
+
+  'tools.tool.video.anonymize.name': 'Anonimizar rostros en video',
+  'tools.tool.video.anonymize.navName': 'Anonimizar',
+  'tools.tool.video.anonymize.description':
+    'Difumina o aplica mosaico a los rostros detectados en un video localmente, conservando la pista de audio.',
+
   'tools.tool.audio.extract.name': 'Extraer audio',
   'tools.tool.audio.extract.navName': 'Extraer',
   'tools.tool.audio.extract.description':
@@ -163,6 +188,16 @@ export const toolsEs = {
   'tools.tool.pdf.to_docx.description':
     'Convierte un PDF en un DOCX editable conservando fuentes, grosor, colores, imágenes, tablas y diseño de página.',
 
+  'tools.tool.pdf.stamp.name': 'Sello PDF',
+  'tools.tool.pdf.stamp.navName': 'Sello',
+  'tools.tool.pdf.stamp.description':
+    'Agrega números de página, numeración Bates, marcas de agua o un sello de imagen a las páginas del PDF.',
+
+  'tools.tool.pdf.nup.name': 'N-up de PDF',
+  'tools.tool.pdf.nup.navName': 'N-up',
+  'tools.tool.pdf.nup.description':
+    'Coloca varias páginas en una hoja o impone un folleto plegado.',
+
   'tools.system.status.name': 'Estado del sistema',
   'tools.system.status.navName': 'Estado',
   'tools.system.status.description':
@@ -178,15 +213,40 @@ export const toolsEs = {
   'tools.system.automations.description':
     'Vigila una carpeta y ejecuta una receta cuando llega un archivo.',
 
-  'tools.system.duplicates.name': 'Duplicados',
+  'tools.system.duplicates.name': 'Análisis de biblioteca',
   'tools.system.duplicates.navName': 'Duplicados',
   'tools.system.duplicates.description':
-    'Busca archivos idénticos en tus carpetas y muestra cuánto espacio ocupan de más.',
+    'Analiza carpetas para encontrar duplicados exactos, imágenes y videos similares, archivos grandes o archivos dañados.',
 
   'tools.system.settings.name': 'Configuración',
   'tools.system.settings.navName': 'Ajustes',
   'tools.system.settings.description':
     'Define la carpeta de salida predeterminada, el tema y las preferencias del historial.',
+
+  'tools.tool.files.archive.name': 'Crear archivo',
+  'tools.tool.files.archive.navName': 'Crear archivo',
+  'tools.tool.files.archive.description':
+    'Empaqueta archivos y carpetas en un archivo ZIP, TAR, TAR.GZ o 7z con salida a prueba de colisiones y cifrado AES-256 opcional.',
+
+  'tools.tool.files.extract.name': 'Extraer archivo',
+  'tools.tool.files.extract.navName': 'Extraer',
+  'tools.tool.files.extract.description':
+    'Extrae archivos ZIP, TAR, TAR.GZ, 7z y RAR en una carpeta nueva o verifica su integridad sin escribir nada.',
+
+  'tools.tool.files.checksum.name': 'Checksum',
+  'tools.tool.files.checksum.navName': 'Checksum',
+  'tools.tool.files.checksum.description':
+    'Escribe archivos SHA-256, SHA-1 o MD5 y verifica tus archivos contra ellos.',
+
+  'tools.tool.files.rename.name': 'Renombrado por lotes',
+  'tools.tool.files.rename.navName': 'Renombrar',
+  'tools.tool.files.rename.description':
+    'Renombra archivos en el lugar con una plantilla, contadores y tokens de metadatos.',
+
+  'tools.tool.pdf.to_images.name': 'PDF a imágenes',
+  'tools.tool.pdf.to_images.navName': 'A imágenes',
+  'tools.tool.pdf.to_images.description':
+    'Convierte las páginas de un PDF en imágenes PNG o JPEG con la resolución que elijas.',
 
   'tools.recipe.email_pdf.name': 'PDF por email',
   'tools.recipe.email_pdf.navName': 'PDF por email',

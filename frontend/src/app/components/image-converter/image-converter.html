@@ -137,16 +137,51 @@
                     (change)="onFormatChange($event)"
                   >
                     @for (option of formatOptions; track option.value) {
-                      <option [value]="option.value">{{ formatOptionLabel(option.value) }}</option>
+                      <option
+                        [value]="option.value"
+                        [disabled]="formatOptionDisabled(option.value)"
+                      >{{ formatOptionLabel(option.value) }}</option>
                     }
                   </select>
                   @if (isAutoFormat()) {
                     <p class="field-help">{{ i18n.t('imageConverter.field.formatAutoHelp') }}</p>
+                  } @else if (isAvif() && formatOptionDisabled('avif')) {
+                    <p class="field-help field-warning">{{ i18n.t('imageConverter.format.avifUnavailable') }}</p>
                   } @else {
                     <p class="field-help">{{ i18n.t('imageConverter.field.formatOverrideHelp') }}</p>
                   }
                 </div>
 
+                @if (isAvif()) {
+                  <div class="field">
+                    <label class="label" for="image-avif-quality">{{ i18n.t('imageConverter.avifQuality.label') }}</label>
+                    <input
+                      id="image-avif-quality"
+                      class="input"
+                      type="number"
+                      min="1"
+                      max="100"
+                      step="1"
+                      [value]="avifQuality()"
+                      (input)="onAvifQualityInput($event)"
+                    />
+                    <p class="field-help">{{ i18n.t('imageConverter.avifQuality.help') }}</p>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="image-avif-speed">{{ i18n.t('imageConverter.avifSpeed.label') }}</label>
+                    <input
+                      id="image-avif-speed"
+                      class="input"
+                      type="number"
+                      min="0"
+                      max="8"
+                      step="1"
+                      [value]="avifSpeed()"
+                      (input)="onAvifSpeedInput($event)"
+                    />
+                    <p class="field-help">{{ i18n.t('imageConverter.avifSpeed.help') }}</p>
+                  </div>
+                } @else {
                 <div class="field">
                   <label class="label" for="image-quality">{{ i18n.t('imageConverter.field.quality') }}</label>
                   <div class="quality-row">
@@ -182,6 +217,7 @@
                     <p class="field-help">{{ i18n.t('imageConverter.field.qualityHelp') }}</p>
                   }
                 </div>
+                }
 
                 <div class="field">
                   <label class="label" for="image-resize-mode">{{ i18n.t('imageConverter.field.resize') }}</label>

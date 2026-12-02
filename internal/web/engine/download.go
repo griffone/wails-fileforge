@@ -8,6 +8,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"fileforge-desktop/internal/netguard"
 )
 
 // Progress is one parsed yt-dlp progress sample. Percent stays 0 while the
@@ -35,6 +37,14 @@ func Download(ctx context.Context, runner CommandRunner, req Request, onProgress
 	if runner == nil {
 		runner = &ExecCommandRunner{}
 	}
+
+	host := netguard.HostFromURL(req.URL)
+	if offlineErr := netguard.EnsureOnline(netguard.PurposeWebDownload, host); offlineErr != nil {
+		return "", &WebError{Code: netguard.CodeOffline, Message: offlineErr.Error()}
+	}
+	// yt-dlp makes its own requests. FileForge records the spawn with the host
+	// and marks it attributed; it never guesses the child's byte count.
+	netguard.RecordChildProcess(ctx, req.URL, netguard.PurposeWebDownload)
 
 	tracker := &progressTracker{onProgress: onProgress}
 	var lastPath string

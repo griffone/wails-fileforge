@@ -94,6 +94,9 @@ export type JobResultItem = Models.JobResultItem;
 
 /** The backend owns the status vocabulary; the UI renders it as a string. */
 export type JobResult = Models.JobResult;
+export type JobNetwork = Models.JobNetwork;
+export type PrivacyEntry = Models.PrivacyEntry;
+export type PrivacyState = Models.PrivacyState;
 
 export interface PlanJobResponse extends Models.PlanJobResponse {
   outputs: PlannedOutput[];
@@ -406,6 +409,25 @@ export interface DuplicateScanGroup extends Models.DuplicateScanGroup {
   paths: string[];
 }
 
+export interface DuplicateScanSimilarMember
+  extends Models.DuplicateScanSimilarMember {
+  frameA?: number | null;
+  frameB?: number | null;
+}
+
+export interface DuplicateScanSimilarGroup
+  extends Models.DuplicateScanSimilarGroup {
+  members: DuplicateScanSimilarMember[];
+}
+
+export type DuplicateScanBigFile = Models.DuplicateScanBigFile;
+
+export type DuplicateScanFolderRollup = Models.DuplicateScanFolderRollup;
+
+export type DuplicateScanBrokenFile = Models.DuplicateScanBrokenFile;
+
+export type DuplicateScanPlanResponse = Models.DuplicateScanPlanResponse;
+
 export type DuplicateScanTotals = Models.DuplicateScanTotals;
 
 export type DuplicateScanWarning = Models.DuplicateScanWarning;
@@ -414,6 +436,10 @@ export type DuplicateScanProgressEvent = Models.DuplicateScanProgressEvent;
 
 export interface DuplicateScanState extends Models.DuplicateScanState {
   groups: DuplicateScanGroup[];
+  similarGroups: DuplicateScanSimilarGroup[];
+  bigFiles: DuplicateScanBigFile[];
+  folderRollup: DuplicateScanFolderRollup[];
+  brokenFiles: DuplicateScanBrokenFile[];
   warnings: DuplicateScanWarning[];
 }
 
@@ -1771,6 +1797,54 @@ export class Wails {
     }
   }
 
+  // Settings → Privacy. A missing runtime (browser preview) returns an empty
+  // local state so the section still renders its explanation and toggle.
+  async getPrivacyState(): Promise<PrivacyState> {
+    try {
+      return this.normalizePrivacyState(await this.ipc.getPrivacyState());
+    } catch {
+      return this.emptyPrivacyState();
+    }
+  }
+
+  async setOffline(enabled: boolean): Promise<PrivacyState> {
+    try {
+      return this.normalizePrivacyState(await this.ipc.setOffline(enabled));
+    } catch {
+      return { ...this.emptyPrivacyState(), offline: enabled };
+    }
+  }
+
+  async clearEgressLog(): Promise<PrivacyState> {
+    try {
+      return this.normalizePrivacyState(await this.ipc.clearEgressLog());
+    } catch {
+      return this.emptyPrivacyState();
+    }
+  }
+
+  private emptyPrivacyState(): PrivacyState {
+    return {
+      offline: false,
+      retentionDays: 90,
+      entries: [],
+      queuedDownloads: 0,
+    };
+  }
+
+  private normalizePrivacyState(state: PrivacyState): PrivacyState {
+    return {
+      offline: state.offline === true,
+      retentionDays:
+        typeof state.retentionDays === 'number' && state.retentionDays > 0
+          ? state.retentionDays
+          : 90,
+      entries: state.entries ?? [],
+      queuedDownloads:
+        typeof state.queuedDownloads === 'number' ? state.queuedDownloads : 0,
+    };
+  }
+
   async getToolchainStatus(): Promise<ToolchainStatus> {
     try {
       return this.normalizeToolchainStatus(await this.ipc.getToolchainStatus());
@@ -2241,6 +2315,31 @@ export class Wails {
       return {
         success: false,
         message: this.formatMessage('Start duplicate scan failed', error),
+      };
+    }
+  }
+
+  async previewDuplicateScan(
+    request: DuplicateScanRequest,
+  ): Promise<DuplicateScanPlanResponse> {
+    try {
+      return await this.ipc.previewDuplicateScan(request);
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Preview duplicate scan failed', error),
+        mode: 'exact',
+        comparisons: 0,
+        caps: {
+          maxFiles: 0,
+          maxCandidates: 0,
+          frameSamples: 0,
+          maxDistance: 0,
+          bigFilesLimit: 0,
+          maxHashedBytes: 0,
+          maxProbeImageBytes: 0,
+        },
+        warnings: [],
       };
     }
   }
@@ -3324,6 +3423,17 @@ export class Wails {
         ...group,
         paths: group.paths ?? [],
       })),
+      similarGroups: (scan.similarGroups ?? []).map((group) => ({
+        ...group,
+        members: (group.members ?? []).map((member) => ({
+          ...member,
+          frameA: member.frameA ?? undefined,
+          frameB: member.frameB ?? undefined,
+        })),
+      })),
+      bigFiles: scan.bigFiles ?? [],
+      folderRollup: scan.folderRollup ?? [],
+      brokenFiles: scan.brokenFiles ?? [],
       warnings: scan.warnings ?? [],
     };
   }

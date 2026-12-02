@@ -39,12 +39,21 @@
 // <base(AssetsDir)>/image-<n>.<ext>. The link assumes the exported .md sits next
 // to AssetsDir; pass the Markdown directory itself, or ".", to place images
 // beside the document.
+//
+// MarkdownOptions.ContentHashNames changes the asset name to
+// image-<sha256[:12]>.<ext> and dedupes identical images, so the same picture
+// embedded twice is written once. MarkdownOptions.TableStyle "html" renders
+// every table as a raw HTML table instead of a GFM pipe table; that is the only
+// way to keep cells with more than one block or merged cells readable.
 
 package document
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"html"
 	"path"
 	"path/filepath"
 	"sort"
@@ -54,6 +63,9 @@ import (
 
 	"fileforge-desktop/internal/platform/fsx"
 )
+
+// MarkdownTableStyleHTML renders tables as raw HTML blocks.
+const MarkdownTableStyleHTML = "html"
 
 const (
 	pageBreakMarkdown = "<!-- page-break -->"
@@ -65,6 +77,12 @@ type MarkdownOptions struct {
 	// AssetsDir is where embedded images are written. Empty keeps every image
 	// as an inline data URL, so the Markdown stays self-contained.
 	AssetsDir string
+	// ContentHashNames names every asset image-<sha256[:12]>.<ext> and writes
+	// an image only once even when the document embeds it several times.
+	ContentHashNames bool
+	// TableStyle is "" or "pipe" for a GFM pipe table, and
+	// MarkdownTableStyleHTML for a raw HTML table.
+	TableStyle string
 }
 
 // Markdown exports the document as GitHub-flavoured Markdown. The document is
@@ -79,6 +97,8 @@ func (d *Document) Markdown(opts MarkdownOptions) ([]byte, error) {
 
 	renderer := &markdownRenderer{
 		assetsDir:      strings.TrimSpace(opts.AssetsDir),
+		hashAssets:     opts.ContentHashNames,
+		tableStyle:     strings.ToLower(strings.TrimSpace(opts.TableStyle)),
 		numberSections: d.Settings.SectionNumbering,
 	}
 	if renderer.numberSections {
@@ -102,7 +122,10 @@ func (d *Document) Markdown(opts MarkdownOptions) ([]byte, error) {
 
 type markdownRenderer struct {
 	assetsDir      string
+	hashAssets     bool
+	tableStyle     string
 	assetCount     int
+	assetNames     map[string]string
 	numberSections bool
 	sectionNumbers sectionNumberList
 	footnotes      []string
@@ -199,6 +222,9 @@ func (r *markdownRenderer) block(node Node, inTable bool) (string, error) {
 		return r.image(node)
 
 	case "table":
+		if r.tableStyle == MarkdownTableStyleHTML {
+			return r.htmlTable(node)
+		}
 		return r.table(node)
 
 	default:
@@ -360,15 +386,43 @@ func (r *markdownRenderer) image(node Node) (string, error) {
 		return "", fmt.Errorf("document: image src is not valid base64: %w", err)
 	}
 
-	r.assetCount++
-	name := fmt.Sprintf("image-%d.%s", r.assetCount, imageExtension(mime))
-	target := filepath.Join(r.assetsDir, name)
-	if err := fsx.WriteAtomic(target, data, assetMode); err != nil {
-		return "", fmt.Errorf("document: write image asset: %w", err)
+	extension := imageExtension(mime)
+	name, err := r.writeAsset(data, extension)
+	if err != nil {
+		return "", err
 	}
 
 	link := path.Join(filepath.ToSlash(filepath.Base(r.assetsDir)), name)
 	return "![" + escapeAltText(alt) + "](" + link + ")", nil
+}
+
+// writeAsset writes one image asset and returns its file name. With
+// ContentHashNames the name comes from the bytes and an identical image is
+// written only once, so repeated embeds share one file.
+func (r *markdownRenderer) writeAsset(data []byte, extension string) (string, error) {
+	if !r.hashAssets {
+		r.assetCount++
+		name := fmt.Sprintf("image-%d.%s", r.assetCount, extension)
+		if err := fsx.WriteAtomic(filepath.Join(r.assetsDir, name), data, assetMode); err != nil {
+			return "", fmt.Errorf("document: write image asset: %w", err)
+		}
+		return name, nil
+	}
+
+	sum := sha256.Sum256(data)
+	name := "image-" + hex.EncodeToString(sum[:6]) + "." + extension
+	if r.assetNames == nil {
+		r.assetNames = make(map[string]string)
+	}
+	if existing, ok := r.assetNames[name]; ok {
+		return existing, nil
+	}
+	if err := fsx.WriteAtomic(filepath.Join(r.assetsDir, name), data, assetMode); err != nil {
+		return "", fmt.Errorf("document: write image asset: %w", err)
+	}
+	r.assetNames[name] = name
+
+	return name, nil
 }
 
 func imageExtension(mime string) string {
@@ -512,6 +566,170 @@ func separatorLine(alignment []string) string {
 		}
 	}
 	return tableLine(cells)
+}
+
+// htmlTable renders a GFM table as a raw HTML table. It is the only table form
+// that can carry merged cells, per-cell blocks and alignment without loss.
+func (r *markdownRenderer) htmlTable(node Node) (string, error) {
+	var builder strings.Builder
+	builder.WriteString("<table>\n")
+
+	for rowIndex, row := range node.Content {
+		switch rowIndex {
+		case 0:
+			builder.WriteString("<thead>\n")
+		case 1:
+			builder.WriteString("<tbody>\n")
+		}
+
+		builder.WriteString("<tr>")
+		cellTag := "td"
+		if rowIndex == 0 {
+			cellTag = "th"
+		}
+		for _, cell := range row.Content {
+			content, err := r.htmlCell(cell)
+			if err != nil {
+				return "", err
+			}
+			builder.WriteString("<" + cellTag)
+			if span := colspan(cell); span > 1 {
+				builder.WriteString(fmt.Sprintf(` colspan="%d"`, span))
+			}
+			if span := rowspan(cell); span > 1 {
+				builder.WriteString(fmt.Sprintf(` rowspan="%d"`, span))
+			}
+			if alignment, _, _ := stringAttr(cell.Attrs, "alignment"); alignment != "" {
+				builder.WriteString(` align="` + alignment + `"`)
+			}
+			builder.WriteString(">" + content + "</" + cellTag + ">")
+		}
+		builder.WriteString("</tr>\n")
+
+		switch rowIndex {
+		case 0:
+			builder.WriteString("</thead>\n")
+		default:
+			if rowIndex == len(node.Content)-1 {
+				builder.WriteString("</tbody>\n")
+			}
+		}
+	}
+
+	builder.WriteString("</table>")
+	return builder.String(), nil
+}
+
+func (r *markdownRenderer) htmlCell(cell Node) (string, error) {
+	parts := make([]string, 0, len(cell.Content))
+	for _, block := range cell.Content {
+		rendered, err := r.htmlBlock(block)
+		if err != nil {
+			return "", err
+		}
+		rendered = strings.TrimSpace(rendered)
+		if rendered != "" {
+			parts = append(parts, rendered)
+		}
+	}
+
+	return strings.Join(parts, "<br>"), nil
+}
+
+func (r *markdownRenderer) htmlBlock(node Node) (string, error) {
+	switch node.Type {
+	case "paragraph":
+		return r.htmlInline(node.Content)
+	case "heading":
+		inner, err := r.htmlInline(node.Content)
+		if err != nil {
+			return "", err
+		}
+		return "<strong>" + inner + "</strong>", nil
+	case "codeBlock":
+		content := ""
+		for _, child := range node.Content {
+			content += child.Text
+		}
+		return "<pre><code>" + html.EscapeString(content) + "</code></pre>", nil
+	case "blockquote":
+		inner, err := r.htmlCell(node)
+		if err != nil {
+			return "", err
+		}
+		return "<blockquote>" + inner + "</blockquote>", nil
+	case "horizontalRule":
+		return "<hr>", nil
+	case "pageBreak":
+		return "", nil
+	case "image":
+		src, _, _ := stringAttr(node.Attrs, "src")
+		alt, _, _ := stringAttr(node.Attrs, "alt")
+		return `<img src="` + html.EscapeString(src) + `" alt="` + html.EscapeString(alt) + `">`, nil
+	case "bulletList", "orderedList", "taskList":
+		tag := "ul"
+		if node.Type == "orderedList" {
+			tag = "ol"
+		}
+		var builder strings.Builder
+		builder.WriteString("<" + tag + ">")
+		for _, item := range node.Content {
+			inner, err := r.htmlCell(item)
+			if err != nil {
+				return "", err
+			}
+			builder.WriteString("<li>" + inner + "</li>")
+		}
+		builder.WriteString("</" + tag + ">")
+		return builder.String(), nil
+	default:
+		return "", fmt.Errorf("document: cannot render node type %q as an HTML table cell", node.Type)
+	}
+}
+
+func (r *markdownRenderer) htmlInline(nodes []Node) (string, error) {
+	var builder strings.Builder
+	for _, node := range nodes {
+		switch node.Type {
+		case "text":
+			rendered := html.EscapeString(node.Text)
+			rendered = strings.ReplaceAll(rendered, "\n", "<br>")
+			for index := len(node.Marks) - 1; index >= 0; index-- {
+				rendered = htmlWrapMark(node.Marks[index], rendered)
+			}
+			builder.WriteString(rendered)
+		case "hardBreak":
+			builder.WriteString("<br>")
+		default:
+			return "", fmt.Errorf("document: cannot render inline node type %q as HTML", node.Type)
+		}
+	}
+
+	return builder.String(), nil
+}
+
+func htmlWrapMark(mark Mark, text string) string {
+	if text == "" {
+		return ""
+	}
+
+	switch mark.Type {
+	case "bold":
+		return "<strong>" + text + "</strong>"
+	case "italic":
+		return "<em>" + text + "</em>"
+	case "strike":
+		return "<del>" + text + "</del>"
+	case "underline":
+		return "<u>" + text + "</u>"
+	case "code":
+		return "<code>" + text + "</code>"
+	case "link":
+		href, _, _ := stringAttr(mark.Attrs, "href")
+		return `<a href="` + html.EscapeString(href) + `">` + text + "</a>"
+	default:
+		return text
+	}
 }
 
 func colspan(cell Node) int {

@@ -12,7 +12,6 @@ import (
 	_ "image/png"
 	"io"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,6 +20,7 @@ import (
 	"fileforge-desktop/internal/document"
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/platform/fsx"
+	"fileforge-desktop/internal/platform/mimetype"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -403,7 +403,7 @@ func (s *DocumentService) PickImage() models.DocumentImageResponse {
 		return models.DocumentImageResponse{Message: "The image could not be read."}
 	}
 
-	mime := http.DetectContentType(data)
+	mime := mimetype.Detect(data)
 	switch mime {
 	case "image/png", "image/jpeg", "image/gif", "image/webp":
 	default:

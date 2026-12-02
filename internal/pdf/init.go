@@ -14,4 +14,12 @@ func init() {
 	registry.GetGlobalRegistry().SafeRegisterTool(NewRemovePagesTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewReorderTool())
 	registry.GetGlobalRegistry().SafeRegisterTool(NewExtractImagesTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewPDFToImagesTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewStampTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewNUpTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewFormsTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewProtectTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewFlattenTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewConformanceTool())
+	registry.GetGlobalRegistry().SafeRegisterTool(NewEinvoiceTool())
 }

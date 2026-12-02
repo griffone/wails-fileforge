@@ -23,8 +23,14 @@ contents:
     dst: "/usr/local/bin/fileforge-cli"
   - src: "./build/appicon.png"
     dst: "/usr/share/icons/hicolor/128x128/apps/fileforge-desktop.png"
+  # The desktop entry keeps Icon=appicon so the AppImage bundle (which stages
+  # the icon under its source basename) resolves it too.
+  - src: "./build/appicon.png"
+    dst: "/usr/share/icons/hicolor/128x128/apps/appicon.png"
   - src: "./build/linux/fileforge-desktop.desktop"
     dst: "/usr/share/applications/fileforge-desktop.desktop"
+  - src: "./build/linux/fileforge-desktop-mime.xml"
+    dst: "/usr/share/mime/packages/fileforge-desktop-mime.xml"
 
 # Default dependencies for Debian 12/Ubuntu 22.04+ with WebKit 4.1
 depends:

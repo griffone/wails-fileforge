@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"sync"
 
 	"fileforge-desktop/internal/recipes"
 	"fileforge-desktop/internal/registry"
@@ -54,18 +55,22 @@ type Deps struct {
 	Tooling  *services.ToolingService
 	Recipes  *recipes.Service
 	Policy   *Policy
+	Grants   *GrantPolicy
 	Audit    *AuditLog
 	Version  string
 	Stderr   io.Writer
 }
 
-// Server speaks MCP over stdio. Handlers run sequentially: one tools/call at a
-// time, which keeps stdout ordering trivial and avoids concurrent writes.
+// Server speaks MCP over stdio. Read-only requests are answered inline while a
+// tools/call runs in its own goroutine so the reader can still observe
+// notifications/cancelled. Every stdout write goes through one serialized
+// writer, which also carries progress notifications.
 type Server struct {
 	registry *registry.Registry
 	tooling  *services.ToolingService
 	recipes  *recipes.Service
 	policy   *Policy
+	grants   *GrantPolicy
 	audit    *AuditLog
 	version  string
 	stderr   io.Writer
@@ -87,11 +92,17 @@ func NewServer(deps Deps) *Server {
 		stderr = os.Stderr
 	}
 
+	grants := deps.Grants
+	if grants == nil {
+		grants = NewGrantPolicy(DefaultGrants())
+	}
+
 	server := &Server{
 		registry: deps.Registry,
 		tooling:  deps.Tooling,
 		recipes:  deps.Recipes,
 		policy:   deps.Policy,
+		grants:   grants,
 		audit:    deps.Audit,
 		version:  version,
 		stderr:   stderr,
@@ -114,8 +125,8 @@ func (s *Server) logf(format string, args ...any) {
 	fmt.Fprintf(s.stderr, "fileforge mcp: "+format+"\n", args...)
 }
 
-// Serve reads newline-delimited JSON-RPC from in and writes one response line
-// per request to out. Nothing else is ever written to out.
+// Serve reads newline-delimited JSON-RPC from in and writes one JSON-RPC line
+// per request, plus progress notifications, to out.
 func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	if ctx == nil {
 		ctx = context.Background()
@@ -127,8 +138,8 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 		return errors.New("mcp: output is nil")
 	}
 
-	writer := bufio.NewWriter(out)
-	defer func() { _ = writer.Flush() }()
+	writer := newRPCWriter(out)
+	defer writer.flush()
 
 	// A stdio read blocks until the client closes the pipe. Closing the reader
 	// on cancellation lets a signal terminate the server promptly.
@@ -147,6 +158,12 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxMessageBytes)
 
+	inflight := newInflightRegistry()
+	var workers sync.WaitGroup
+	// Waiting before the deferred reader-close goroutine sees done keeps every
+	// tool response inside the lifetime of Serve.
+	defer workers.Wait()
+
 	for scanner.Scan() {
 		if ctx.Err() != nil {
 			break
@@ -157,24 +174,33 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 			continue
 		}
 
-		response := s.handleLine(ctx, line)
-		if response == nil {
+		request, id, failure := s.parseRequestLine(line)
+		if failure != nil {
+			if err := writer.write(failure); err != nil {
+				return fmt.Errorf("write stdio response: %w", err)
+			}
 			continue
 		}
 
-		encoded, err := json.Marshal(response)
-		if err != nil {
-			s.logf("encode response: %v", err)
+		if id == nil {
+			if request.Method == cancelledNotificationMethod {
+				s.handleCancelledNotification(request.Params, inflight)
+			}
 			continue
 		}
-		if _, err := writer.Write(encoded); err != nil {
-			return fmt.Errorf("write stdio response: %w", err)
+
+		if request.Method == "tools/call" {
+			s.startToolCall(ctx, request, id, writer, inflight, &workers)
+			continue
 		}
-		if err := writer.WriteByte('\n'); err != nil {
-			return fmt.Errorf("write stdio response: %w", err)
+
+		response := s.dispatch(ctx, request, true)
+		if response == nil {
+			continue
 		}
-		if err := writer.Flush(); err != nil {
-			return fmt.Errorf("flush stdio response: %w", err)
+		response.ID = idOrNull(id)
+		if err := writer.write(response); err != nil {
+			return fmt.Errorf("write stdio response: %w", err)
 		}
 	}
 
@@ -186,6 +212,98 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	}
 
 	return nil
+}
+
+// parseRequestLine validates the envelope and returns the normalized id. A
+// failure is a complete response with a null id, matching the previous
+// behavior for malformed input.
+func (s *Server) parseRequestLine(line []byte) (rpcRequest, json.RawMessage, *rpcResponse) {
+	trimmed := bytes.TrimSpace(line)
+	if len(trimmed) == 0 {
+		return rpcRequest{}, nil, nil
+	}
+
+	var raw json.RawMessage
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return rpcRequest{}, nil, &rpcResponse{JSONRPC: "2.0", ID: nullID(), Error: &rpcError{Code: codeParseError, Message: "Parse error: invalid JSON"}}
+	}
+	trimmed = bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return rpcRequest{}, nil, &rpcResponse{JSONRPC: "2.0", ID: nullID(), Error: &rpcError{Code: codeParseError, Message: "Parse error: empty message"}}
+	}
+	if trimmed[0] == '[' {
+		return rpcRequest{}, nil, &rpcResponse{JSONRPC: "2.0", ID: nullID(), Error: &rpcError{Code: codeInvalidRequest, Message: "Invalid Request: batch messages are not supported"}}
+	}
+	if trimmed[0] != '{' {
+		return rpcRequest{}, nil, &rpcResponse{JSONRPC: "2.0", ID: nullID(), Error: &rpcError{Code: codeInvalidRequest, Message: "Invalid Request: expected a JSON object"}}
+	}
+
+	var request rpcRequest
+	if err := json.Unmarshal(trimmed, &request); err != nil {
+		return rpcRequest{}, nil, &rpcResponse{JSONRPC: "2.0", ID: nullID(), Error: &rpcError{Code: codeInvalidRequest, Message: "Invalid Request: malformed message"}}
+	}
+
+	id, idErr := normalizeID(request.ID)
+	if idErr != nil {
+		return rpcRequest{}, nil, &rpcResponse{JSONRPC: "2.0", ID: nullID(), Error: &rpcError{Code: codeInvalidRequest, Message: idErr.Error()}}
+	}
+	if request.JSONRPC != "2.0" {
+		return rpcRequest{}, id, &rpcResponse{JSONRPC: "2.0", ID: idOrNull(id), Error: &rpcError{Code: codeInvalidRequest, Message: `Invalid Request: jsonrpc must be "2.0"`}}
+	}
+	if strings.TrimSpace(request.Method) == "" {
+		return rpcRequest{}, id, &rpcResponse{JSONRPC: "2.0", ID: idOrNull(id), Error: &rpcError{Code: codeInvalidRequest, Message: "Invalid Request: method is required"}}
+	}
+
+	return request, id, nil
+}
+
+// startToolCall runs one tools/call in a goroutine so the reader stays free to
+// observe cancellation and progress notifications.
+func (s *Server) startToolCall(parent context.Context, request rpcRequest, id json.RawMessage, writer *rpcWriter, inflight *inflightRegistry, workers *sync.WaitGroup) {
+	key := requestIDKey(id)
+	ctx, cancel := context.WithCancel(parent)
+	entry := newInflightRequest(key, cancel)
+	inflight.add(entry)
+
+	workers.Add(1)
+	go func() {
+		defer workers.Done()
+		defer inflight.remove(key)
+		defer cancel()
+
+		result, rpcErr := s.callTool(ctx, request.Params, writer.notifyProgress)
+		if entry.cancelled() {
+			// The client cancelled this request; MCP says not to answer it.
+			return
+		}
+
+		response := resultResponse(result)
+		if rpcErr != nil {
+			response = &rpcResponse{JSONRPC: "2.0", Error: rpcErr}
+		}
+		response.ID = idOrNull(id)
+		if err := writer.write(response); err != nil {
+			s.logf("write stdio response: %v", err)
+		}
+	}()
+}
+
+func (s *Server) handleCancelledNotification(params json.RawMessage, inflight *inflightRegistry) {
+	requestID, reason, err := decodeCancellation(params)
+	if err != nil {
+		return
+	}
+	id, idErr := normalizeID(requestID)
+	if idErr != nil || id == nil {
+		return
+	}
+	if !inflight.cancel(requestIDKey(id)) {
+		return
+	}
+
+	if reason != "" {
+		s.logf("request %s cancelled: %s", string(id), reason)
+	}
 }
 
 type rpcRequest struct {
@@ -301,7 +419,7 @@ func (s *Server) dispatch(ctx context.Context, request rpcRequest, hasID bool) *
 	case "tools/list":
 		return resultResponse(map[string]any{"tools": s.toolList()})
 	case "tools/call":
-		result, rpcErr := s.callTool(ctx, request.Params)
+		result, rpcErr := s.callTool(ctx, request.Params, nil)
 		if rpcErr != nil {
 			return &rpcResponse{JSONRPC: "2.0", Error: rpcErr}
 		}
@@ -333,8 +451,10 @@ func (s *Server) initialize(params json.RawMessage) any {
 			"version": s.version,
 		},
 		"instructions": "FileForge local file tools. Every input path, output directory and path-valued option must " +
-			"resolve inside a folder the user granted from the terminal with `" + grantCommand + "`. This server cannot " +
-			"add, remove or list grants. Call plan_job or plan_recipe first, then run_job or run_recipe.",
+			"resolve inside a folder the user granted from the terminal with `" + grantCommand + "`. Each FileForge " +
+			"tool must also be granted with `" + toolGrantCommand + "`; tools outside the grant list are absent from " +
+			"list_tools and refused by run_job. This server cannot add, remove or list grants. Call plan_job or " +
+			"plan_recipe first, then run_job or run_recipe; use job_status and cancel_job to follow and stop a run.",
 	}
 }
 
@@ -363,7 +483,7 @@ func (s *Server) toolList() []map[string]any {
 	return tools
 }
 
-func (s *Server) callTool(ctx context.Context, params json.RawMessage) (any, *rpcError) {
+func (s *Server) callTool(ctx context.Context, params json.RawMessage, emit func(token any, progress, total float64, message string) error) (any, *rpcError) {
 	if len(bytes.TrimSpace(params)) == 0 {
 		return nil, &rpcError{Code: codeInvalidParams, Message: "Invalid params: tools/call requires params"}
 	}
@@ -371,6 +491,7 @@ func (s *Server) callTool(ctx context.Context, params json.RawMessage) (any, *rp
 	var request struct {
 		Name      string          `json:"name"`
 		Arguments json.RawMessage `json:"arguments"`
+		Meta      json.RawMessage `json:"_meta"`
 	}
 	if err := json.Unmarshal(params, &request); err != nil {
 		return nil, &rpcError{Code: codeInvalidParams, Message: "Invalid params: malformed tools/call params"}
@@ -394,7 +515,13 @@ func (s *Server) callTool(ctx context.Context, params json.RawMessage) (any, *rp
 		return nil, &rpcError{Code: codeInvalidParams, Message: "Invalid params: arguments must be a JSON object"}
 	}
 
-	payload, isError := definition.Handler(ctx, json.RawMessage(arguments))
+	meta := &toolCallMeta{emit: emit}
+	if emit != nil {
+		meta.progressToken = decodeProgressToken(request.Meta)
+	}
+	defer meta.closeProgress()
+
+	payload, isError := definition.Handler(withToolCallMeta(ctx, meta), json.RawMessage(arguments))
 	text, err := json.Marshal(payload)
 	if err != nil {
 		return nil, &rpcError{Code: codeInternalError, Message: fmt.Sprintf("encode %s result: %v", name, err)}

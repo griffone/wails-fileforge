@@ -17,6 +17,15 @@
           }
         </div>
       </div>
+      @if (networkBadge(currentJob); as badge) {
+        <span
+          class="badge network-badge"
+          [class.badge-neutral]="badge.tone === 'neutral'"
+          [class.badge-info]="badge.tone === 'info'"
+          [title]="badge.title"
+          [attr.aria-label]="badge.title"
+        >{{ badge.text }}</span>
+      }
     </div>
 
     <div class="result-body">
@@ -33,7 +42,9 @@
             >
               <span class="result-file">
                 <span class="result-name" [title]="row.path">{{ row.name }}</span>
-                @if (row.grouped) {
+                @if (row.renameFrom) {
+                  <span class="result-meta mono">{{ row.renameFrom }} → {{ row.name }}</span>
+                } @else if (row.grouped) {
                   <span class="result-meta mono" [title]="row.path">{{ row.path }}</span>
                 } @else if (row.meta) {
                   <span class="result-meta mono">{{ row.meta }}</span>

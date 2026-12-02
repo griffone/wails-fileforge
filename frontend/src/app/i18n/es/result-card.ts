@@ -1,4 +1,10 @@
 export const resultCardEs = {
+  'resultCard.network.none': 'Sin red',
+  'resultCard.network.noneTitle': 'FileForge no hizo ninguna solicitud de red durante este trabajo.',
+  'resultCard.network.attributed': 'Descargado desde {host}',
+  'resultCard.network.attributedTitle': 'El descargador contactó {host} en tu nombre.',
+  'resultCard.network.used': 'Usó la red',
+  'resultCard.network.usedTitle': 'Este trabajo contactó la red. Ajustes → Privacidad lista los hosts.',
   'resultCard.convertedAria': 'Archivos convertidos',
   'resultCard.failedAria': 'Archivos con error',
   'resultCard.showInFolder': 'Mostrar en la carpeta',
@@ -65,6 +71,12 @@ export const resultCardEs = {
   'resultCard.verb.reordered': 'reordenados',
   'resultCard.verb.with-pages-removed': 'con páginas eliminadas',
   'resultCard.verb.downloaded': 'descargados',
+  'resultCard.verb.hashed': 'con hash calculado',
+  'resultCard.verb.verified': 'verificados',
+  'resultCard.verb.rendered': 'convertidos',
+  'resultCard.verb.resized': 'redimensionados',
+  'resultCard.verb.exported': 'exportados',
+  'resultCard.verb.renamed': 'renombrados',
   'resultCard.runAgain': 'Ejecutar de nuevo',
   'resultCard.runAgain.aria':
     'Ejecutar este trabajo otra vez con las mismas entradas y opciones',

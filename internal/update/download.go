@@ -98,7 +98,7 @@ func (p *Provider) streamTo(ctx context.Context, release *Release, dst io.Writer
 	}
 	response, err := p.client.Do(request)
 	if err != nil {
-		return digest, 0, fmt.Errorf("%w: %v", ErrNetwork, err)
+		return digest, 0, fmt.Errorf("%w: %w", ErrNetwork, err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {

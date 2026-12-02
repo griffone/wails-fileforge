@@ -11,6 +11,7 @@ import (
 
 	"github.com/h2non/bimg"
 
+	imagefmt "fileforge-desktop/internal/image"
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/pdf"
 	"fileforge-desktop/internal/toolchain"
@@ -27,25 +28,32 @@ type Options struct {
 	OCR      func(context.Context) models.OCRCapabilitiesResponse
 	Managed  func() ManagedRuntime
 	Vips     func() (version string, formats int)
+	// Formats overrides the HEIF/AVIF probe. Nil reads the cached libvips
+	// probe in internal/image.
+	Formats func() imagefmt.FormatSupport
 }
 
 // ManagedRuntime is the managed-toolchain snapshot rendered by the capability
 // panel. It is a value, not a live service, so tests can inject a machine state.
 type ManagedRuntime struct {
-	DataDir            string
-	DataDirError       error
-	PDF2DOCX           bool
-	RembgReady         bool
-	RembgReason        string
-	RembgModelReady    bool
-	RembgModelReason   string
-	UpscaleReady       bool
-	UpscaleReason      string
-	UpscaleModelReady  bool
-	UpscaleModelReason string
-	UpscaleAnimeReady  bool
-	UpscaleAnimeReason string
-	Whisper            engine.TranscriptionCapabilities
+	DataDir              string
+	DataDirError         error
+	PDF2DOCX             bool
+	RembgReady           bool
+	RembgReason          string
+	RembgModelReady      bool
+	RembgModelReason     string
+	UpscaleReady         bool
+	UpscaleReason        string
+	UpscaleModelReady    bool
+	UpscaleModelReason   string
+	UpscaleAnimeReady    bool
+	UpscaleAnimeReason   string
+	AnonymizeReady       bool
+	AnonymizeReason      string
+	AnonymizeModelReady  bool
+	AnonymizeModelReason string
+	Whisper              engine.TranscriptionCapabilities
 }
 
 // Detect probes the real machine: binaries through exec.LookPath, OCR
@@ -79,6 +87,10 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 	if vips == nil {
 		vips = linkedVipsRuntime
 	}
+	formats := opts.Formats
+	if formats == nil {
+		formats = imagefmt.ImageFormatSupport
+	}
 
 	ocrCapabilities := ocr(ctx)
 	languages := ocrCapabilities.Languages
@@ -95,6 +107,7 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 	pdftoppm := binaryAvailable("pdftoppm")
 	pdftotext := binaryAvailable("pdftotext")
 	_, gs := toolchain.ResolveGhostscript(lookPath)
+	_, sevenZip := toolchain.ResolveSevenZip(lookPath)
 	ffmpeg := binaryAvailable("ffmpeg")
 	ffprobe := binaryAvailable("ffprobe")
 	cwebp := binaryAvailable("cwebp")
@@ -114,12 +127,25 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 		tesseractDetail = "Languages: " + strings.ToUpper(strings.Join(languages, ", "))
 	}
 
+	verapdf := binaryAvailable("verapdf") || binaryAvailable("verapdf.bat")
+
 	vipsVersion, vipsFormats := vips()
 	vipsAvailable := strings.TrimSpace(vipsVersion) != "" && vipsFormats > 0
 	vipsDetail := "Not available"
 	if vipsAvailable {
 		vipsDetail = fmt.Sprintf("libvips %s, %d formats", strings.TrimSpace(vipsVersion), vipsFormats)
 	}
+
+	formatSupport := formats()
+	heifRead := formatSupport.ReadHEIF
+	heifReadDetail := "Reads iPhone HEIC/HEIF photos (decode only; no HEVC encoder is bundled)"
+	heifReadSuggestion := suggestion(heifRead, "Rebuild libvips with libheif (libde265/ffmpeg HEVC decoder) to read HEIC/HEIF.")
+	avifRead := formatSupport.ReadAVIF
+	avifReadDetail := "Reads AVIF images"
+	avifReadSuggestion := suggestion(avifRead, "Rebuild libvips with libheif and an AV1 decoder (dav1d, aom or ffmpeg).")
+	avifWrite := formatSupport.WriteAVIF
+	avifWriteDetail := "Writes AVIF images"
+	avifWriteSuggestion := suggestion(avifWrite, "Rebuild libvips with libheif and an AV1 encoder (aom, rav1e or SVT-AV1) to write AVIF.")
 
 	managedState := managed()
 
@@ -164,6 +190,21 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 		upscaleDetail = "Engine installed, but the illustration model is not ready"
 		upscaleSuggestion = managedReason(managedState.UpscaleAnimeReason,
 			"Run Install / repair to download the illustration upscale model.")
+	}
+
+	anonymizeAvailable := managedState.AnonymizeReady && managedState.AnonymizeModelReady
+	anonymizeDetail := "Not installed"
+	anonymizeSuggestion := ""
+	switch {
+	case anonymizeAvailable:
+		anonymizeDetail = "Face detection engine and model"
+	case !managedState.AnonymizeReady:
+		anonymizeSuggestion = managedReason(managedState.AnonymizeReason,
+			"Run Install / repair to install the face detection engine.")
+	case !managedState.AnonymizeModelReady:
+		anonymizeDetail = "Engine installed, but the face detection model is not ready"
+		anonymizeSuggestion = managedReason(managedState.AnonymizeModelReason,
+			"Run Install / repair to download the face detection model.")
 	}
 
 	whisper := managedState.Whisper
@@ -216,6 +257,22 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 			Suggestion: suggestion(gs, "Install Ghostscript (gswin64c on Windows) to reach PDF target sizes."),
 		},
 		{
+			ID:         "verapdf",
+			Label:      "veraPDF",
+			Available:  verapdf,
+			Required:   false,
+			Detail:     "Authoritative PDF/A and PDF/UA validation",
+			Suggestion: suggestion(verapdf, "Install Java 8-21 and the veraPDF CLI to enable authoritative PDF/A and PDF/UA validation."),
+		},
+		{
+			ID:         "sevenzip",
+			Label:      "7-Zip",
+			Available:  sevenZip,
+			Required:   false,
+			Detail:     "Optional 7z, RAR, AES-256 ZIP and archive integrity checks",
+			Suggestion: suggestion(sevenZip, "Install 7-Zip (7z or 7za) to create 7z or encrypted archives and extract RAR, 7z and split volumes."),
+		},
+		{
 			ID:         "ffmpeg",
 			Label:      "ffmpeg",
 			Available:  ffmpeg,
@@ -238,6 +295,30 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 			Required:   true,
 			Detail:     vipsDetail,
 			Suggestion: suggestion(vipsAvailable, "Rebuild FileForge against libvips (8.5 or newer) with its image loaders; every image tool needs it."),
+		},
+		{
+			ID:         "heif-read",
+			Label:      "HEIC/HEIF read",
+			Available:  heifRead,
+			Required:   false,
+			Detail:     heifReadDetail,
+			Suggestion: heifReadSuggestion,
+		},
+		{
+			ID:         "avif-read",
+			Label:      "AVIF read",
+			Available:  avifRead,
+			Required:   false,
+			Detail:     avifReadDetail,
+			Suggestion: avifReadSuggestion,
+		},
+		{
+			ID:         "avif-write",
+			Label:      "AVIF write",
+			Available:  avifWrite,
+			Required:   false,
+			Detail:     avifWriteDetail,
+			Suggestion: avifWriteSuggestion,
 		},
 		{
 			ID:         "cwebp",
@@ -270,6 +351,14 @@ func DetectWith(ctx context.Context, opts Options) models.LocalCapabilitiesRespo
 			Required:   false,
 			Detail:     upscaleDetail,
 			Suggestion: upscaleSuggestion,
+		},
+		{
+			ID:         "anonymize",
+			Label:      "Face anonymisation pack",
+			Available:  anonymizeAvailable,
+			Required:   false,
+			Detail:     anonymizeDetail,
+			Suggestion: anonymizeSuggestion,
 		},
 		{
 			ID:         "whisper",
@@ -308,6 +397,8 @@ func detectManagedRuntime() ManagedRuntime {
 	state.UpscaleReady, state.UpscaleReason = toolchain.ManagedUpscaleRuntimeState(dataDir)
 	state.UpscaleModelReady, state.UpscaleModelReason = toolchain.ManagedUpscaleModelState(dataDir)
 	state.UpscaleAnimeReady, state.UpscaleAnimeReason = toolchain.ManagedUpscaleAnimeModelState(dataDir)
+	state.AnonymizeReady, state.AnonymizeReason = toolchain.ManagedAnonymizeRuntimeState(dataDir)
+	state.AnonymizeModelReady, state.AnonymizeModelReason = toolchain.ManagedAnonymizeModelState(dataDir)
 	state.Whisper = engine.DetectTranscriptionCapabilities("", "")
 
 	return state

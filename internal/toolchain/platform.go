@@ -304,6 +304,48 @@ func RembgModelURL(model string) (string, error) {
 	return rembgModelReleaseBaseURL + RembgModelFileName(normalized), nil
 }
 
+// Metadata for the pinned face-detection model used by the anonymisation tools.
+// It is YuNet from the OpenCV Zoo, exported for OpenCV 5.x with a dynamic
+// NCHW input, so the bridge feeds each image at its own padded size instead of
+// stretching it to a fixed square. Values were captured on 2026-12-02: the
+// OpenCV Zoo master file at commit 26cc381e4d2594bb9f47a26eb8fd96c94a13660d
+// publishes the LFS oid and size below, and a fresh download was hashed
+// locally to confirm both. The model directory carries an MIT licence
+// (Copyright (c) 2020 Shiqi Yu); the zoo repository root is Apache-2.0.
+const (
+	faceModelFileName        = "face_detection_yunet_2026may.onnx"
+	faceModelURL             = "https://github.com/opencv/opencv_zoo/raw/26cc381e4d2594bb9f47a26eb8fd96c94a13660d/models/face_detection_yunet/face_detection_yunet_2026may.onnx"
+	faceModelSizeBytes int64 = 229738
+	faceModelSHA256          = "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"
+)
+
+// FaceModelSpec describes the pinned face-detection model.
+type FaceModelSpec struct {
+	FileName  string
+	URL       string
+	SizeBytes int64
+	SHA256    string
+}
+
+// DefaultFaceModelSpec returns the validated metadata of the pinned face
+// detection model.
+func DefaultFaceModelSpec() FaceModelSpec {
+	return defaultFaceModelSpec()
+}
+
+func defaultFaceModelSpec() FaceModelSpec {
+	return FaceModelSpec{
+		FileName:  faceModelFileName,
+		URL:       faceModelURL,
+		SizeBytes: faceModelSizeBytes,
+		SHA256:    faceModelSHA256,
+	}
+}
+
+// faceModelSpec is the model the installer manages. It is a variable so tests
+// can substitute a small fake payload; production never overwrites it.
+var faceModelSpec = defaultFaceModelSpec()
+
 // Supported upscale models. Both models are pinned downloads installed by the
 // standard toolchain; the option values are kept for request and preference
 // compatibility. UpscaleModelAnime is the upstream name of the weight set and

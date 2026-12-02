@@ -4,6 +4,7 @@ export const categoriesEs = {
   'categories.image': 'Imagen',
   'categories.pdf': 'PDF',
   'categories.docs': 'Documentos',
+  'categories.files': 'Archivos',
   'categories.video': 'Video',
   'categories.audio': 'Audio',
   'categories.system': 'Sistema',

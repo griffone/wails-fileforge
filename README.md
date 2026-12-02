@@ -1,8 +1,8 @@
 # FileForge Desktop
 
-A local-first file workbench for Windows, macOS and Linux. FileForge wraps a growing set of conversion and editing tools in a single desktop app: image convert/crop/annotate/compress/watermark/OCR/background removal, PDF merge/split/crop/optimize/OCR/from-images/to-DOCX, Markdown and DOCX to PDF, a rich-text document editor that exports Markdown/DOCX/PDF, video convert/trim/merge/transcribe, audio extract/convert/normalize, URL downloads, and audio-in-video sync, plus curated recipes.
+A local-first file workbench for Windows, macOS and Linux. FileForge wraps a growing set of conversion and editing tools in a single desktop app: image convert/crop/annotate/compress/watermark/OCR/background removal/face anonymisation, PDF merge/split/crop/optimize/OCR/from-images/to-DOCX, Markdown and DOCX to PDF, a rich-text document editor that exports Markdown/DOCX/PDF, video convert/trim/merge/transcribe/face anonymisation, audio extract/convert/normalize, URL downloads, and audio-in-video sync, plus curated recipes.
 
-Everything runs on your machine. There are no uploads, accounts, or cloud calls. Background removal and local upscaling install with the rest of the managed toolchain: the first-run setup (or Settings → Tools & Models) downloads their engines and models, and images never leave the machine. The upscale engine and both pinned models (photo and illustration) are checksum-verified downloads that share one ONNX environment with background removal; the illustration choice has an optional advanced override for your own ONNX file. See [docs/upscale.md](docs/upscale.md).
+Everything runs on your machine. There are no uploads, no accounts, and no FileForge cloud service. Background removal, local upscaling and face anonymisation install with the rest of the managed toolchain: the first-run setup (or Settings → Tools & Models) downloads their engines and models, and images never leave the machine. The upscale engine and both pinned models (photo and illustration) are checksum-verified downloads that share one ONNX environment with background removal and face detection; the illustration choice has an optional advanced override for your own ONNX file. See [docs/upscale.md](docs/upscale.md) and [docs/anonymize.md](docs/anonymize.md).
 
 Insights, the dashboard in the navigation rail, reads a bounded local aggregate of terminal job outcomes — counts, sizes, timings and format pairs — and never records paths, file names or contents. Recording can be turned off, cleared or exported from Settings → Local statistics. See [docs/insights.md](docs/insights.md).
 
@@ -10,10 +10,12 @@ Insights, the dashboard in the navigation rail, reads a bounded local aggregate 
 
 | Domain | Tools |
 | --- | --- |
-| Image | Convert (PNG/JPG/WebP/GIF), Crop, Annotate (text, arrow, box, blur, redact), Compress to target size, Watermark (text/logo), OCR, Remove background, Upscale 2x/4x — single and batch |
-| PDF | Merge (explicit order), Split (pages, ranges, page count or bookmarks), Crop (presets or margins), Optimize (compression + metadata), OCR (searchable PDF + text sidecar), Images → PDF, PDF → DOCX |
-| Documents | Markdown → PDF (optional header/footer, single and batch), DOCX → PDF (bundled pure-Go renderer, single and batch) |
-| Video | Convert, Trim, Merge, Transcribe (Whisper), Audio in Video (replace or section-based sync) |
+| Image | Convert (PNG/JPG/WebP/AVIF; reads HEIC/HEIF), Crop, Annotate (text, arrow, box, blur, redact), Compress to target size (AVIF output; HEIC input), Resize (presets, percent, exact; AVIF output; HEIC input), Watermark (text/logo), OCR, Remove background, Upscale 2x/4x, Anonymize faces (blur/mosaic) — single and batch |
+| PDF | Merge (explicit order), Split (pages, ranges, page count or bookmarks), Crop (presets or margins), Optimize (compression + metadata), OCR (searchable PDF + text sidecar), Stamp (page numbers, Bates, watermark, image), N-up and booklet imposition, Forms (list/fill/lock, JSON and CSV), Protect (AES-128/256, decrypt, permissions), Flatten (field lock, visual annotation flatten), Conformance (PDF/A and PDF/UA readiness, optional veraPDF), E-Invoice (Factur-X/ZUGFeRD CII profile and arithmetic), Images → PDF, PDF → DOCX, Pages → PNG/JPEG (72–600 DPI) |
+| Documents | Markdown → PDF (optional header/footer, single and batch), DOCX → PDF (bundled pure-Go renderer, single and batch), Document → Markdown (DOCX/PDF/HTML/EPUB/TXT with a per-feature fidelity report) |
+| Files | Checksums (SHA-256, SHA-1, MD5: write `sha256sum`-compatible sidecars or verify files against them), Batch rename (template + counter + metadata tokens, in-place with preview and undo), Create archive (ZIP/TAR/TAR.GZ natively; 7z and AES-256 with 7-Zip), Extract archive (content-detected ZIP/TAR/TAR.GZ natively; 7z/RAR/split volumes with 7-Zip; integrity test) |
+| Library | Exact duplicates (SHA-256), Similar images and videos (64-bit dHash + Hamming threshold), Big files (top N + folder rollup), Broken files (image/PDF/media decode probes) — all read-only folder scans |
+| Video | Convert, Trim, Merge, Transcribe (Whisper), Audio in Video (replace or section-based sync), GIF export (paletted clip), Contact sheet (sampled preview grid), Anonymize faces (blur/mosaic, audio preserved) |
 | Audio | Extract (with optional time range), Convert, Normalize (EBU R128) |
 | Web | Download (links → MP4 at a real available resolution, or MP3 at a chosen bitrate) |
 | Writing | Document Editor (rich text with headings, lists, tables, images, page setup → Markdown/DOCX/PDF) |
@@ -32,6 +34,18 @@ managed Ghostscript. Standard business documents convert with their text,
 styles, tables and images; complex desktop-publishing layouts, exact
 floating-shape wrapping and some SmartArt diagrams may differ from Word.
 
+PDF Conformance inspects the same PDF/A claim without rewriting the file: the
+built-in readiness check reports the XMP identifier, output intent, embedded
+fonts, tagging, language and figure alt text, and veraPDF authoritative
+validation runs the reference validator when it is installed. The built-in
+result is not a certificate. See [docs/conformance.md](docs/conformance.md).
+
+PDF E-Invoice reads the Factur-X or ZUGFeRD CII XML inside a PDF, names the
+profile, parses the parties, lines, tax breakdown and totals, and re-adds the
+arithmetic. It is a structural and arithmetic inspection, not an EN 16931 or
+Schematron certification, and it never rewrites the PDF. See
+[docs/einvoice.md](docs/einvoice.md).
+
 ## Background tasks
 
 Tool jobs and recipe runs keep running when you switch tools. The Activity button in the topbar shows how many tasks are running and opens a drawer with their stage, progress, elapsed time, ETA, cancel and open actions. When a task finishes, the app shows an in-app toast and, if the window is in the background, a desktop notification. Recently finished jobs survive an app restart.
@@ -47,8 +61,12 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Run again:** Image Compress, PDF Optimize, DOCX → PDF and Video Transcribe store the last submitted request and offer "Run again with the same settings", which re-plans the same inputs and produces a collision-safe new output.
 - **Drag reorder:** PDF Merge, Video Merge and multi-input recipes accept drag reordering. The move-up/move-down buttons remain as the keyboard-accessible fallback.
 - **Document thumbnails:** DOCX and Markdown inputs render a first-page thumbnail through the same in-process document engines as the conversion tools, then the shared PDF preview pipeline (`pdftoppm`). Oversized or corrupt documents degrade to the typed "no preview" state instead of failing the card.
-- **Capability panel:** Settings → Tools & Models reports every dependency it can detect — `pdftoppm`, `tesseract`, `pdftotext`, `gs`, `ffmpeg`, `ffprobe`, `libvips`, `cwebp`, `pdf2docx`, `yt-dlp`, Deno, background removal, the upscale engine and both upscale models, and Whisper — with install guidance for each missing one.
+- **Capability panel:** Settings → Tools & Models reports every dependency it can detect — `pdftoppm`, `tesseract`, `pdftotext`, `gs`, `7z`, `ffmpeg`, `ffprobe`, `libvips`, HEIC/HEIF read, AVIF read/write, `cwebp`, `pdf2docx`, `yt-dlp`, Deno, background removal, the upscale engine and both upscale models, and Whisper — with install guidance for each missing one.
 - **Document editor:** write and lay out a document with headings, lists, tables, images, paragraph styles, a cover page, an automatic table of contents, section numbering, footnotes, page setup and a header/footer, then export it to Markdown, DOCX or PDF. It imports existing Markdown and DOCX files (reporting everything it cannot preserve), keeps self-contained `.ffdoc` projects with embedded images, and autosaves drafts locally (`docs/editor.md`).
+- **Markdown export reports what it lost:** DOCX, HTML and EPUB convert through the canonical document model; PDF reads the `pdftotext` text layer and only OCRs a scanned page when the user enables it. The result carries per-feature counts parsed back with goldmark (headings, tables, images, links, lists, code blocks) plus explicit warnings for every dropped style, reconstructed table, detected column layout and OCR page. Images are content-hash deduped into `<name>_assets/` and every link is verified to resolve. See [docs/doc-to-markdown.md](docs/doc-to-markdown.md).
+- **Archives stay honest:** ZIP, TAR and TAR.GZ create and extract natively; 7z, RAR, split volumes, AES-256 ZIP and `7z t` are detected from the host's 7-Zip binary and refused with a typed dependency error when it is absent. Extraction proves zip-slip safety, applies entry/size/ratio caps, never overwrites a file, and can test an archive without writing anything. Passwords never reach plans, results, events, history, logs or the MCP audit. See [docs/archive.md](docs/archive.md).
+- **Library scans are read-only and bounded:** the Library page finds exact duplicates, perceptually similar images and videos, the largest files with a per-folder rollup, and files that fail their decode probe. Similarity uses a 64-bit dHash on a 9×8 thumbnail with an adjustable Hamming threshold; groups show every distance, the representative and the matched video timestamps. Broken files always carry a typed reason. The plan shows the caps (500,000 files walked, 5,000 images / 500 videos per run, 20 GiB hashed) before anything is read, and nothing is ever deleted, moved or written. See [docs/similarity.md](docs/similarity.md).
+- **Open with FileForge:** the Windows installer and the Linux packages register the curated file types above, and an OS launch opens the matching tool with every selected path already queued. Unknown extensions fall back to the tool catalog. Linux intake is cold-start only, and macOS packaging is not shipped yet. See [docs/os-integration.md](docs/os-integration.md).
 - **One run pipeline:** every tool page uses `ToolRunController` for plan → run → observe → verify → undo, and one shared status vocabulary (`frontend/src/app/utils/job-status.ts`) renders job states consistently in the job card, activity drawer, result card and Home.
 - **Insights:** the dashboard charts files, bytes, speed, reliability and an estimated time saved from an aggregate kept on this machine. Settings → Local statistics turns recording off, clears the data after a blocking confirmation, and exports any range as JSON or CSV. The aggregate never stores paths, file names or contents.
 
@@ -142,21 +160,26 @@ would be unreachable. Run it from the extracted directory instead.
 ### MCP server
 
 `fileforge-cli mcp serve` exposes the toolbox to MCP clients (Claude Desktop,
-Cursor, OpenCode, any stdio client) with a terminal-managed folder allowlist.
-The server offers six tools — `list_tools`, `plan_job`, `run_job`,
-`list_recipes`, `plan_recipe`, `run_recipe` — and nothing that moves or deletes
-existing files. Prefer `plan_*` before `run_*`: the plan shows the exact
-destination without writing anything.
+Cursor, OpenCode, any stdio client) with terminal-managed folder and per-tool
+grants. The server offers eight tools — `list_tools`, `plan_job`, `run_job`,
+`job_status`, `cancel_job`, `list_recipes`, `plan_recipe`, `run_recipe` — with
+progress notifications and request cancellation on stdio. Nothing it exposes
+moves or deletes existing files. Prefer `plan_*` before `run_*`: the plan shows
+the exact destination without writing anything.
 
 ```bash
 fileforge-cli mcp allow ~/Documents/Exports   # grant a folder first
-fileforge-cli mcp list
+fileforge-cli mcp list tools                  # review allow/deny tool grants
+fileforge-cli mcp deny tool.pdf.protect       # deny a tool or domain
 ```
 
 An empty allowlist denies everything, paths are resolved through symlinks before
-the check, and every run is appended to `mcp_audit.log`. No MCP tool can grant
-permissions; only the terminal can. See [docs/mcp.md](docs/mcp.md) for client
-configuration, the tool arguments and the limitations.
+the check, a deny entry wins over an allow entry, and `tool.files.*` plus
+`tool.pdf.protect` are denied by default. Every run is appended to
+`mcp_audit.log` without option values. No MCP tool can grant permissions; only
+the terminal can, and clients must be restarted to reload grants. See
+[docs/mcp.md](docs/mcp.md) for client configuration, the grant schema, progress
+and cancellation, and the limitations.
 
 The Windows build stages the exe and copies only the libvips DLLs reachable
 from it (`scripts/prune-windows-dlls.py`), writes the portable ZIP with maximum
@@ -324,6 +347,7 @@ odd/tasks/                       Organic development task tracking
 
 ## Known limitations
 
+- **Markdown export is honest, not lossless.** DOCX headers/footers/footnotes, PDF images and PDF table structure, remote HTML images and links wrapped around images are not exported; each loss is a warning in the fidelity report. DOCX lists are read from Word numbering when the package exposes it; continuation paragraphs without numbering close the list. PDF tables and column detection are whitespace heuristics. See [docs/doc-to-markdown.md](docs/doc-to-markdown.md).
 - **DOCX → PDF is standard fidelity, not Word-identical.** Complex desktop-publishing layouts, exact floating-shape wrapping and some SmartArt diagrams may differ. The tool manifest and the page both state "standard fidelity" (`internal/doc/tool_docx_to_pdf.go`, `doc-docx-to-pdf.spec.ts`).
 - **The DOCX renderer is pinned at a pre-1.0 release.** `github.com/bobyeoh/docx2pdf-go v0.3.0` is pinned in `go.mod` and isolated behind `engine.DOCXRenderer`; PDF/A export also requires Ghostscript, and a missing `gs` is a dependency error rather than a silent downgrade.
 - **PDF Merge has no page-level progress.** `pdfcpu` merges in one call and exposes no page hook, so the job reports honest per-input stages instead of a percentage (`internal/pdf/tool_merge.go`, `internal/pdf/engine/merge.go`).
@@ -334,7 +358,7 @@ odd/tasks/                       Organic development task tracking
 - **Drag reorder is pointer-only.** The queues use native HTML5 drag events with no touch path; the move-up/move-down buttons remain the accessible and touch fallback (`components/tool-flow/file-queue.ts`).
 - **Option memory covers the pages that have an option model.** Image Annotate, PDF Merge and PDF to DOCX keep per-input or per-run state by design. "Run again" is available on every tool page because the run controller stores the last request centrally (`utils/tool-options.ts`, `utils/tool-run-controller.ts`).
 - **Redaction asks before it runs.** Any annotation set containing a `redact` operation goes through a blocking confirmation that states the change is irreversible (`components/image-annotate/`).
-- **MCP reads its allowlist at startup.** Changing grants requires restarting the MCP client; calls are synchronous with no progress notifications or cancel tool, and there is a 50-input cap (`internal/mcp/`).
+- **MCP reads its folder and tool grants at startup.** Changing either requires restarting the MCP client. Tool calls run in the server with progress notifications and `cancel_job`; there is no durable task handle, so a job cannot outlive the server process, and there is a 50-input cap (`internal/mcp/`).
 - **The CLI is not inside the Linux AppImage.** The generated `AppRun` launches the app only, so the CLI ships beside the AppImage instead of being unreachable inside it.
 - **Auto-update needs a public release feed and a pinned key.** Development builds and builds without an injected public key report updates as unavailable, an AppImage replaces itself, and a deb/rpm/arch install is told to use its package manager and is never offered a download (`internal/update/gate.go`).
 - **Windows auto-update is unverified.** The path downloads the signed installer and runs it after consent, but it has not been exercised on a Windows host.
@@ -343,6 +367,8 @@ odd/tasks/                       Organic development task tracking
 - **The document editor exports honestly, not identically.** DOCX lists use styles plus a marker run because the writer cannot create numbering definitions, so Word does not renumber them; DOCX footnotes become an endnotes section; a DOCX table of contents needs a manual field update; PDF rowspans merge only within a page; Markdown drops colour, alignment, the cover and the TOC. DOCX imports lose list numbering, headers/footers and footnotes, and Markdown imports reset document settings — every loss is listed in the warnings dialog. CJK is outside the bundled PDF fonts (`internal/document/`, `docs/editor.md`).
 - **Audio-in-video sync measures, it does not guess.** Confidence below 0.5 means "could not measure" and the export asks for explicit confirmation; drift is reported in ppm but not corrected by stretching audio — section-based placement is the supported fix. Analysis refuses inputs longer than 6 hours per side and jobs are capped at 100 sections (`internal/media/analysis/`, `internal/video/engine/audiomix.go`).
 - **Insights is an estimate over a bounded window.** Time saved multiplies successful items by documented manual baselines, so it is an order of magnitude, not a measurement. Daily history keeps at most 400 local-calendar days and previous-period deltas appear only when the previous window is fully covered (`internal/insights/`, `internal/metrics/store.go`, [docs/insights.md](docs/insights.md)).
+- **HEIC is read-only, AVIF is probe-gated, JXL is deferred.** HEIC/HEIF input works only when the user's libvips has a HEVC decoder; no HEVC encoder is ever bundled because of its patent licensing. AVIF read and write are probed at runtime (the bimg v1.1.9 save probe aliases HEIF, so a tiny AVIF encode confirms the AV1 encoder); the manifest stays static and the plan returns `IMAGE_FORMAT_UNSUPPORTED` with the reason. JXL waits for a tagged bimg with a JXL type. See [docs/format-reach.md](docs/format-reach.md).
+- **Network use is visible, not assumed.** FileForge makes no network request during a job unless it updates itself, installs a tool or model, downloads media from a link you added, or fetches a remote image referenced by a Markdown document. Every terminal job carries a `network` receipt; Settings → Privacy shows the last 90 days of hosts and purposes (never URLs), and Offline mode blocks new requests, downloader spawns and tool-install spawns with a typed `NETWORK_OFFLINE` error (`internal/netguard/`, [docs/privacy.md](docs/privacy.md)).
 
 ## Generated bindings
 

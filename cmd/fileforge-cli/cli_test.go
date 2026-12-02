@@ -176,6 +176,34 @@ func TestPageOpToolOptionsAreAllowed(t *testing.T) {
 	}
 }
 
+// TestNumericLookingStringOptionsStayStrings pins the option keys whose valid
+// values can look like JSON numbers. A single page selection such as "1" must
+// reach the planner as text; otherwise the tool silently falls back to a
+// default (all pages for `pages`, a different algorithm, a different template).
+func TestNumericLookingStringOptionsStayStrings(t *testing.T) {
+	options, err := parseOptions([]string{
+		"pages=1",
+		"sidecarPath=1",
+		"template=2024",
+		"quality=80",
+	})
+	if err != nil {
+		t.Fatalf("parse options: %v", err)
+	}
+
+	for _, key := range []string{"pages", "sidecarPath", "template"} {
+		if _, ok := options[key].(string); !ok {
+			t.Fatalf("%s = %#v (%T), want a string", key, options[key], options[key])
+		}
+	}
+	if options["pages"] != "1" || options["sidecarPath"] != "1" || options["template"] != "2024" {
+		t.Fatalf("string options changed: %#v", options)
+	}
+	if options["quality"] != float64(80) {
+		t.Fatalf("quality = %#v (%T), want the numeric value", options["quality"], options["quality"])
+	}
+}
+
 func TestReorderOptionStaysAString(t *testing.T) {
 	options, err := parseOptions([]string{"order=3,1,2,4-6"})
 	if err != nil {
@@ -199,6 +227,7 @@ func TestOutputPathAllowlistFollowsPlannerReads(t *testing.T) {
 		"tool.pdf.to_docx",
 		"tool.doc.md_to_pdf",
 		"tool.doc.docx_to_pdf",
+		"tool.doc.to_markdown",
 		"tool.image.convert",
 		"tool.image.crop",
 		"tool.image.annotate",
@@ -207,6 +236,7 @@ func TestOutputPathAllowlistFollowsPlannerReads(t *testing.T) {
 		"tool.video.convert",
 		"tool.video.trim",
 		"tool.video.merge",
+		"tool.video.anonymize",
 		"tool.audio.extract",
 		"tool.audio.convert",
 		"tool.audio.normalize",
@@ -225,6 +255,7 @@ func TestOutputPathAllowlistFollowsPlannerReads(t *testing.T) {
 		"tool.pdf.extract_images",
 		"tool.image.ocr",
 		"tool.image.background",
+		"tool.image.anonymize",
 		"tool.video.transcribe",
 	}
 	for _, toolID := range rejecting {

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,10 +13,12 @@ import (
 	"fileforge-desktop/internal/automation"
 	_ "fileforge-desktop/internal/doc"
 	"fileforge-desktop/internal/duplicates"
+	_ "fileforge-desktop/internal/files"
 	_ "fileforge-desktop/internal/image"
 	"fileforge-desktop/internal/media"
 	"fileforge-desktop/internal/metrics"
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/netguard"
 	_ "fileforge-desktop/internal/pdf"
 	"fileforge-desktop/internal/preview"
 	"fileforge-desktop/internal/recipes"
@@ -45,6 +48,7 @@ type Services struct {
 	Media      *MediaService
 	Insights   *InsightsService
 	Document   *DocumentService
+	Privacy    *PrivacyService
 }
 
 // App is the composition root. It owns the underlying domain services, the
@@ -63,6 +67,12 @@ type App struct {
 
 // New builds the full service graph and returns the bound-service bundle.
 func New(notifier *Notifier) *Services {
+	// One guard for every request FileForge itself makes. A failed load keeps
+	// the in-memory log and Offline mode off instead of blocking startup.
+	if err := netguard.Configure(netguard.Config{Path: netguard.DefaultPath()}); err != nil {
+		log.Printf("privacy.configure.failed err=%v", err)
+	}
+
 	reg := registry.GetGlobalRegistry()
 	runtime := &Runtime{}
 	toolingService := services.NewToolingServiceWithBus(reg, WailsBus{})
@@ -127,6 +137,7 @@ func New(notifier *Notifier) *Services {
 		Media:      NewMediaService(),
 		Insights:   NewInsightsService(metricsStore, reg),
 		Document:   NewDocumentService(),
+		Privacy:    NewPrivacyService(toolingService),
 	}
 }
 

@@ -9,6 +9,11 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
+ * Name of the custom event "app/open-files".
+ */
+export const AppOpenFiles = "app/open-files";
+
+/**
  * Name of the custom event "automation/run".
  */
 export const AutomationRun = "automation/run";

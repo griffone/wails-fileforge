@@ -94,4 +94,11 @@ export const imageConverterEs = {
   'imageConverter.error.openFolder': 'No se pudo abrir la carpeta.',
   'imageConverter.error.status': 'No se pudo leer el estado del trabajo.',
   'imageConverter.error.inspect': 'No se pudieron leer los tamaños de archivo.',
+
+  'imageConverter.format.unavailable': '(no disponible en esta compilación)',
+  'imageConverter.format.avifUnavailable': 'La salida AVIF necesita libheif con un codificador AV1. Recompila libvips o revisa Ajustes → Herramientas y modelos.',
+  'imageConverter.avifQuality.label': 'Calidad AVIF',
+  'imageConverter.avifQuality.help': 'De 1 a 100 para AVIF; el valor predeterminado es 60. AVIF es eficiente, así que 50–65 equivale a JPEG 80–85.',
+  'imageConverter.avifSpeed.label': 'Velocidad AVIF',
+  'imageConverter.avifSpeed.help': 'De 0 a 8; más alto codifica más rápido con un archivo más grande. El valor predeterminado es 4.',
 } as const;

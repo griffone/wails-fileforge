@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,6 +31,14 @@ import (
 func newIntegrationServer(t *testing.T, roots []string) (*Server, string) {
 	t.Helper()
 
+	return newIntegrationServerWithGrants(t, roots, nil)
+}
+
+// newIntegrationServerWithGrants is newIntegrationServer with an explicit
+// per-tool grant block. A nil block uses the documented defaults.
+func newIntegrationServerWithGrants(t *testing.T, roots []string, grants *GrantsConfig) (*Server, string) {
+	t.Helper()
+
 	reg := registry.GetGlobalRegistry()
 	tooling := services.NewHeadlessToolingService(reg)
 	recipeService := recipes.NewServiceWithPersistence(reg, tooling.JobHistory(), nil, "")
@@ -42,12 +51,18 @@ func newIntegrationServer(t *testing.T, roots []string) (*Server, string) {
 		_ = tooling.Shutdown(ctx)
 	})
 
+	var grantPolicy *GrantPolicy
+	if grants != nil {
+		grantPolicy = NewGrantPolicy(*grants)
+	}
+
 	auditPath := filepath.Join(t.TempDir(), "mcp_audit.log")
 	server := NewServer(Deps{
 		Registry: reg,
 		Tooling:  tooling,
 		Recipes:  recipeService,
 		Policy:   NewPolicy(roots),
+		Grants:   grantPolicy,
 		Audit:    NewAuditLog(auditPath),
 		Version:  "test",
 		Stderr:   &bytes.Buffer{},
@@ -421,6 +436,57 @@ func TestPlanJobWritesNothing(t *testing.T) {
 	}
 }
 
+// snapshotTree captures every path and size under root so a plan can prove it
+// created nothing.
+func snapshotTree(t *testing.T, root string) map[string]int64 {
+	t.Helper()
+
+	snapshot := make(map[string]int64)
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		snapshot[path] = info.Size()
+
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("snapshot %s: %v", root, err)
+	}
+
+	return snapshot
+}
+
+func TestPlanJobCreatesNoFiles(t *testing.T) {
+	dir := t.TempDir()
+	server, _ := newIntegrationServer(t, []string{dir})
+	first, second := mergeInputs(t, dir)
+
+	before := snapshotTree(t, dir)
+	payload, isError := callIntegrationTool(t, server, "plan_job", map[string]any{
+		"toolId":     "tool.pdf.merge",
+		"inputPaths": []string{first, second},
+		"outputDir":  dir,
+	})
+	if isError {
+		t.Fatalf("expected the plan to succeed, got %#v", payload)
+	}
+
+	after := snapshotTree(t, dir)
+	if len(before) != len(after) {
+		t.Fatalf("plan_job changed the file count: before=%d after=%d", len(before), len(after))
+	}
+	for path, size := range after {
+		if beforeSize, ok := before[path]; !ok || beforeSize != size {
+			t.Fatalf("plan_job created or changed %q", path)
+		}
+	}
+}
+
 func TestRunJobRejectsUnknownOption(t *testing.T) {
 	dir := t.TempDir()
 	server, auditPath := newIntegrationServer(t, []string{dir})
@@ -451,6 +517,44 @@ func TestRunJobRejectsUnknownOption(t *testing.T) {
 	entries := readAuditLines(t, auditPath)
 	if len(entries) != 1 || entries[0]["status"] != "rejected" || entries[0]["errorCode"] != "TOOL_OPTION_UNKNOWN" {
 		t.Fatalf("unexpected audit entries: %#v", entries)
+	}
+}
+
+func TestAuditNeverRecordsOptionValues(t *testing.T) {
+	dir := t.TempDir()
+	server, auditPath := newIntegrationServer(t, []string{dir})
+	first, second := mergeInputs(t, dir)
+
+	payload, isError := callIntegrationTool(t, server, "run_job", map[string]any{
+		"toolId":     "tool.pdf.merge",
+		"inputPaths": []string{first, second},
+		"outputDir":  dir,
+		"options":    map[string]any{"inputPageRanges": []string{"1-1", "1-1"}},
+	})
+	if isError {
+		t.Fatalf("expected the run to succeed, got %#v", payload)
+	}
+
+	raw, err := os.ReadFile(auditPath)
+	if err != nil {
+		t.Fatalf("read audit log: %v", err)
+	}
+	if strings.Contains(string(raw), "1-1") {
+		t.Fatalf("audit log must not record option values: %s", raw)
+	}
+
+	entries := readAuditLines(t, auditPath)
+	if len(entries) != 1 {
+		t.Fatalf("expected one audit line, got %d", len(entries))
+	}
+	allowed := map[string]bool{
+		"time": true, "tool": true, "inputCount": true,
+		"outputDir": true, "status": true, "errorCode": true,
+	}
+	for key := range entries[0] {
+		if !allowed[key] {
+			t.Fatalf("unexpected audit field %q: %#v", key, entries[0])
+		}
 	}
 }
 

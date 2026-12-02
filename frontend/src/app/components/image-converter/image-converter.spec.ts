@@ -15,6 +15,8 @@ import { DropIntakeService } from '../../services/drop-intake.service';
 import { I18nService } from '../../services/i18n.service';
 import { PreferencesService } from '../../services/preferences.service';
 import { ShortcutService } from '../../services/shortcut.service';
+import { FormatSupportService } from '../../services/format-support.service';
+import { FakeFormatSupport, createFakeFormatSupport } from '../../../testing/format-support';
 import {
   FileInfo,
   JobProgressEvent,
@@ -30,6 +32,7 @@ describe('ImageConverter', () => {
   let component: ImageConverter;
   let wailsSpy: jasmine.SpyObj<Wails>;
   let jobProgressSubject: Subject<JobProgressEvent>;
+  let formatSupport: FakeFormatSupport;
 
   function planResponse(request: JobRequest): PlanJobResponse {
     const format = String(request.options['format'] ?? 'webp');
@@ -136,6 +139,7 @@ describe('ImageConverter', () => {
   beforeEach(async () => {
     localStorage.removeItem('ff-preferences');
     clearToolStorage();
+    formatSupport = createFakeFormatSupport();
     wailsSpy = jasmine.createSpyObj<Wails>('Wails', [
       'planJob',
       'inspectFiles',
@@ -202,7 +206,10 @@ describe('ImageConverter', () => {
 
     await TestBed.configureTestingModule({
       imports: [ImageConverter],
-      providers: [{ provide: Wails, useValue: wailsSpy }],
+      providers: [
+        { provide: Wails, useValue: wailsSpy },
+        { provide: FormatSupportService, useValue: formatSupport },
+      ],
     }).compileComponents();
 
     TestBed.inject(I18nService).setLocale('en');
@@ -741,4 +748,44 @@ describe('ImageConverter', () => {
     fixture.detectChanges();
     expect(details.open).toBeTrue();
   });
+
+  it('accepts HEIC when the runtime probe can read it', fakeAsync(() => {
+    formatSupport.readHEIF.set(true);
+    component.onPathsSelected(['/tmp/photo.heic']);
+    flushMicrotasks();
+
+    expect(component.selectedPaths()).toEqual(['/tmp/photo.heic']);
+    expect(wailsSpy.planJob).toHaveBeenCalled();
+  }));
+
+  it('disables the AVIF option and explains when the build cannot write it', () => {
+    formatSupport.writeAVIF.set(false);
+    fixture.detectChanges();
+
+    const option = (fixture.nativeElement as HTMLElement).querySelector(
+      'option[value="avif"]',
+    ) as HTMLOptionElement;
+    expect(option.disabled).toBeTrue();
+    expect(option.textContent).toContain('unavailable in this build');
+  });
+
+  it('shows AVIF quality and speed only for AVIF', fakeAsync(() => {
+    formatSupport.writeAVIF.set(true);
+    component.onPathsSelected(['/tmp/photo.png']);
+    flushMicrotasks();
+
+    component.onFormatChange(inputEvent('avif'));
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('#image-avif-quality')).not.toBeNull();
+    expect(element.querySelector('#image-avif-speed')).not.toBeNull();
+    expect(element.querySelector('#image-quality')).toBeNull();
+
+    component.onFormatChange(inputEvent('webp'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('#image-avif-quality')).toBeNull();
+    expect(element.querySelector('#image-quality')).not.toBeNull();
+  }));
 });

@@ -13,7 +13,7 @@ export const toolsEn = {
   'tools.tool.image.convert.name': 'Image Convert',
   'tools.tool.image.convert.navName': 'Convert',
   'tools.tool.image.convert.description':
-    'Convert PNG, JPG, WebP and GIF images in single or batch mode.',
+    'Convert PNG, JPG, WebP, AVIF and GIF images; read HEIC/HEIF in single or batch mode.',
 
   'tools.tool.image.crop.name': 'Image Crop',
   'tools.tool.image.crop.navName': 'Crop',
@@ -28,7 +28,7 @@ export const toolsEn = {
   'tools.tool.image.compress.name': 'Image Compress',
   'tools.tool.image.compress.navName': 'Compress',
   'tools.tool.image.compress.description':
-    'Compress images to a target file size with optional downscaling.',
+    'Compress images to a target file size with optional downscaling, including AVIF output and HEIC input.',
 
   'tools.tool.image.watermark.name': 'Image Watermark',
   'tools.tool.image.watermark.navName': 'Watermark',
@@ -45,10 +45,20 @@ export const toolsEn = {
   'tools.tool.image.background.description':
     'Remove image backgrounds locally and save a transparent PNG or a chosen color.',
 
+  'tools.tool.image.resize.name': 'Image Resize',
+  'tools.tool.image.resize.navName': 'Resize',
+  'tools.tool.image.resize.description':
+    'Resize images to a preset, a percentage or an exact size, including AVIF output and HEIC input.',
+
   'tools.tool.image.upscale.name': 'Upscale Image',
   'tools.tool.image.upscale.navName': 'Upscale',
   'tools.tool.image.upscale.description':
     'Enlarge images 2x or 4x locally with an optional ONNX model pack.',
+
+  'tools.tool.image.anonymize.name': 'Anonymize Faces',
+  'tools.tool.image.anonymize.navName': 'Anonymize',
+  'tools.tool.image.anonymize.description':
+    'Blur or mosaic detected faces in images locally with a pinned ONNX model.',
 
   'tools.tool.pdf.merge.name': 'PDF Merge',
   'tools.tool.pdf.merge.navName': 'Merge',
@@ -135,6 +145,21 @@ export const toolsEn = {
   'tools.tool.video.audio_sync.description':
     'Replace or repair a video audio track with a separately recorded source and keep the video untouched.',
 
+  'tools.tool.video.gif.name': 'GIF Export',
+  'tools.tool.video.gif.navName': 'GIF',
+  'tools.tool.video.gif.description':
+    'Export a clip as an animated GIF with a two-pass palette.',
+
+  'tools.tool.video.contact_sheet.name': 'Contact Sheet',
+  'tools.tool.video.contact_sheet.navName': 'Contact sheet',
+  'tools.tool.video.contact_sheet.description':
+    'Tile sampled frames from a video into one preview grid.',
+
+  'tools.tool.video.anonymize.name': 'Anonymize Faces in Video',
+  'tools.tool.video.anonymize.navName': 'Anonymize',
+  'tools.tool.video.anonymize.description':
+    'Blur or mosaic detected faces across a video locally, keeping the audio track.',
+
   'tools.tool.web.download.name': 'Download Media',
   'tools.tool.web.download.navName': 'Download',
   'tools.tool.web.download.description':
@@ -165,6 +190,16 @@ export const toolsEn = {
   'tools.tool.pdf.to_docx.description':
     'Convert a PDF into an editable DOCX while preserving fonts, weight, colors, images, tables and page layout.',
 
+  'tools.tool.pdf.stamp.name': 'PDF Stamp',
+  'tools.tool.pdf.stamp.navName': 'Stamp',
+  'tools.tool.pdf.stamp.description':
+    'Add page numbers, Bates numbering, watermarks or an image stamp to PDF pages.',
+
+  'tools.tool.pdf.nup.name': 'PDF N-up',
+  'tools.tool.pdf.nup.navName': 'N-up',
+  'tools.tool.pdf.nup.description':
+    'Place several pages on one sheet or impose a folded booklet.',
+
   'tools.system.status.name': 'System Status',
   'tools.system.status.navName': 'Status',
   'tools.system.status.description':
@@ -180,15 +215,40 @@ export const toolsEn = {
   'tools.system.automations.description':
     'Watch a folder and run a recipe when a file arrives.',
 
-  'tools.system.duplicates.name': 'Duplicates',
+  'tools.system.duplicates.name': 'Library Scan',
   'tools.system.duplicates.navName': 'Duplicates',
   'tools.system.duplicates.description':
-    'Scan folders for identical files and see how much space they waste.',
+    'Scan folders for exact duplicates, similar images and videos, big files or broken files.',
 
   'tools.system.settings.name': 'Settings',
   'tools.system.settings.navName': 'Settings',
   'tools.system.settings.description':
     'Set the default output folder, theme and history preferences.',
+
+  'tools.tool.files.archive.name': 'Create Archive',
+  'tools.tool.files.archive.navName': 'Create archive',
+  'tools.tool.files.archive.description':
+    'Pack files and folders into a ZIP, TAR, TAR.GZ or 7z archive, with collision-safe output and optional AES-256 encryption.',
+
+  'tools.tool.files.extract.name': 'Extract Archive',
+  'tools.tool.files.extract.navName': 'Extract',
+  'tools.tool.files.extract.description':
+    'Extract ZIP, TAR, TAR.GZ, 7z and RAR archives into a new folder or integrity-test them without writing anything.',
+
+  'tools.tool.files.checksum.name': 'Checksum',
+  'tools.tool.files.checksum.navName': 'Checksum',
+  'tools.tool.files.checksum.description':
+    'Write SHA-256, SHA-1 or MD5 sidecars and verify files against them.',
+
+  'tools.tool.files.rename.name': 'Batch Rename',
+  'tools.tool.files.rename.navName': 'Rename',
+  'tools.tool.files.rename.description':
+    'Rename files in place with a template, counters and metadata tokens.',
+
+  'tools.tool.pdf.to_images.name': 'PDF to Images',
+  'tools.tool.pdf.to_images.navName': 'To images',
+  'tools.tool.pdf.to_images.description':
+    'Render PDF pages as PNG or JPEG images at a chosen resolution.',
 
   'tools.recipe.email_pdf.name': 'Email PDF',
   'tools.recipe.email_pdf.navName': 'Email PDF',

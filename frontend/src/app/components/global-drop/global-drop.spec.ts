@@ -84,6 +84,8 @@ describe('GlobalDrop', () => {
       'PDF Reorder Pages',
       'PDF Extract Images',
       'PDF to DOCX',
+      'PDF Stamp',
+      'PDF N-up',
     ]);
 
     show(['/tmp/one.pdf', '/tmp/two.pdf']);
@@ -97,6 +99,8 @@ describe('GlobalDrop', () => {
       'PDF Reorder Pages',
       'PDF Extract Images',
       'PDF to DOCX',
+      'PDF Stamp',
+      'PDF N-up',
     ]);
   });
 
@@ -140,6 +144,8 @@ describe('GlobalDrop', () => {
       'Video Trim',
       'Images to PDF',
       'PDF to DOCX',
+      'PDF Stamp',
+      'PDF N-up',
     ]);
   });
 

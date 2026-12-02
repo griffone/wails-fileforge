@@ -34,6 +34,7 @@ import {
 } from '../../utils/format';
 import { createToolOptions } from '../../utils/tool-options';
 import { ToolRunController } from '../../utils/tool-run-controller';
+import { FormatSupportService } from '../../services/format-support.service';
 
 const IMAGE_TOOL_ID = 'tool.image.convert';
 const ADVANCED_PLAN_DEBOUNCE_MS = 200;
@@ -74,6 +75,8 @@ type ImageConverterOptions = {
   selectedPresetId: string;
   format: ImageOutputFormat;
   quality: number | null;
+  avifQuality: number;
+  avifSpeed: number;
   resizeMode: ResizeMode;
   longestEdge: number | null;
   width: number | null;
@@ -88,6 +91,8 @@ function defaultOptions(): ImageConverterOptions {
     selectedPresetId: 'webp',
     format: 'webp',
     quality: null,
+    avifQuality: 60,
+    avifSpeed: 4,
     resizeMode: 'none',
     longestEdge: null,
     width: null,
@@ -146,6 +151,18 @@ function normalizeOptions(
   if ('quality' in stored) {
     result.quality = qualityOrNull(stored['quality']);
   }
+  if ('avifQuality' in stored) {
+    const value = stored['avifQuality'];
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100) {
+      result.avifQuality = value;
+    }
+  }
+  if ('avifSpeed' in stored) {
+    const value = stored['avifSpeed'];
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 8) {
+      result.avifSpeed = value;
+    }
+  }
   if (isResizeMode(stored['resizeMode'])) {
     result.resizeMode = stored['resizeMode'];
   }
@@ -191,6 +208,7 @@ export class ImageConverter implements OnDestroy, OnInit {
   private readonly preferences = inject(PreferencesService);
   readonly i18n = inject(I18nService);
   private readonly wailsService = inject(Wails);
+  readonly formatSupport = inject(FormatSupportService);
 
   private readonly settings = createToolOptions(this.preferences, {
     toolId: IMAGE_TOOL_ID,
@@ -208,8 +226,7 @@ export class ImageConverter implements OnDestroy, OnInit {
     lastRequests: inject(LastRequestService),
     initialOutputDir: this.preferences.defaultOutputDir(),
     buildRequest: () => this.buildRequest(),
-    acceptsPath: (path) =>
-      SUPPORTED_IMAGE_EXTENSIONS.has(fileExtension(path).toLowerCase()),
+    acceptsPath: (path) => this.acceptsImagePath(path),
     canPlan: () => this.selectedPaths().length > 0,
     canRun: () => this.canRun(),
     alwaysRefreshPlanBeforeRun: false,
@@ -248,6 +265,7 @@ export class ImageConverter implements OnDestroy, OnInit {
 
   readonly presets = IMAGE_PRESETS;
   readonly formatOptions = IMAGE_FORMAT_OPTIONS;
+  readonly formatSupportState = this.formatSupport;
   readonly resizeModes = RESIZE_MODES;
   readonly rotateOptions = ROTATE_OPTIONS;
 
@@ -258,6 +276,8 @@ export class ImageConverter implements OnDestroy, OnInit {
   readonly format = signal<ImageOutputFormat>('webp');
   readonly advancedOpen = signal(false);
   readonly quality = signal<number | null>(null);
+  readonly avifQuality = signal(60);
+  readonly avifSpeed = signal(4);
   readonly resizeMode = signal<ResizeMode>('none');
   readonly longestEdge = signal<number | null>(null);
   readonly width = signal<number | null>(null);
@@ -295,6 +315,7 @@ export class ImageConverter implements OnDestroy, OnInit {
   );
   readonly isPng = computed(() => this.format() === 'png');
   readonly isAutoFormat = computed(() => this.format() === 'auto');
+  readonly isAvif = computed(() => this.format() === 'avif');
   readonly presetQuality = computed(
     () =>
       IMAGE_PRESETS.find((preset) => preset.format === this.format())
@@ -308,7 +329,15 @@ export class ImageConverter implements OnDestroy, OnInit {
     const preset = IMAGE_PRESETS.find(
       (candidate) => candidate.format === format,
     );
-    return preset ? this.presetLabel(preset) : this.formatLabel(format);
+    if (preset) {
+      return this.presetLabel(preset);
+    }
+
+    return this.i18n.tOr(
+      `imageConverter.format.${format}.label`,
+      this.formatOptions.find((option) => option.value === format)?.label ??
+        format,
+    );
   });
 
   readonly inputTotalBytes = computed(() => {
@@ -382,8 +411,47 @@ export class ImageConverter implements OnDestroy, OnInit {
 
   ngOnInit(): void {
     this.restoreOptions();
+    void this.formatSupport.ensureLoaded();
     this.job.takePendingDrop('/image-converter');
     this.job.resume();
+  }
+
+  formatOptionDisabled(format: ImageOutputFormat): boolean {
+    if (format === 'avif') {
+      return this.formatSupport.loading() || !this.formatSupport.writeAVIF();
+    }
+    return false;
+  }
+
+  formatUnavailableLabel(): string {
+    return this.i18n.t('imageConverter.format.unavailable');
+  }
+
+  onAvifQualityInput(event: Event): void {
+    const value = Number((event.target as HTMLInputElement | null)?.value ?? '');
+    if (!Number.isFinite(value)) {
+      return;
+    }
+    this.avifQuality.set(Math.max(1, Math.min(100, Math.trunc(value))));
+  }
+
+  onAvifSpeedInput(event: Event): void {
+    const value = Number((event.target as HTMLInputElement | null)?.value ?? '');
+    if (!Number.isFinite(value)) {
+      return;
+    }
+    this.avifSpeed.set(Math.max(0, Math.min(8, Math.trunc(value))));
+  }
+
+  acceptsImagePath(path: string): boolean {
+    const extension = fileExtension(path).toLowerCase();
+    if (extension === 'heic' || extension === 'heif') {
+      return this.formatSupport.readHEIF();
+    }
+    if (extension === 'avif') {
+      return this.formatSupport.readAVIF();
+    }
+    return SUPPORTED_IMAGE_EXTENSIONS.has(extension);
   }
 
   ngOnDestroy(): void {
@@ -421,11 +489,16 @@ export class ImageConverter implements OnDestroy, OnInit {
   }
 
   formatOptionLabel(format: ImageOutputFormat): string {
-    return this.i18n.tOr(
+    const label = this.i18n.tOr(
       `imageConverter.format.${format}.label`,
       this.formatOptions.find((option) => option.value === format)?.label ??
         format,
     );
+    if (this.formatOptionDisabled(format)) {
+      return `${label} ${this.formatUnavailableLabel()}`;
+    }
+
+    return label;
   }
 
   onPathsSelected(paths: string[]): void {
@@ -623,6 +696,8 @@ export class ImageConverter implements OnDestroy, OnInit {
       selectedPresetId: this.selectedPresetId(),
       format: this.format(),
       quality: this.quality(),
+      avifQuality: this.avifQuality(),
+      avifSpeed: this.avifSpeed(),
       resizeMode: this.resizeMode(),
       longestEdge: this.longestEdge(),
       width: this.width(),
@@ -638,6 +713,8 @@ export class ImageConverter implements OnDestroy, OnInit {
     this.selectedPresetId.set(options.selectedPresetId);
     this.format.set(options.format);
     this.quality.set(options.quality);
+    this.avifQuality.set(options.avifQuality);
+    this.avifSpeed.set(options.avifSpeed);
     this.resizeMode.set(options.resizeMode);
     this.longestEdge.set(options.longestEdge);
     this.width.set(options.width);
@@ -660,8 +737,13 @@ export class ImageConverter implements OnDestroy, OnInit {
   private buildRequest(): JobRequest {
     const options: Record<string, unknown> = {
       format: this.format(),
-      quality: this.qualityValue(),
     };
+    if (this.isAvif()) {
+      options['avifQuality'] = this.avifQuality();
+      options['avifSpeed'] = this.avifSpeed();
+    } else {
+      options['quality'] = this.qualityValue();
+    }
 
     if (this.resizeMode() === 'longestEdge') {
       const longestEdge = this.longestEdge();

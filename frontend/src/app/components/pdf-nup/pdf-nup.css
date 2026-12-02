@@ -1,0 +1,52 @@
+:host {
+  display: block;
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.nup-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.preset-card.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--text-soft);
+}
+
+.nup-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.nup-readout-value {
+  font-size: 0.9375rem;
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .field-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nup-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

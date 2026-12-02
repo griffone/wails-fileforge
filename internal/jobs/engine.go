@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/netguard"
 	"fileforge-desktop/internal/platform/fsx"
 	"fileforge-desktop/internal/platform/jsonstore"
 	"fileforge-desktop/internal/platform/progress"
@@ -380,7 +381,8 @@ func (e *Engine) SubmitWithOptions(ctx context.Context, req models.JobRequest, o
 	}
 
 	state := newJobState(e, req, tool, opts, plan)
-	state.ctx, state.cancel = context.WithCancel(e.jobParentContext(ctx))
+	receiptCtx := netguard.WithReceipt(e.jobParentContext(ctx), state.network)
+	state.ctx, state.cancel = context.WithCancel(receiptCtx)
 
 	if err := e.enqueueNewJob(state); err != nil {
 		state.cancel()

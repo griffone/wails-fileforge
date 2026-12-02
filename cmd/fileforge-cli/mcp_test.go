@@ -47,8 +47,8 @@ func TestMCPAllowDenyListCommandsPersistNormalizedPaths(t *testing.T) {
 	if err := json.Unmarshal(payload, &config); err != nil {
 		t.Fatalf("decode mcp.json: %v", err)
 	}
-	if config.Version != 1 {
-		t.Fatalf("expected version 1, got %d", config.Version)
+	if config.Version != mcp.ConfigVersion {
+		t.Fatalf("expected version %d, got %d", mcp.ConfigVersion, config.Version)
 	}
 	if len(config.AllowedRoots) != 1 || config.AllowedRoots[0] != exports {
 		t.Fatalf("unexpected allowed roots: %v", config.AllowedRoots)
@@ -93,6 +93,80 @@ func TestMCPAllowDenyListCommandsPersistNormalizedPaths(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "every MCP request is denied") {
 		t.Fatalf("expected the empty allowlist warning on stderr, got %q", stderr.String())
+	}
+}
+
+func TestMCPToolGrantCommandsPersistAndList(t *testing.T) {
+	isolateEnvironment(t)
+
+	var stdout, stderr bytes.Buffer
+
+	if code := run(context.Background(), []string{"mcp", "list", "tools"}, &stdout, &stderr); code != exitSuccess {
+		t.Fatalf("expected list tools to exit 0, got %d (stderr=%s)", code, stderr.String())
+	}
+	for _, want := range []string{"allow\ttool.pdf.", "deny\ttool.pdf.protect", "deny\ttool.files."} {
+		if !strings.Contains(stdout.String(), want) {
+			t.Fatalf("default grants %q must contain %q", stdout.String(), want)
+		}
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run(context.Background(), []string{"mcp", "allow", "tool.pdf.protect"}, &stdout, &stderr); code != exitSuccess {
+		t.Fatalf("expected allow tool to exit 0, got %d (stderr=%s)", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "allowed tool.pdf.protect") {
+		t.Fatalf("unexpected stdout %q", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run(context.Background(), []string{"mcp", "list", "tools"}, &stdout, &stderr); code != exitSuccess {
+		t.Fatalf("expected list tools to exit 0, got %d", code)
+	}
+	if strings.Contains(stdout.String(), "deny\ttool.pdf.protect") {
+		t.Fatalf("allowing the tool must remove its deny entry, got %q", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run(context.Background(), []string{"mcp", "deny", "tool.pdf.protect"}, &stdout, &stderr); code != exitSuccess {
+		t.Fatalf("expected deny tool to exit 0, got %d (stderr=%s)", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "denied tool.pdf.protect") {
+		t.Fatalf("unexpected stdout %q", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run(context.Background(), []string{"mcp", "list", "tools"}, &stdout, &stderr); code != exitSuccess {
+		t.Fatalf("expected list tools to exit 0, got %d", code)
+	}
+	if !strings.Contains(stdout.String(), "deny\ttool.pdf.protect") {
+		t.Fatalf("denied tool must be listed, got %q", stdout.String())
+	}
+
+	// The grant block is persisted in the same versioned file as the roots.
+	configDir, err := mcp.DefaultDir()
+	if err != nil {
+		t.Fatalf("resolve config dir: %v", err)
+	}
+	payload, err := os.ReadFile(mcp.ConfigPath(configDir))
+	if err != nil {
+		t.Fatalf("read mcp.json: %v", err)
+	}
+	var stored mcp.Config
+	if err := json.Unmarshal(payload, &stored); err != nil {
+		t.Fatalf("decode mcp.json: %v", err)
+	}
+	if stored.Version != mcp.ConfigVersion || stored.ToolGrants == nil {
+		t.Fatalf("unexpected stored config: %#v", stored)
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run(context.Background(), []string{"mcp", "deny", "--tool", "not-a-tool"}, &stdout, &stderr); code != exitValidation {
+		t.Fatalf("expected an invalid grant to exit 2, got %d", code)
 	}
 }
 

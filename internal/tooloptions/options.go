@@ -28,29 +28,68 @@ var toolKeys = map[string][]string{
 	"tool.pdf.remove_pages":   {"pageSelection"},
 	"tool.pdf.reorder":        {"order"},
 	"tool.pdf.extract_images": {"pageSelection"},
+	"tool.pdf.to_images":      {"format", "dpi", "pages", "quality", "colorMode", "transparent"},
+	"tool.pdf.stamp":          {"mode", "pageSelection", "anchor", "fontSize", "color", "opacity", "margin", "textFormat", "startNumber", "prefix", "suffix", "separator", "padding", "text", "imagePath", "rotation", "diagonal", "repeat", "placement", "x", "y", "scale"},
+	"tool.pdf.nup":            {"perSheet", "paper", "orientation", "border", "booklet", "binding"},
+	"tool.pdf.forms":          {"mode", "values", "formData", "csvPath", "csvData", "lock"},
+	"tool.pdf.conformance":    {"profile", "mode"},
+	"tool.pdf.einvoice":       {},
+	"tool.pdf.protect":        {"mode", "userPassword", "ownerPassword", "encryption", "permissions"},
+	"tool.pdf.flatten":        {"mode"},
 	"tool.doc.md_to_pdf":      {"pageSize", "orientation", "margins", "header", "footer", "outputPath"},
 	"tool.doc.docx_to_pdf":    {"pageSelection", "pdfa", "outputPath"},
+	"tool.doc.to_markdown":    {"extractImages", "headingStyle", "tableStyle", "frontMatter", "ocrScannedPdf", "writeReport", "maxPages", "outputPath"},
 
-	"tool.image.convert":    {"format", "longestEdge", "width", "height", "quality", "rotate", "stripMetadata", "flipH", "flipV", "background", "outputPath"},
+	"tool.image.convert":    {"format", "longestEdge", "width", "height", "quality", "avifQuality", "avifSpeed", "rotate", "stripMetadata", "flipH", "flipV", "background", "outputPath"},
 	"tool.image.crop":       {"x", "y", "width", "height", "ratioPreset", "outputWidth", "outputHeight", "rotate", "flipH", "flipV", "format", "outputPath"},
 	"tool.image.annotate":   {"operations", "format", "outputPath"},
-	"tool.image.compress":   {"targetSizeBytes", "format", "quality", "maxDimension", "allowDownscale", "stripMetadata", "background", "outputPath"},
+	"tool.image.compress":   {"targetSizeBytes", "format", "quality", "avifQuality", "avifSpeed", "maxDimension", "allowDownscale", "stripMetadata", "background", "outputPath"},
 	"tool.image.watermark":  {"kind", "text", "logoPath", "anchor", "color", "opacity", "bold", "tile", "scalePercent", "rotationDegrees", "marginPercent", "quality", "format", "outputPath"},
 	"tool.image.ocr":        {"language", "dpi", "writePdf"},
 	"tool.image.background": {"backgroundColor"},
 	"tool.image.upscale":    {"scale", "model", "modelPath", "tileSize", "format", "quality"},
+	"tool.image.anonymize":  {"method", "strength", "scoreThreshold", "expand", "format"},
+	"tool.image.resize":     {"mode", "longestEdge", "width", "height", "percent", "fit", "allowUpscale", "format", "quality", "avifQuality", "avifSpeed", "metadata"},
 
-	"tool.video.convert":    {"targetFormat", "qualityPreset", "resolution", "bitrateKbps", "removeAudio", "targetSizeBytes", "outputPath"},
-	"tool.video.trim":       {"startTime", "endTime", "trimMode", "targetFormat", "qualityPreset", "targetSizeBytes", "outputPath"},
-	"tool.video.merge":      {"mergeMode", "transition", "transitionDuration", "targetFormat", "qualityPreset", "removeAudio", "targetSizeBytes", "outputPath"},
-	"tool.video.transcribe": {"language", "whisperPath", "modelPath", "formats"},
-	"tool.video.audio_sync": {"mode", "sourcePath", "offsetSeconds", "sourceStartSeconds", "segments", "originalAudio", "originalGainDb", "sourceGainDb", "audioBitrateKbps", "normalize", "outputPath"},
+	"tool.video.convert":       {"targetFormat", "qualityPreset", "resolution", "bitrateKbps", "removeAudio", "targetSizeBytes", "outputPath"},
+	"tool.video.trim":          {"startTime", "endTime", "trimMode", "targetFormat", "qualityPreset", "targetSizeBytes", "outputPath"},
+	"tool.video.merge":         {"mergeMode", "transition", "transitionDuration", "targetFormat", "qualityPreset", "removeAudio", "targetSizeBytes", "outputPath"},
+	"tool.video.transcribe":    {"language", "whisperPath", "modelPath", "formats"},
+	"tool.video.audio_sync":    {"mode", "sourcePath", "offsetSeconds", "sourceStartSeconds", "segments", "originalAudio", "originalGainDb", "sourceGainDb", "audioBitrateKbps", "normalize", "outputPath"},
+	"tool.video.gif":           {"start", "duration", "fps", "width", "dither", "loop"},
+	"tool.video.contact_sheet": {"rows", "cols", "thumbWidth", "interval", "format", "quality"},
+	"tool.video.anonymize":     {"frameStep", "method", "strength", "scoreThreshold", "expand", "outputPath"},
 
 	"tool.audio.extract":   {"format", "bitrateKbps", "startTime", "endTime", "outputPath"},
 	"tool.audio.convert":   {"format", "bitrateKbps", "outputPath"},
 	"tool.audio.normalize": {"bitrateKbps", "targetLufs", "truePeak", "outputPath"},
 
 	"tool.web.download": {"kind", "maxHeight", "audioBitrateKbps", "items", "outputPath"},
+
+	"tool.files.checksum": {"algorithms", "mode", "writeSidecar", "sidecarPath"},
+	"tool.files.rename":   {"template", "start", "step", "pad", "case", "normalize", "scope", "confirmPlan"},
+	"tool.files.archive":  {"format", "level", "password", "encryptHeaders", "includeHidden", "followSymlinks"},
+	"tool.files.extract":  {"mode", "password", "extractSymlinks"},
+}
+
+// nonRememberedTools lists the tools whose options must never be persisted by
+// the desktop option memory or the last-submitted-request snapshot. A password
+// is part of the request, so remembering the request would put it on disk.
+//
+// The frontend mirrors this list in utils/tool-options.ts; the Go copy is the
+// contract the CLI and MCP surfaces read.
+var nonRememberedTools = map[string]struct{}{
+	"tool.pdf.protect":   {},
+	"tool.files.archive": {},
+	"tool.files.extract": {},
+}
+
+// RememberOptions reports whether the desktop may persist a tool's option
+// values between runs. A tool that handles a secret returns false.
+func RememberOptions(toolID string) bool {
+	_, excluded := nonRememberedTools[toolID]
+
+	return !excluded
 }
 
 // KnownKeys returns the sorted allowed keys for a tool. found is false for a

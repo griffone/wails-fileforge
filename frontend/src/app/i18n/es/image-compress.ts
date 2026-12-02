@@ -98,4 +98,13 @@ export const imageCompressEs = {
   'imageCompress.error.openFolder': 'No se pudo abrir la carpeta.',
   'imageCompress.error.status': 'No se pudo leer el estado del trabajo.',
   'imageCompress.error.inspect': 'No se pudieron leer los tamaños de archivo.',
+
+  'imageCompress.format.avif.label': 'AVIF',
+  'imageCompress.format.unavailable': '(no disponible en esta compilación)',
+  'imageCompress.formatHelp.avif': 'AVIF busca calidad y velocidad dentro del tamaño objetivo. Es eficiente, así que una calidad menor sigue viéndose bien.',
+  'imageCompress.formatHelp.avifUnavailable': 'La salida AVIF necesita libheif con un codificador AV1. Recompila libvips o revisa Ajustes → Herramientas y modelos.',
+  'imageCompress.avifQuality.label': 'Calidad AVIF',
+  'imageCompress.avifQuality.help': 'De 1 a 100; el valor predeterminado es 60. AVIF 50–65 equivale a JPEG 80–85.',
+  'imageCompress.avifSpeed.label': 'Velocidad AVIF',
+  'imageCompress.avifSpeed.help': 'De 0 a 8; más alto es más rápido y genera archivos más grandes. El valor predeterminado es 4.',
 } as const;

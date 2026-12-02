@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"fileforge-desktop/internal/netguard"
 	"fileforge-desktop/internal/platform/fsx"
 )
 
@@ -126,6 +127,11 @@ func (d *HTTPDownloader) downloadOnce(ctx context.Context, artifact Artifact, de
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		if netguard.IsOffline(err) {
+			// Offline mode is a user decision, not a transient failure: fail
+			// immediately instead of retrying the same block four times.
+			return err
+		}
 
 		return retryableDownloadError{err: fmt.Errorf("download %s: %w", artifact.URL, err)}
 	}
@@ -226,8 +232,12 @@ func (d *HTTPDownloader) httpClient() *http.Client {
 	}
 
 	// The client timeout is a hard ceiling for one attempt, body included. The
-	// caller's context still aborts an install immediately.
-	return &http.Client{Timeout: downloadRequestTimeout}
+	// caller's context still aborts an install immediately. netguard records
+	// the host and enforces Offline mode before the dial.
+	return netguard.NewClient(netguard.ClientOptions{
+		Purpose: netguard.PurposeToolDownload,
+		Timeout: downloadRequestTimeout,
+	})
 }
 
 // retryDelay returns the backoff before the given retry attempt.

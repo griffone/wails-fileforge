@@ -89,6 +89,20 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'image-resize',
+    loadComponent: () =>
+      import('./components/image-resize/image-resize').then(
+        (m) => m.ImageResize,
+      ),
+  },
+  {
+    path: 'image-anonymize',
+    loadComponent: () =>
+      import('./components/image-anonymize/image-anonymize').then(
+        (m) => m.ImageAnonymize,
+      ),
+  },
+  {
     path: 'pdf-merge',
     loadComponent: () =>
       import('./components/pdf-merge/pdf-merge').then((m) => m.PdfMerge),
@@ -142,10 +156,56 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'pdf-stamp',
+    loadComponent: () =>
+      import('./components/pdf-stamp/pdf-stamp').then((m) => m.PdfStamp),
+  },
+  {
+    path: 'pdf-nup',
+    loadComponent: () =>
+      import('./components/pdf-nup/pdf-nup').then((m) => m.PdfNUp),
+  },
+  {
+    path: 'pdf-forms',
+    loadComponent: () =>
+      import('./components/pdf-forms/pdf-forms').then((m) => m.PdfForms),
+  },
+  {
+    path: 'pdf-protect',
+    loadComponent: () =>
+      import('./components/pdf-protect/pdf-protect').then((m) => m.PdfProtect),
+  },
+  {
+    path: 'pdf-flatten',
+    loadComponent: () =>
+      import('./components/pdf-flatten/pdf-flatten').then((m) => m.PdfFlatten),
+  },
+  {
+    path: 'pdf-conformance',
+    loadComponent: () =>
+      import('./components/pdf-conformance/pdf-conformance').then(
+        (m) => m.PdfConformance,
+      ),
+  },
+  {
+    path: 'pdf-einvoice',
+    loadComponent: () =>
+      import('./components/pdf-einvoice/pdf-einvoice').then(
+        (m) => m.PdfEinvoice,
+      ),
+  },
+  {
     path: 'pdf-to-docx',
     loadComponent: () =>
       import('./components/pdf-to-docx/pdf-to-docx').then(
         (m) => m.PdfToDocx,
+      ),
+  },
+  {
+    path: 'pdf-to-images',
+    loadComponent: () =>
+      import('./components/pdf-to-images/pdf-to-images').then(
+        (m) => m.PdfToImages,
       ),
   },
   {
@@ -167,6 +227,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/doc-docx-to-pdf/doc-docx-to-pdf').then(
         (m) => m.DocDocxToPdf,
+      ),
+  },
+  {
+    path: 'doc-to-markdown',
+    loadComponent: () =>
+      import('./components/doc-to-markdown/doc-to-markdown').then(
+        (m) => m.DocToMarkdown,
       ),
   },
   {
@@ -210,6 +277,25 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'video-gif',
+    loadComponent: () =>
+      import('./components/video-gif/video-gif').then((m) => m.VideoGif),
+  },
+  {
+    path: 'video-contact-sheet',
+    loadComponent: () =>
+      import('./components/video-contact-sheet/video-contact-sheet').then(
+        (m) => m.VideoContactSheet,
+      ),
+  },
+  {
+    path: 'video-anonymize',
+    loadComponent: () =>
+      import('./components/video-anonymize/video-anonymize').then(
+        (m) => m.VideoAnonymize,
+      ),
+  },
+  {
     path: 'web-download',
     loadComponent: () =>
       import('./components/web-download/web-download').then(
@@ -232,6 +318,30 @@ export const routes: Routes = [
       import('./components/audio/audio-normalize').then(
         (m) => m.AudioNormalize,
       ),
+  },
+  {
+    path: 'archive-create',
+    loadComponent: () =>
+      import('./components/archive-create/archive-create').then(
+        (m) => m.ArchiveCreate,
+      ),
+  },
+  {
+    path: 'archive-extract',
+    loadComponent: () =>
+      import('./components/archive-extract/archive-extract').then(
+        (m) => m.ArchiveExtract,
+      ),
+  },
+  {
+    path: 'checksum',
+    loadComponent: () =>
+      import('./components/checksum/checksum').then((m) => m.Checksum),
+  },
+  {
+    path: 'rename',
+    loadComponent: () =>
+      import('./components/rename/rename').then((m) => m.Rename),
   },
   {
     path: 'recipe/email-pdf',

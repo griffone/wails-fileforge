@@ -94,8 +94,9 @@ func (s *Service) StartScan(parent context.Context, request models.DuplicateScan
 	if s == nil {
 		return models.DuplicateStartResponse{Success: false, Message: "the duplicate scanner is not available"}
 	}
-	if err := ValidateRequest(request); err != nil {
-		return models.DuplicateStartResponse{Success: false, Message: err.Error()}
+	preview := Plan(request)
+	if !preview.Success {
+		return models.DuplicateStartResponse{Success: false, Message: preview.Message}
 	}
 	if parent == nil {
 		parent = context.Background()
@@ -127,13 +128,18 @@ func (s *Service) StartScan(parent context.Context, request models.DuplicateScan
 	now := time.Now().UnixMilli()
 	record := &scanRecord{
 		state: models.DuplicateScanState{
-			ScanID:    scanID,
-			Kind:      scanKind,
-			Status:    models.JobStatusQueued,
-			Progress:  models.JobProgress{Stage: StageWalking, Message: "Queued"},
-			Groups:    []models.DuplicateScanGroup{},
-			Warnings:  []models.DuplicateScanWarning{},
-			StartedAt: now,
+			ScanID:        scanID,
+			Kind:          scanKind,
+			Mode:          preview.Mode,
+			Status:        models.JobStatusQueued,
+			Progress:      models.JobProgress{Stage: StageWalking, Message: "Queued"},
+			Groups:        []models.DuplicateScanGroup{},
+			SimilarGroups: []models.DuplicateScanSimilarGroup{},
+			BigFiles:      []models.DuplicateScanBigFile{},
+			FolderRollup:  []models.DuplicateScanFolderRollup{},
+			BrokenFiles:   []models.DuplicateScanBrokenFile{},
+			Warnings:      []models.DuplicateScanWarning{},
+			StartedAt:     now,
 		},
 		cancel: cancel,
 	}
@@ -150,13 +156,24 @@ func (s *Service) StartScan(parent context.Context, request models.DuplicateScan
 	return models.DuplicateStartResponse{Success: true, Message: "scan started", ScanID: scanID}
 }
 
+// PreviewScan validates a request and reports the effective limits without
+// reading any folder.
+func (s *Service) PreviewScan(request models.DuplicateScanRequest) models.DuplicateScanPlanResponse {
+	if s == nil {
+		return models.DuplicateScanPlanResponse{Success: false, Message: "the duplicate scanner is not available", Warnings: []string{}}
+	}
+
+	return Plan(request)
+}
+
 // applyDefaults fills the request with the service defaults. A negative
-// MaxFiles still means "unlimited", so only zero is replaced.
+// MaxFiles still means "unlimited", so only zero is replaced, and only in exact
+// mode: the other modes keep their own, larger walk cap.
 func (s *Service) applyDefaults(request models.DuplicateScanRequest) models.DuplicateScanRequest {
 	if request.Workers <= 0 {
 		request.Workers = s.defaultWorkers
 	}
-	if request.MaxFiles == 0 {
+	if request.MaxFiles == 0 && (request.Mode == "" || request.Mode == models.ScanModeExact) {
 		request.MaxFiles = s.defaultMaxFiles
 	}
 
@@ -348,7 +365,7 @@ func (s *Service) complete(scanID string, result Result, scanErr error) {
 
 	status := models.JobStatusSuccess
 	success := true
-	message := resultMessage(result.Totals)
+	message := resultMessage(result)
 	switch {
 	case errors.Is(scanErr, context.Canceled), errors.Is(scanErr, context.DeadlineExceeded):
 		status = models.JobStatusCancelled
@@ -365,7 +382,14 @@ func (s *Service) complete(scanID string, result Result, scanErr error) {
 	record.state.Status = status
 	record.state.Success = success
 	record.state.Message = message
+	if result.Mode != "" {
+		record.state.Mode = result.Mode
+	}
 	record.state.Groups = result.Groups
+	record.state.SimilarGroups = result.SimilarGroups
+	record.state.BigFiles = result.BigFiles
+	record.state.FolderRollup = result.FolderRollup
+	record.state.BrokenFiles = result.BrokenFiles
 	record.state.Totals = result.Totals
 	record.state.Warnings = result.Warnings
 	record.state.Progress = models.JobProgress{
@@ -377,12 +401,12 @@ func (s *Service) complete(scanID string, result Result, scanErr error) {
 	record.state.EndedAt = time.Now().UnixMilli()
 	release := record.cancel
 	record.cancel = nil
-	if record.state.Groups == nil {
-		record.state.Groups = []models.DuplicateScanGroup{}
-	}
-	if record.state.Warnings == nil {
-		record.state.Warnings = []models.DuplicateScanWarning{}
-	}
+	record.state.Groups = nonNilGroups(record.state.Groups)
+	record.state.SimilarGroups = nonNilSimilarGroups(record.state.SimilarGroups)
+	record.state.BigFiles = nonNilBigFiles(record.state.BigFiles)
+	record.state.FolderRollup = nonNilRollups(record.state.FolderRollup)
+	record.state.BrokenFiles = nonNilBrokenFiles(record.state.BrokenFiles)
+	record.state.Warnings = nonNilWarnings(record.state.Warnings)
 	s.mu.Unlock()
 
 	// The scan is done; release its context instead of waiting for the parent.
@@ -479,18 +503,86 @@ func cloneScanState(state models.DuplicateScanState) models.DuplicateScanState {
 	copied.Groups = make([]models.DuplicateScanGroup, len(state.Groups))
 	for index, group := range state.Groups {
 		group.Paths = append([]string(nil), group.Paths...)
-		if group.Paths == nil {
-			group.Paths = []string{}
-		}
+		group.Paths = nonNilStrings(group.Paths)
 		copied.Groups[index] = group
 	}
-	copied.Warnings = append([]models.DuplicateScanWarning(nil), state.Warnings...)
-	if copied.Groups == nil {
-		copied.Groups = []models.DuplicateScanGroup{}
-	}
-	if copied.Warnings == nil {
-		copied.Warnings = []models.DuplicateScanWarning{}
+
+	copied.SimilarGroups = make([]models.DuplicateScanSimilarGroup, len(state.SimilarGroups))
+	for index, group := range state.SimilarGroups {
+		group.Members = append([]models.DuplicateScanSimilarMember(nil), group.Members...)
+		if group.Members == nil {
+			group.Members = []models.DuplicateScanSimilarMember{}
+		}
+		copied.SimilarGroups[index] = group
 	}
 
+	copied.BigFiles = append([]models.DuplicateScanBigFile(nil), state.BigFiles...)
+	copied.FolderRollup = append([]models.DuplicateScanFolderRollup(nil), state.FolderRollup...)
+	copied.BrokenFiles = append([]models.DuplicateScanBrokenFile(nil), state.BrokenFiles...)
+	copied.Warnings = append([]models.DuplicateScanWarning(nil), state.Warnings...)
+
+	copied.Groups = nonNilGroups(copied.Groups)
+	copied.SimilarGroups = nonNilSimilarGroups(copied.SimilarGroups)
+	copied.BigFiles = nonNilBigFiles(copied.BigFiles)
+	copied.FolderRollup = nonNilRollups(copied.FolderRollup)
+	copied.BrokenFiles = nonNilBrokenFiles(copied.BrokenFiles)
+	copied.Warnings = nonNilWarnings(copied.Warnings)
+
 	return copied
+}
+
+func nonNilStrings(values []string) []string {
+	if values == nil {
+		return []string{}
+	}
+
+	return values
+}
+
+func nonNilGroups(values []models.DuplicateScanGroup) []models.DuplicateScanGroup {
+	if values == nil {
+		return []models.DuplicateScanGroup{}
+	}
+
+	return values
+}
+
+func nonNilSimilarGroups(values []models.DuplicateScanSimilarGroup) []models.DuplicateScanSimilarGroup {
+	if values == nil {
+		return []models.DuplicateScanSimilarGroup{}
+	}
+
+	return values
+}
+
+func nonNilBigFiles(values []models.DuplicateScanBigFile) []models.DuplicateScanBigFile {
+	if values == nil {
+		return []models.DuplicateScanBigFile{}
+	}
+
+	return values
+}
+
+func nonNilRollups(values []models.DuplicateScanFolderRollup) []models.DuplicateScanFolderRollup {
+	if values == nil {
+		return []models.DuplicateScanFolderRollup{}
+	}
+
+	return values
+}
+
+func nonNilBrokenFiles(values []models.DuplicateScanBrokenFile) []models.DuplicateScanBrokenFile {
+	if values == nil {
+		return []models.DuplicateScanBrokenFile{}
+	}
+
+	return values
+}
+
+func nonNilWarnings(values []models.DuplicateScanWarning) []models.DuplicateScanWarning {
+	if values == nil {
+		return []models.DuplicateScanWarning{}
+	}
+
+	return values
 }
