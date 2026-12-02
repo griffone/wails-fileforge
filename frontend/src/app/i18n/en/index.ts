@@ -3,6 +3,7 @@ import { audioToolsEn } from './audio-tools';
 import { automationsEn } from './automations';
 import { categoriesEn } from './categories';
 import { archiveCreateEn } from './archive-create';
+import { archiveExtractEn } from './archive-extract';
 import { checksumEn } from './checksum';
 import { commonEn } from './common';
 import { contextMenuEn } from './context-menu';
@@ -82,6 +83,7 @@ export const en = {
   ...settingsEn,
   ...categoriesEn,
   ...archiveCreateEn,
+  ...archiveExtractEn,
   ...checksumEn,
   ...renameEn,
   ...toolsEn,

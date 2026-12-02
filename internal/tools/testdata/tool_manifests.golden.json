@@ -240,6 +240,40 @@
     "resourceClass": "io"
   },
   {
+    "toolId": "tool.files.extract",
+    "name": "Extract Archive",
+    "description": "Extract or integrity-test ZIP, TAR, TAR.GZ, 7z and RAR archives",
+    "domain": "files",
+    "capability": "tool.files.extract",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": false,
+    "inputExtensions": [
+      "zip",
+      "tar",
+      "gz",
+      "tgz",
+      "7z",
+      "rar",
+      "001",
+      "z01"
+    ],
+    "outputExtensions": [
+      "*"
+    ],
+    "runtimeDependencies": [],
+    "tags": [
+      "archive",
+      "extract",
+      "unzip",
+      "untar",
+      "7z",
+      "rar",
+      "integrity"
+    ],
+    "resourceClass": "io"
+  },
+  {
     "toolId": "tool.files.rename",
     "name": "Batch Rename",
     "description": "Rename files with a template, counters and metadata tokens",

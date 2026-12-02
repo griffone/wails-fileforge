@@ -64,6 +64,7 @@ var toolKeys = map[string][]string{
 	"tool.files.checksum": {"algorithms", "mode", "writeSidecar", "sidecarPath"},
 	"tool.files.rename":   {"template", "start", "step", "pad", "case", "normalize", "scope", "confirmPlan"},
 	"tool.files.archive":  {"format", "level", "password", "encryptHeaders", "includeHidden", "followSymlinks"},
+	"tool.files.extract":  {"mode", "password", "extractSymlinks"},
 }
 
 // nonRememberedTools lists the tools whose options must never be persisted by
@@ -75,6 +76,7 @@ var toolKeys = map[string][]string{
 var nonRememberedTools = map[string]struct{}{
 	"tool.pdf.protect":   {},
 	"tool.files.archive": {},
+	"tool.files.extract": {},
 }
 
 // RememberOptions reports whether the desktop may persist a tool's option

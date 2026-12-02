@@ -218,6 +218,11 @@ export const toolsEs = {
   'tools.tool.files.archive.description':
     'Empaqueta archivos y carpetas en un archivo ZIP, TAR, TAR.GZ o 7z con salida a prueba de colisiones y cifrado AES-256 opcional.',
 
+  'tools.tool.files.extract.name': 'Extraer archivo',
+  'tools.tool.files.extract.navName': 'Extraer',
+  'tools.tool.files.extract.description':
+    'Extrae archivos ZIP, TAR, TAR.GZ, 7z y RAR en una carpeta nueva o verifica su integridad sin escribir nada.',
+
   'tools.tool.files.checksum.name': 'Checksum',
   'tools.tool.files.checksum.navName': 'Checksum',
   'tools.tool.files.checksum.description':

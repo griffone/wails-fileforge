@@ -791,13 +791,26 @@ var canonicalFilesCodes = canonicalCodeFamilies{
 		"RENAME_TEMPLATE_INVALID",
 		"RENAME_TEMPLATE_REQUIRED",
 		"RENAME_TOKEN_UNKNOWN",
+		"EXTRACT_ENTRY_LIMIT",
+		"EXTRACT_INPUT_NOT_FOUND",
+		"EXTRACT_INPUT_REQUIRED",
+		"EXTRACT_MODE_INVALID",
+		"EXTRACT_OPTION_INVALID",
+		"EXTRACT_OUTPUT_DIR_INVALID",
+		"EXTRACT_PASSWORD_INVALID",
+		"EXTRACT_PASSWORD_REQUIRED",
+		"EXTRACT_PATH_ESCAPE",
+		"EXTRACT_RATIO_LIMIT",
+		"EXTRACT_SIZE_LIMIT",
 	},
 	runtime: []string{
 		"ARCHIVE_ENGINE_REQUIRED",
+		"EXTRACT_ENGINE_REQUIRED",
 	},
 	unsupported: []string{
 		"ARCHIVE_FORMAT_UNSUPPORTED",
 		"ARCHIVE_PASSWORD_UNSUPPORTED",
+		"EXTRACT_FORMAT_UNSUPPORTED",
 	},
 	execution: []string{
 		"ARCHIVE_ENGINE_FAILED",
@@ -809,6 +822,9 @@ var canonicalFilesCodes = canonicalCodeFamilies{
 		"RENAME_EXECUTION",
 		"RENAME_HASH_FAILED",
 		"RENAME_VERIFY_FAILED",
+		"EXTRACT_ENGINE_FAILED",
+		"EXTRACT_ENTRY_FAILED",
+		"EXTRACT_FAILED",
 	},
 	cancelled: []string{
 		"RENAME_CANCELLED",
@@ -818,6 +834,8 @@ var canonicalFilesCodes = canonicalCodeFamilies{
 		// not prove a written digest: retrying the same input cannot help.
 		"CHECKSUM_MISMATCH",
 		"CHECKSUM_VERIFY_FAILED",
+		// A corrupt entry is deterministic; retrying the same archive cannot help.
+		"EXTRACT_INTEGRITY_FAILED",
 	},
 }
 

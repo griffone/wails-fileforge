@@ -220,6 +220,11 @@ export const toolsEn = {
   'tools.tool.files.archive.description':
     'Pack files and folders into a ZIP, TAR, TAR.GZ or 7z archive, with collision-safe output and optional AES-256 encryption.',
 
+  'tools.tool.files.extract.name': 'Extract Archive',
+  'tools.tool.files.extract.navName': 'Extract',
+  'tools.tool.files.extract.description':
+    'Extract ZIP, TAR, TAR.GZ, 7z and RAR archives into a new folder or integrity-test them without writing anything.',
+
   'tools.tool.files.checksum.name': 'Checksum',
   'tools.tool.files.checksum.navName': 'Checksum',
   'tools.tool.files.checksum.description':

@@ -104,8 +104,29 @@ func TestArchivePasswordNeverReachesDisk(t *testing.T) {
 	if !createResult.Success {
 		t.Fatalf("create job failed: %+v", createResult.Error)
 	}
-	archivePath := createResult.Items[0].OutputPath
 
+	archivePath := createResult.Items[0].OutputPath
+	extractRequest := models.JobRequest{
+		ToolID:     ToolIDFilesExtract,
+		Mode:       "single",
+		InputPaths: []string{archivePath},
+		OutputDir:  t.TempDir(),
+		Options: map[string]any{
+			extractOptionMode:     extractModeExtract,
+			extractOptionPassword: archiveSentinelPassword,
+		},
+	}
+	extractJob, extractSubmitErr := engine.Submit(ctx, extractRequest)
+	if extractSubmitErr != nil {
+		t.Fatalf("submit extract: %v", extractSubmitErr)
+	}
+	extractResult, extractWaitErr := engine.Wait(ctx, extractJob.JobID)
+	if extractWaitErr != nil {
+		t.Fatalf("wait extract: %v", extractWaitErr)
+	}
+	if !extractResult.Success {
+		t.Fatalf("extract job failed: %+v", extractResult.Error)
+	}
 	if shutdownErr := engine.Shutdown(ctx); shutdownErr != nil {
 		t.Fatalf("shutdown: %v", shutdownErr)
 	}
@@ -115,14 +136,21 @@ func TestArchivePasswordNeverReachesDisk(t *testing.T) {
 	if createPlanErr != nil {
 		t.Fatalf("create plan: %v", createPlanErr)
 	}
+	extractPlan, extractPlanErr := NewExtractTool().Plan(ctx, extractRequest)
+	if extractPlanErr != nil {
+		t.Fatalf("extract plan: %v", extractPlanErr)
+	}
 	surfaces["create-plan.json"] = mustArchiveMarshal(t, createPlan)
+	surfaces["extract-plan.json"] = mustArchiveMarshal(t, extractPlan)
 	surfaces["create-result.json"] = mustArchiveMarshal(t, createResult)
+	surfaces["extract-result.json"] = mustArchiveMarshal(t, extractResult)
 	for index, payload := range emitter.payloads() {
 		surfaces["events-"+string(rune('a'+index))+".json"] = payload
 	}
 
 	history := jobhistory.NewStore(jobhistory.DefaultPath())
 	history.RecordJob(createResult)
+	history.RecordJob(extractResult)
 	if raw, readErr := os.ReadFile(jobhistory.DefaultPath()); readErr == nil {
 		surfaces["history.json"] = raw
 	} else if !os.IsNotExist(readErr) {
@@ -150,7 +178,8 @@ func TestArchivePasswordNeverReachesDisk(t *testing.T) {
 		}
 	}
 	for name, payload := range map[string][]byte{
-		"create-plan": mustArchiveMarshal(t, createPlan.EffectiveOptions),
+		"create-plan":  mustArchiveMarshal(t, createPlan.EffectiveOptions),
+		"extract-plan": mustArchiveMarshal(t, extractPlan.EffectiveOptions),
 	} {
 		if strings.Contains(string(payload), "password") {
 			t.Fatalf("%s effective options contain a password key: %s", name, payload)
@@ -194,6 +223,9 @@ func TestArchivePasswordNeverReachesDisk(t *testing.T) {
 
 	if tooloptions.RememberOptions(ToolIDFilesArchive) {
 		t.Fatal("tool.files.archive must not remember its options")
+	}
+	if tooloptions.RememberOptions(ToolIDFilesExtract) {
+		t.Fatal("tool.files.extract must not remember its options")
 	}
 }
 

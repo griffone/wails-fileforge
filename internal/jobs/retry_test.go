@@ -41,6 +41,7 @@ var registeredToolIDs = []string{
 	"tool.files.checksum",
 	"tool.files.rename",
 	"tool.files.archive",
+	"tool.files.extract",
 	"tool.web.download",
 }
 

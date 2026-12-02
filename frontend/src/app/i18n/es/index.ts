@@ -6,6 +6,7 @@ import { audioToolsEs } from './audio-tools';
 import { automationsEs } from './automations';
 import { categoriesEs } from './categories';
 import { archiveCreateEs } from './archive-create';
+import { archiveExtractEs } from './archive-extract';
 import { checksumEs } from './checksum';
 import { commonEs } from './common';
 import { contextMenuEs } from './context-menu';
@@ -85,6 +86,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...settingsEs,
   ...categoriesEs,
   ...archiveCreateEs,
+  ...archiveExtractEs,
   ...checksumEs,
   ...renameEs,
   ...toolsEs,

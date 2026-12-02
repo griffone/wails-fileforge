@@ -6,6 +6,7 @@
   "tool.doc.md_to_pdf",
   "tool.files.archive",
   "tool.files.checksum",
+  "tool.files.extract",
   "tool.files.rename",
   "tool.image.annotate",
   "tool.image.background",

@@ -2,6 +2,7 @@ import {
   Activity,
   Anvil,
   Archive,
+  ArchiveRestore,
   ArrowUpDown,
   Captions,
   ChartNoAxesColumn,
@@ -869,6 +870,27 @@ export const TOOLS: readonly ToolDefinition[] = [
     ],
   },
   {
+    id: 'tool.files.extract',
+    name: 'Extract Archive',
+    navName: 'Extract',
+    description:
+      'Extract ZIP, TAR, TAR.GZ, 7z and RAR archives into a new folder or integrity-test them without writing anything.',
+    route: '/archive-extract',
+    category: 'files',
+    icon: ArchiveRestore,
+    formats: ['ZIP', 'TAR', 'TAR.GZ', '7z', 'RAR'],
+    keywords: [
+      'archive',
+      'extract',
+      'unzip',
+      'untar',
+      '7z',
+      'rar',
+      'integrity',
+      'test',
+    ],
+  },
+  {
     id: 'tool.files.checksum',
     name: 'Checksum',
     navName: 'Checksum',
@@ -892,7 +914,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 49-entry navigation model. */
+/** Home, Insights, every tool, the document editor, then System Status, Automations, Duplicates and Settings: the full 50-entry navigation model. */
 export const NAVIGATION: readonly ToolDefinition[] = [
   HOME_TOOL,
   INSIGHTS_TOOL,

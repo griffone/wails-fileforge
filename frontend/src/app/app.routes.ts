@@ -292,6 +292,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'archive-extract',
+    loadComponent: () =>
+      import('./components/archive-extract/archive-extract').then(
+        (m) => m.ArchiveExtract,
+      ),
+  },
+  {
     path: 'checksum',
     loadComponent: () =>
       import('./components/checksum/checksum').then((m) => m.Checksum),

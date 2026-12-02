@@ -1,0 +1,238 @@
+<div class="page">
+  <header class="page-head">
+    <div class="page-head-row">
+      <div class="page-head-copy">
+        <p class="eyebrow">{{ i18n.t('archiveExtract.eyebrow') }}</p>
+        <h1 class="page-title">
+          {{ i18n.t('archiveExtract.titleLead') }}
+          <em>{{ i18n.t('archiveExtract.titleTail') }}</em>
+        </h1>
+        <p class="page-sub">{{ i18n.t('archiveExtract.sub') }}</p>
+      </div>
+
+      <span class="badge badge-neutral page-local">
+        <lucide-icon [img]="shieldIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+        {{ i18n.t('archiveExtract.localBadge') }}
+      </span>
+      <app-open-window-action />
+    </div>
+  </header>
+
+  <div class="page-stack">
+    <div class="flow-grid">
+      <section class="panel intake-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('archiveExtract.intake.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('archiveExtract.intake.sub') }}</p>
+          </div>
+          <span class="badge badge-neutral">
+            <lucide-icon [img]="archiveIcon" [size]="12" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+            {{ i18n.t('archiveExtract.intake.badge') }}
+          </span>
+        </div>
+
+        <div class="panel-body">
+          <app-file-drop
+            accept=".zip,.tar,.gz,.tgz,.7z,.rar,.001,.z01"
+            [title]="i18n.t('archiveExtract.intake.dropTitle')"
+            [hint]="i18n.t('archiveExtract.intake.dropHint')"
+            [ariaLabel]="i18n.t('archiveExtract.intake.dropAria')"
+            [nativePicker]="true"
+            (pathsSelected)="onPathsSelected($event)"
+            (browseRequested)="chooseArchive()"
+          ></app-file-drop>
+
+          <div class="toolbar" role="group" [attr.aria-label]="i18n.t('archiveExtract.intake.title')">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="chooseArchive()">
+              <lucide-icon [img]="folderIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('archiveExtract.intake.choose') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm toolbar-end"
+              [disabled]="selectedPaths().length === 0"
+              (click)="clear()"
+            >
+              <lucide-icon [img]="closeIcon" [size]="14" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('archiveExtract.intake.clear') }}
+            </button>
+          </div>
+
+          @if (notice(); as note) {
+            <div
+              class="banner error-banner"
+              [class.banner-warning]="note.tone === 'warning'"
+              [class.banner-danger]="note.tone === 'danger'"
+              role="alert"
+            >
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ note.text }}</span>
+            </div>
+          }
+
+          @if (fileItems().length > 0) {
+            <app-file-queue [items]="fileItems()" (remove)="removeFile($event)"></app-file-queue>
+          }
+
+          @if (!engineAvailable() && !capabilitiesLoading()) {
+            <p class="field-help" data-engine-hint>
+              {{ i18n.t('archiveExtract.engine.hint') }}
+            </p>
+          }
+        </div>
+      </section>
+
+      <section class="panel outcome-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">{{ i18n.t('archiveExtract.options.title') }}</h2>
+            <p class="panel-sub">{{ i18n.t('archiveExtract.options.sub') }}</p>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <span class="label" id="archive-extract-mode-label">{{ i18n.t('archiveExtract.mode.label') }}</span>
+            <div class="preset-grid mode-grid" role="group" aria-labelledby="archive-extract-mode-label">
+              @for (option of modes; track option) {
+                <button
+                  type="button"
+                  class="preset-card"
+                  [class.is-active]="option === mode()"
+                  [attr.aria-pressed]="option === mode()"
+                  [attr.data-mode]="option"
+                  (click)="selectMode(option)"
+                >
+                  <span class="preset-label">{{ modeLabel(option) }}</span>
+                  <span class="preset-hint">{{ modeHint(option) }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="field password-field">
+            <label class="label" for="archive-extract-password">
+              <lucide-icon [img]="lockIcon" [size]="13" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+              {{ i18n.t('archiveExtract.password.label') }}
+            </label>
+            <input
+              id="archive-extract-password"
+              class="input"
+              type="password"
+              autocomplete="current-password"
+              [value]="password()"
+              [attr.placeholder]="i18n.t('archiveExtract.password.placeholder')"
+              (input)="onPassword($event)"
+            />
+            <p class="field-help">{{ i18n.t('archiveExtract.password.help') }}</p>
+          </div>
+
+          @if (planSummary(); as summary) {
+            <dl class="plan-summary" [attr.aria-label]="i18n.t('archiveExtract.summary.aria')">
+              <div>
+                <dt>{{ i18n.t('archiveExtract.summary.formatLabel') }}</dt>
+                <dd>{{ summary.format }}</dd>
+              </div>
+              <div>
+                <dt>{{ i18n.t('archiveExtract.summary.entriesLabel') }}</dt>
+                <dd>{{ summary.entries }}</dd>
+              </div>
+              <div>
+                <dt>{{ i18n.t('archiveExtract.summary.sizeLabel') }}</dt>
+                <dd>{{ summary.size }}</dd>
+              </div>
+            </dl>
+          }
+
+          <app-output-plan-card
+            [plan]="plan()"
+            [loading]="planLoading()"
+            [title]="planTitle()"
+            [sub]="planSub()"
+            [destinationLabel]="destinationLabel()"
+            [isDefaultDestination]="mode() === 'test'"
+            (changeDestination)="chooseOutputFolder()"
+          ></app-output-plan-card>
+
+          @if (planWarnings().length > 0) {
+            <div class="warning-list" role="status" [attr.aria-label]="i18n.t('archiveExtract.warnings.title')">
+              <span class="label">
+                <lucide-icon [img]="alertIcon" [size]="13" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+                {{ i18n.t('archiveExtract.warnings.title') }}
+              </span>
+              <ul>
+                @for (warning of planWarnings(); track warning) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (jobErrorCopy(); as error) {
+            <div class="banner banner-danger error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <div class="banner-copy">
+                <strong>{{ error.title }}</strong>
+                <span>{{ error.description }}</span>
+              </div>
+            </div>
+          }
+
+          @if (actionMessage(); as message) {
+            <div class="banner banner-warning error-banner" role="alert">
+              <lucide-icon [img]="alertIcon" [size]="16" [strokeWidth]="1.75" aria-hidden="true"></lucide-icon>
+              <span>{{ message }}</span>
+            </div>
+          }
+
+          @if (helperText(); as helper) {
+            <p class="action-helper">{{ helper }}</p>
+          }
+
+          <div class="action-row">
+            <button
+              type="button"
+              class="btn btn-primary btn-lg action-primary"
+              [disabled]="!canRun()"
+              (click)="run()"
+            >
+              {{ primaryLabel() }}
+            </button>
+
+            @if (isPolling()) {
+              <button type="button" class="btn btn-ghost" (click)="cancel()">
+                {{ i18n.t('archiveExtract.action.cancel') }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (showProgress()) {
+      <section class="panel progress-panel" [attr.aria-label]="i18n.t('archiveExtract.results.aria')">
+        <div class="panel-body progress-body">
+          <app-job-card [job]="jobResult()"></app-job-card>
+        </div>
+      </section>
+    }
+
+    @if (terminalJob(); as job) {
+      <app-result-card
+        [job]="job"
+        [fileInfos]="outputInfos()"
+        [verification]="verification()"
+        [verificationLoading]="verificationLoading()"
+        [verificationUnavailable]="verificationUnavailable()"
+        toolLabel="folder"
+        verbPast="extracted"
+        (open)="onOpen($event)"
+        (reveal)="onReveal($event)"
+        (retryFailed)="retryFailed()"
+        (reset)="reset()"
+        (runAgainStarted)="onRunAgainStarted($event)"
+      ></app-result-card>
+    }
+  </div>
+</div>
