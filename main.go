@@ -3,6 +3,7 @@ package main
 import (
 	_ "embed"
 	"log"
+	"os"
 
 	myapp "fileforge-desktop/internal/app"
 	"fileforge-desktop/internal/media"
@@ -26,6 +27,10 @@ func main() {
 	app := application.New(application.Options{
 		Name:        "FileForge Desktop",
 		Description: "Cross-platform file conversion toolkit",
+		// Wails uses this list to decide whether a launch argument is a file on
+		// Windows and macOS. Linux ignores it: InstallOpenFiles parses argv so
+		// multiple files and extra extensions work there too.
+		FileAssociations: myapp.OpenFileExtensions,
 		Services: []application.Service{
 			application.NewService(bundle.Lifecycle),
 			application.NewService(bundle.Tools),
@@ -72,6 +77,11 @@ func main() {
 		EnableFileDrop: true,
 	})
 	win.Show()
+
+	// OS "open with" intake. Registered before Run so a launch event cannot
+	// arrive before the collector exists; the frontend confirms when it can
+	// receive the payload.
+	myapp.InstallOpenFiles(app, os.Args)
 
 	// Tool windows can only be created once the application exists. Attach
 	// before Run so the first OpenToolWindow call from the frontend works.

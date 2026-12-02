@@ -31,3 +31,7 @@ export {
     UpdateService,
     WindowService
 };
+
+export type {
+    OpenFilesPayload
+} from "./models.js";

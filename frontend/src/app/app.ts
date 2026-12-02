@@ -35,6 +35,7 @@ import { ToolchainSetup } from './components/toolchain-setup/toolchain-setup';
 import { ActivityService } from './services/activity.service';
 import { GlobalDropService } from './services/global-drop.service';
 import { I18nService } from './services/i18n.service';
+import { OpenFilesService } from './services/open-files.service';
 import { RecentToolsService } from './services/recent-tools.service';
 import { ShortcutService } from './services/shortcut.service';
 import { ThemeService } from './services/theme.service';
@@ -82,6 +83,7 @@ export class App {
   private readonly updates = inject(UpdateStateService);
   private readonly shortcuts = inject(ShortcutService);
   private readonly windows = inject(WindowLauncher);
+  private readonly openFiles = inject(OpenFilesService);
 
   readonly brandIcon = BRAND_ICON;
   readonly searchIcon = Search;
@@ -157,7 +159,11 @@ export class App {
     });
 
     this.listenForNativeDrops();
-    this.destroyRef.onDestroy(() => this.stopNativeDropListener());
+    this.openFiles.start();
+    this.destroyRef.onDestroy(() => {
+      this.stopNativeDropListener();
+      this.openFiles.stop();
+    });
   }
 
   toggleTheme(): void {

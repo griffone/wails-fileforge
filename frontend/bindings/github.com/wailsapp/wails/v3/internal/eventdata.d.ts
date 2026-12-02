@@ -7,6 +7,9 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import type * as app$0 from "../../../../../fileforge-desktop/internal/app/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import type * as models$0 from "../../../../../fileforge-desktop/internal/models/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -15,6 +18,7 @@ import type * as update$0 from "../../../../../fileforge-desktop/internal/update
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "app/open-files": app$0.OpenFilesPayload;
             "automation/run": models$0.AutomationRunEvent;
             "duplicates/progress": models$0.DuplicateScanProgressEvent;
             "duplicates/state": models$0.DuplicateScanState;

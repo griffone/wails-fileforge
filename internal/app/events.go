@@ -27,4 +27,5 @@ func init() {
 	application.RegisterEvent[update.ProgressEvent](update.ProgressEventName)
 	application.RegisterEvent[update.Status](update.StateEventName)
 	application.RegisterEvent[update.ErrorEvent](update.ErrorEventName)
+	application.RegisterEvent[OpenFilesPayload](OpenFilesEventName)
 }
