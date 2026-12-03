@@ -5,6 +5,7 @@ import {
   DocumentService,
   DuplicatesService,
   InsightsService,
+  MCPService,
   MediaService,
   PresetService,
   PreviewService,
@@ -17,6 +18,7 @@ import {
   WindowService,
 } from '../../../bindings/fileforge-desktop/internal/app';
 import type * as Models from '../../../bindings/fileforge-desktop/internal/models';
+import type * as AppModels from '../../../bindings/fileforge-desktop/internal/app/models';
 import type * as PreviewModels from '../../../bindings/fileforge-desktop/internal/preview/models';
 import type * as UpdateModels from '../../../bindings/fileforge-desktop/internal/update';
 
@@ -70,6 +72,30 @@ export class WailsIpc {
 
   clearEgressLog(): Promise<Models.PrivacyState> {
     return PrivacyService.ClearEgressLog();
+  }
+
+  getMCPConfig(): Promise<AppModels.MCPConfigResult> {
+    return MCPService.GetMCPConfig();
+  }
+
+  addMCPRoot(path: string): Promise<AppModels.MCPConfigResult> {
+    return MCPService.AddMCPRoot(path);
+  }
+
+  removeMCPRoot(path: string): Promise<AppModels.MCPConfigResult> {
+    return MCPService.RemoveMCPRoot(path);
+  }
+
+  allowMCPTool(entry: string): Promise<AppModels.MCPConfigResult> {
+    return MCPService.AllowMCPTool(entry);
+  }
+
+  denyMCPTool(entry: string): Promise<AppModels.MCPConfigResult> {
+    return MCPService.DenyMCPTool(entry);
+  }
+
+  resetMCPGrants(): Promise<AppModels.MCPConfigResult> {
+    return MCPService.ResetMCPGrants();
   }
 
   verifyJob(jobId: string): Promise<Models.VerificationReport> {

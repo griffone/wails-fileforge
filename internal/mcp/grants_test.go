@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -361,5 +362,49 @@ func TestRunJobDeniedByGrantIsAudited(t *testing.T) {
 	entry := entries[0]
 	if entry["tool"] != "tool.pdf.merge" || entry["status"] != "denied" || entry["errorCode"] != mcpToolNotAllowed {
 		t.Fatalf("unexpected audit entry: %#v", entry)
+	}
+}
+
+func TestStoreResetGrantsRestoresDefaultsAndKeepsRoots(t *testing.T) {
+	dir := t.TempDir()
+	store := NewStore(dir)
+
+	folder := filepath.Join(dir, "exports")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatalf("create exports: %v", err)
+	}
+	if _, err := store.Allow(folder); err != nil {
+		t.Fatalf("allow exports: %v", err)
+	}
+
+	if _, err := store.DenyTool("tool.pdf.merge"); err != nil {
+		t.Fatalf("deny merge: %v", err)
+	}
+	if _, err := store.AllowTool("tool.files.checksum"); err != nil {
+		t.Fatalf("allow checksum: %v", err)
+	}
+
+	grants, err := store.ResetGrants()
+	if err != nil {
+		t.Fatalf("reset grants: %v", err)
+	}
+
+	defaults := DefaultGrants()
+	if !reflect.DeepEqual(grants.Allow, defaults.Allow) || !reflect.DeepEqual(grants.Deny, defaults.Deny) {
+		t.Fatalf("reset grants = %#v, want %#v", grants, defaults)
+	}
+	if !NewGrantPolicy(grants).Allowed("tool.pdf.merge") {
+		t.Fatal("reset must restore tool.pdf.merge inside the default allow prefix")
+	}
+	if NewGrantPolicy(grants).Allowed("tool.files.checksum") {
+		t.Fatal("reset must drop the extra tool.files grant")
+	}
+
+	roots, err := store.Roots()
+	if err != nil {
+		t.Fatalf("read roots: %v", err)
+	}
+	if len(roots) != 1 || roots[0] != folder {
+		t.Fatalf("reset must keep folder roots, got %v", roots)
 	}
 }

@@ -51,6 +51,7 @@ type Services struct {
 	Document   *DocumentService
 	Privacy    *PrivacyService
 	Presets    *PresetService
+	MCP        *MCPService
 }
 
 // App is the composition root. It owns the underlying domain services, the
@@ -147,6 +148,7 @@ func New(notifier *Notifier) *Services {
 		Document:   NewDocumentService(),
 		Privacy:    NewPrivacyService(toolingService),
 		Presets:    &PresetService{service: presetService},
+		MCP:        newMCPService(),
 	}
 }
 

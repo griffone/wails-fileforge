@@ -5,6 +5,7 @@ import * as AutomationService from "./automationservice.js";
 import * as DocumentService from "./documentservice.js";
 import * as DuplicatesService from "./duplicatesservice.js";
 import * as InsightsService from "./insightsservice.js";
+import * as MCPService from "./mcpservice.js";
 import * as MediaService from "./mediaservice.js";
 import * as Notifier from "./notifier.js";
 import * as PresetService from "./presetservice.js";
@@ -21,6 +22,7 @@ export {
     DocumentService,
     DuplicatesService,
     InsightsService,
+    MCPService,
     MediaService,
     Notifier,
     PresetService,
@@ -35,5 +37,8 @@ export {
 };
 
 export type {
+    MCPConfig,
+    MCPConfigResult,
+    MCPGrants,
     OpenFilesPayload
 } from "./models.js";

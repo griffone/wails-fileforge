@@ -17,6 +17,7 @@ import {
   InsightsSettingsResponse,
   JobResult,
   LocalCapabilitiesResponse,
+  MCPConfigResult,
   ToolchainComponent,
   ToolchainInstallEvent,
   ToolchainStatus,
@@ -27,6 +28,22 @@ import {
 
 const ONBOARDING_KEY = 'ff-onboarding-dismissed';
 const TOOLCHAIN_STORAGE = '/home/user/.local/share/fileforge/toolchain';
+
+const MCP_CONFIG: MCPConfigResult = {
+  success: true,
+  message: 'MCP configuration loaded.',
+  config: {
+    configPath: '/home/user/.config/fileforge/mcp.json',
+    allowedRoots: [],
+    allow: ['tool.pdf.'],
+    deny: ['tool.files.'],
+    defaults: {
+      allow: ['tool.pdf.'],
+      deny: ['tool.files.'],
+    },
+    serveCommand: 'fileforge-cli mcp serve',
+  },
+};
 
 class ToolchainStateStub {
   readonly status = signal<ToolchainStatus | null>(null);
@@ -317,6 +334,7 @@ describe('Settings', () => {
       'setInsightsEnabled',
       'clearInsightsData',
       'exportInsights',
+      'getMCPConfig',
     ]);
     wailsSpy.openDirectoryDialog.and.resolveTo('');
     wailsSpy.openFileDialog.and.resolveTo('');
@@ -349,6 +367,7 @@ describe('Settings', () => {
       success: true,
       message: 'Insights exported to /tmp/fileforge-insights-90d.json.',
     });
+    wailsSpy.getMCPConfig.and.resolveTo(MCP_CONFIG);
 
     toolchain = new ToolchainStateStub();
 

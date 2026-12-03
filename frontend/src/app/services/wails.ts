@@ -3,6 +3,7 @@ import { Events } from '@wailsio/runtime';
 import { Subject, Subscription, ReplaySubject, Observable } from 'rxjs';
 
 import type * as Models from '../../../bindings/fileforge-desktop/internal/models';
+import type * as AppModels from '../../../bindings/fileforge-desktop/internal/app/models';
 import type * as UpdateModels from '../../../bindings/fileforge-desktop/internal/update';
 
 import { WailsIpc } from './wails-ipc';
@@ -97,6 +98,10 @@ export type JobResult = Models.JobResult;
 export type JobNetwork = Models.JobNetwork;
 export type PrivacyEntry = Models.PrivacyEntry;
 export type PrivacyState = Models.PrivacyState;
+
+export type MCPConfig = AppModels.MCPConfig;
+export type MCPGrants = AppModels.MCPGrants;
+export type MCPConfigResult = AppModels.MCPConfigResult;
 
 export interface PlanJobResponse extends Models.PlanJobResponse {
   outputs: PlannedOutput[];
@@ -1907,6 +1912,99 @@ export class Wails {
       entries: state.entries ?? [],
       queuedDownloads:
         typeof state.queuedDownloads === 'number' ? state.queuedDownloads : 0,
+    };
+  }
+
+  // Settings → Local MCP server. The desktop edits mcp.json only; the preview
+  // fallback reports an unavailable config so the section can explain it.
+  async getMCPConfig(): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.getMCPConfig());
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async addMCPRoot(path: string): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.addMCPRoot(path));
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async removeMCPRoot(path: string): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.removeMCPRoot(path));
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async allowMCPTool(entry: string): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.allowMCPTool(entry));
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async denyMCPTool(entry: string): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.denyMCPTool(entry));
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async resetMCPGrants(): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.resetMCPGrants());
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  private emptyMCPConfig(): MCPConfig {
+    return {
+      configPath: '',
+      allowedRoots: [],
+      allow: [],
+      deny: [],
+      defaults: { allow: [], deny: [] },
+      serveCommand: 'fileforge-cli mcp serve',
+    };
+  }
+
+  private mcpUnavailableResult(): MCPConfigResult {
+    return {
+      success: false,
+      message: 'The MCP configuration is not available in this preview.',
+      code: 'EXEC_IO_TRANSIENT',
+      detailCode: 'MCP_CONFIG_UNAVAILABLE',
+      config: this.emptyMCPConfig(),
+    };
+  }
+
+  private normalizeMCPConfigResult(result: MCPConfigResult): MCPConfigResult {
+    const config = result.config ?? this.emptyMCPConfig();
+
+    return {
+      success: result.success === true,
+      message: result.message ?? '',
+      code: result.code,
+      detailCode: result.detailCode,
+      config: {
+        configPath: config.configPath ?? '',
+        allowedRoots: config.allowedRoots ?? [],
+        allow: config.allow ?? [],
+        deny: config.deny ?? [],
+        defaults: {
+          allow: config.defaults?.allow ?? [],
+          deny: config.defaults?.deny ?? [],
+        },
+        serveCommand: config.serveCommand || 'fileforge-cli mcp serve',
+      },
     };
   }
 
