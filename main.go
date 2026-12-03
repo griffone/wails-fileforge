@@ -66,6 +66,10 @@ func main() {
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
 		Linux: application.LinuxOptions{
+			// Match the product identifier so GTK Wayland app_id, the window
+			// class and the installed .desktop entry all resolve to the same
+			// application. Without this, panels fall back to the Wails icon.
+			ApplicationID:                 "com.fileforge.desktop",
 			DisableQuitOnLastWindowClosed: true,
 		},
 		Windows: application.WindowsOptions{

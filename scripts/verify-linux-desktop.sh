@@ -16,14 +16,18 @@ set -euo pipefail
 
 REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 DEB_PATH=${1:-"$REPO_ROOT/bin/fileforge-desktop.deb"}
+case "$DEB_PATH" in
+  /*) ;;
+  *) DEB_PATH="$REPO_ROOT/$DEB_PATH" ;;
+esac
 
 PACKAGE_NAME="fileforge-desktop"
-DESKTOP_REL="usr/share/applications/fileforge-desktop.desktop"
+DESKTOP_REL="usr/share/applications/com.fileforge.desktop.desktop"
 MIME_XML_REL="usr/share/mime/packages/fileforge-desktop-mime.xml"
 DESKTOP_EXEC="Exec=fileforge-desktop %u"
 FFDOC_MIME="application/x-fileforge-document"
 FFDOC_GLOB="*.ffdoc"
-DESKTOP_SOURCE="$REPO_ROOT/build/linux/fileforge-desktop.desktop"
+DESKTOP_SOURCE="$REPO_ROOT/build/linux/com.fileforge.desktop.desktop"
 MIME_XML_SOURCE="$REPO_ROOT/build/linux/fileforge-desktop-mime.xml"
 
 # The curated registration list. It is deliberately narrower than the routing
@@ -255,7 +259,7 @@ done
 
 if [ -f "$DESKTOP_SOURCE" ] && [ -f "$DESKTOP_FILE" ]; then
   if cmp -s "$DESKTOP_SOURCE" "$DESKTOP_FILE"; then
-    pass "artifact: desktop fresh" "matches build/linux/fileforge-desktop.desktop"
+    pass "artifact: desktop fresh" "matches build/linux/com.fileforge.desktop.desktop"
   else
     fail "artifact: desktop fresh" "deb is stale, rebuild it with task linux:package:deb"
   fi

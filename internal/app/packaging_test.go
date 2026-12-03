@@ -8,12 +8,13 @@ import (
 )
 
 func TestLinuxDesktopEntryRegistersFileTypes(t *testing.T) {
-	content := readRepoFile(t, "build", "linux", "fileforge-desktop.desktop")
+	content := readRepoFile(t, "build", "linux", "com.fileforge.desktop.desktop")
 	lines := desktopLines(content)
 
 	assertDesktopLine(t, lines, "Exec", "fileforge-desktop %u")
 	assertDesktopLine(t, lines, "Name", "FileForge")
-	assertDesktopLine(t, lines, "StartupWMClass", "fileforge-desktop")
+	assertDesktopLine(t, lines, "StartupWMClass", "com.fileforge.desktop")
+	assertDesktopLine(t, lines, "Icon", "com.fileforge.desktop")
 
 	categories := desktopValue(lines, "Categories")
 	for _, category := range []string{"Graphics", "Office", "Utility"} {

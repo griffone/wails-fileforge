@@ -58,7 +58,7 @@ tasks:
       - task: generate:dotdesktop
     cmds:
       - cp {{.APP_BINARY}} {{.APP_NAME}}
-      - cp ../../appicon.png appicon.png
+      - cp ../../appicon-256.png com.fileforge.desktop.png
       - wails3 generate appimage -binary {{.APP_NAME}} -icon {{.ICON}} -desktopfile {{.DESKTOP_FILE}} -outputdir {{.OUTPUT_DIR}} -builddir {{.ROOT_DIR}}/build/linux/appimage/build
       # Drop the unused GTK3/WebKit2GTK 4.1 stack and repack with zstd. The
       # script keeps the original AppImage if the optimization fails.
@@ -66,8 +66,8 @@ tasks:
     vars:
       APP_NAME: "{{.APP_NAME}}"
       APP_BINARY: "../../../bin/{{.APP_NAME}}"
-      ICON: "../../appicon.png"
-      DESKTOP_FILE: "../{{.APP_NAME}}.desktop"
+      ICON: "com.fileforge.desktop.png"
+      DESKTOP_FILE: "../com.fileforge.desktop.desktop"
       OUTPUT_DIR: "../../../bin"
 
   create:deb:
@@ -125,7 +125,7 @@ tasks:
       # The desktop entry carries an Exec %u and a curated MimeType list that
       # `wails3 generate .desktop` cannot express, so it is source-controlled
       # and this task only guards its presence. Do not regenerate it.
-      - test -f {{.ROOT_DIR}}/build/linux/{{.APP_NAME}}.desktop
+      - test -f {{.ROOT_DIR}}/build/linux/com.fileforge.desktop.desktop
 
   run:
     cmds:
