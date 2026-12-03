@@ -16,6 +16,10 @@ set -euo pipefail
 
 REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 DEB_PATH=${1:-"$REPO_ROOT/bin/fileforge-desktop.deb"}
+case "$DEB_PATH" in
+  /*) ;;
+  *) DEB_PATH="$REPO_ROOT/$DEB_PATH" ;;
+esac
 
 PACKAGE_NAME="fileforge-desktop"
 DESKTOP_REL="usr/share/applications/com.fileforge.desktop.desktop"
