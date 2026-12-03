@@ -86,6 +86,20 @@ inspection ran.
 | `EINVOICE_PROFILE_UNKNOWN` | The guideline URN does not match a known profile. |
 | `PDF_PROTECTED_INPUT` | The PDF is encrypted; unlock it first. |
 
+## Decision: inspector, not a certifier
+
+We keep this tool as a **structural and arithmetic inspector**. We do **not**
+integrate the full EN 16931 Schematron rule set, so the output never claims
+compliance. A certification claim needs the official ruleset, a maintained
+Schematron engine, and a support commitment for every rule change; the current
+inspector catches the real-world mistakes (missing identifiers, broken totals,
+wrong tax arithmetic) without pretending to be an authority.
+
+What would change the decision: an officially maintained EN 16931 Schematron
+package with a validated execution engine, a decision to support business
+customers who need a compliance statement, and a support process for rule
+updates. Until then, the copy stays "structural inspection, not certification".
+
 ## Limits
 
 - One embedded XML is parsed per PDF, at most 32 MiB.

@@ -101,6 +101,20 @@ the page renders the result without re-reading the PDF. A PDF that is not ready
 or not compliant is still a **successful inspection**: the item succeeds because
 the report was produced, and the verdict lives in the report.
 
+## Decision: readiness and validation only
+
+We keep this tool as a **readiness check plus an optional veraPDF validation**.
+We do **not** ship PDF/UA remediation (auto-tagging, reading-order repair, alt-text
+authoring): a wrong tag is worse than an honest "not tagged", and remediation is a
+product of its own. Auto-tagging would change the trust model of this tool from
+"tells you what is wrong" to "claims it fixed it", which requires a different
+review and liability story.
+
+What would change the decision: a validated remediation engine that preserves
+text (not a rasterising flatten), an authoritative reading-order model, and a
+deliberate product decision to support accessibility claims with the legal review
+that implies. Until then, the copy stays "readiness check, not a certificate".
+
 ## Boundaries
 
 - No network access; veraPDF is detected, never downloaded.
