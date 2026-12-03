@@ -28,6 +28,17 @@ export interface AppInfoResponse {
 }
 
 /**
+ * ApplyPresetResponse returns the validated options of one preset. Applying a
+ * preset never runs a job; the caller re-plans with these values.
+ */
+export interface ApplyPresetResponse {
+    "success": boolean;
+    "message": string;
+    "options": { [_ in string]?: any } | null;
+    "error"?: JobError | null;
+}
+
+/**
  * AutomationOrganizePreviewResponse is the dry-run plan of an organize rule. It
  * reports every planned move without touching a file or recording history.
  * PreviewStored is true when the preview configuration matched the saved rule
@@ -564,6 +575,18 @@ export interface DuplicateStartResponse {
 }
 
 /**
+ * ExportPresetsResponse reports where the preset file was written and how many
+ * presets it contains.
+ */
+export interface ExportPresetsResponse {
+    "success": boolean;
+    "message": string;
+    "path"?: string;
+    "exported": number;
+    "error"?: JobError | null;
+}
+
+/**
  * ExportUserRecipesResponse reports where the preset file was written and how
  * many recipes it contains.
  */
@@ -679,6 +702,21 @@ export interface ImagePreviewSourceResponse {
     "mimeType"?: string;
     "width"?: number;
     "height"?: number;
+    "error"?: JobError | null;
+}
+
+/**
+ * ImportPresetsResponse is the typed import summary: how many presets were
+ * applied, how many were skipped, which duplicates were found and every entry
+ * that failed validation.
+ */
+export interface ImportPresetsResponse {
+    "success": boolean;
+    "message": string;
+    "imported": number;
+    "skipped": number;
+    "conflicts": PresetImportConflict[] | null;
+    "invalid": PresetImportIssue[] | null;
     "error"?: JobError | null;
 }
 
@@ -1022,6 +1060,16 @@ export interface ListAutomationRunsResponse {
 }
 
 /**
+ * ListPresetsResponse lists the stored presets, optionally filtered to one
+ * tool. The slice is always non-nil so the UI can render an empty state.
+ */
+export interface ListPresetsResponse {
+    "success": boolean;
+    "message": string;
+    "presets": ToolPreset[] | null;
+}
+
+/**
  * ListRecipesResponse lists the built-in recipes available to the UI.
  */
 export interface ListRecipesResponse {
@@ -1275,6 +1323,36 @@ export interface PlannedOutput {
     "exists": boolean;
     "adjusted": boolean;
     "warnings"?: string[] | null;
+}
+
+/**
+ * PresetImportConflict reports a duplicate preset name. Overwritten is true
+ * when the import replaced the stored preset and false when it kept it.
+ */
+export interface PresetImportConflict {
+    "name": string;
+    "toolId": string;
+    "overwritten": boolean;
+}
+
+/**
+ * PresetImportIssue names one imported entry that failed validation and why.
+ * Invalid entries are reported, never silently skipped.
+ */
+export interface PresetImportIssue {
+    "name": string;
+    "toolId": string;
+    "reason": string;
+}
+
+/**
+ * PresetResponse returns the saved, renamed or deleted preset.
+ */
+export interface PresetResponse {
+    "success": boolean;
+    "message": string;
+    "preset"?: ToolPreset | null;
+    "error"?: JobError | null;
 }
 
 /**
@@ -1541,6 +1619,18 @@ export interface RunRecipeResponse {
 }
 
 /**
+ * SavePresetRequest creates a preset when ID is empty and updates the named
+ * preset otherwise. The options are validated against the tool option catalog
+ * before they are stored.
+ */
+export interface SavePresetRequest {
+    "id"?: string;
+    "toolId": string;
+    "name": string;
+    "options": { [_ in string]?: any } | null;
+}
+
+/**
  * SaveUserRecipeRequest is the duplicate/edit payload for a user recipe. An
  * empty ID creates a new recipe; a non-empty ID updates the stored one. The
  * options are validated against the base recipe schema before they are kept.
@@ -1604,6 +1694,19 @@ export interface ToolManifest {
      * Zero keeps the engine default.
      */
     "maxWorkers"?: number;
+}
+
+/**
+ * ToolPreset is a named set of option values for one tool. A preset is a
+ * reusable configuration, not a request: it never carries input paths or a
+ * destination, and applying it only re-plans the current selection.
+ */
+export interface ToolPreset {
+    "id": string;
+    "toolId": string;
+    "name": string;
+    "options": { [_ in string]?: any } | null;
+    "createdAt": number;
 }
 
 export interface ToolRuntimeState {

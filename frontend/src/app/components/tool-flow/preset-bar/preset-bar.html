@@ -1,0 +1,219 @@
+<section class="preset-bar" aria-labelledby="preset-bar-title">
+  <div class="preset-bar-head">
+    <div class="preset-bar-heading">
+      <h3 id="preset-bar-title" class="preset-bar-title">
+        {{ i18n.t('presetBar.title') }}
+      </h3>
+      <p class="preset-bar-sub">{{ i18n.t('presetBar.sub') }}</p>
+    </div>
+    <div class="preset-bar-transfer">
+      <label class="preset-bar-overwrite">
+        <input
+          type="checkbox"
+          class="preset-import-overwrite"
+          [checked]="importOverwrite()"
+          (change)="setImportOverwrite($event)"
+        />
+        {{ i18n.t('presetBar.overwrite') }}
+      </label>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm preset-export"
+        [disabled]="loading() || presets().length === 0"
+        (click)="exportPresets()"
+      >
+        <lucide-icon
+          [img]="exportIcon"
+          [size]="13"
+          [strokeWidth]="1.75"
+          aria-hidden="true"
+        ></lucide-icon>
+        {{ i18n.t('presetBar.export') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm preset-import"
+        [disabled]="loading()"
+        (click)="importPresets()"
+      >
+        <lucide-icon
+          [img]="importIcon"
+          [size]="13"
+          [strokeWidth]="1.75"
+          aria-hidden="true"
+        ></lucide-icon>
+        {{ i18n.t('presetBar.import') }}
+      </button>
+    </div>
+  </div>
+
+  <div class="preset-bar-row">
+    <label class="preset-bar-label" for="preset-select">
+      {{ i18n.t('presetBar.selectLabel') }}
+    </label>
+    <select
+      id="preset-select"
+      class="select preset-select"
+      [value]="selectedId()"
+      [disabled]="loading() || presets().length === 0"
+      (change)="onSelect($event)"
+    >
+      <option value="">
+        {{ presets().length === 0 ? i18n.t('presetBar.empty') : i18n.t('presetBar.selectNone') }}
+      </option>
+      @for (preset of presets(); track preset.id) {
+        <option [value]="preset.id">{{ preset.name }}</option>
+      }
+    </select>
+
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm preset-apply"
+      [disabled]="!canApply() || busy"
+      (click)="applySelected()"
+    >
+      <lucide-icon
+        [img]="applyIcon"
+        [size]="13"
+        [strokeWidth]="1.75"
+        aria-hidden="true"
+      ></lucide-icon>
+      {{ i18n.t('presetBar.apply') }}
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm preset-save"
+      [disabled]="loading() || saving() || saveBlocked()"
+      (click)="beginSave()"
+    >
+      <lucide-icon
+        [img]="saveIcon"
+        [size]="13"
+        [strokeWidth]="1.75"
+        aria-hidden="true"
+      ></lucide-icon>
+      {{ i18n.t('presetBar.saveCurrent') }}
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm preset-rename"
+      [disabled]="!selectedPreset() || saving()"
+      (click)="beginRename()"
+    >
+      {{ i18n.t('presetBar.rename') }}
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm preset-delete"
+      [disabled]="!selectedPreset() || saving()"
+      (click)="armDelete()"
+    >
+      <lucide-icon
+        [img]="deleteIcon"
+        [size]="13"
+        [strokeWidth]="1.75"
+        aria-hidden="true"
+      ></lucide-icon>
+      {{ i18n.t('presetBar.delete') }}
+    </button>
+  </div>
+
+  @if (saveBlocked()) {
+    <p class="preset-bar-hint" role="note">
+      {{ toolBlocked() ? i18n.t('presetBar.blockedTool') : i18n.t('presetBar.blockedPassword') }}
+    </p>
+  }
+
+  @if (nameMode() !== 'idle') {
+    <div class="preset-bar-name" (keydown.escape)="onEscape($event)">
+      <label class="preset-bar-label" for="preset-name">
+        {{ nameMode() === 'rename' ? i18n.t('presetBar.newName') : i18n.t('presetBar.nameLabel') }}
+      </label>
+      <input
+        id="preset-name"
+        class="input preset-name-input"
+        type="text"
+        maxlength="80"
+        autocomplete="off"
+        [value]="nameDraft()"
+        [attr.placeholder]="i18n.t('presetBar.namePlaceholder')"
+        (input)="onNameInput($event)"
+        (keydown.enter)="submitName()"
+      />
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm preset-name-confirm"
+        [disabled]="saving() || nameDraft().trim().length === 0"
+        (click)="submitName()"
+      >
+        {{ nameMode() === 'rename' ? i18n.t('presetBar.rename') : i18n.t('presetBar.save') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm preset-name-cancel"
+        (click)="cancelName()"
+      >
+        {{ i18n.t('presetBar.cancel') }}
+      </button>
+    </div>
+  }
+
+  @if (deleteArmed()) {
+    <div
+      class="preset-bar-confirm"
+      role="group"
+      [attr.aria-label]="i18n.t('presetBar.deleteConfirm')"
+      (keydown.escape)="onEscape($event)"
+    >
+      <span class="preset-bar-confirm-text">
+        {{ i18n.t('presetBar.deleteConfirm', { name: selectedPreset()?.name ?? '' }) }}
+      </span>
+      <button
+        type="button"
+        class="btn btn-danger btn-sm preset-delete-confirm"
+        [disabled]="saving()"
+        (click)="confirmDelete()"
+      >
+        {{ i18n.t('presetBar.delete') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm preset-delete-cancel"
+        (click)="cancelDelete()"
+      >
+        {{ i18n.t('presetBar.cancel') }}
+      </button>
+    </div>
+  }
+
+  @if (message(); as note) {
+    <p
+      class="preset-bar-message"
+      [class.preset-bar-error]="note.tone === 'error'"
+      [attr.role]="note.tone === 'error' ? 'alert' : 'status'"
+    >
+      {{ note.text }}
+    </p>
+  }
+
+  @if (importSummary(); as summary) {
+    <div class="preset-bar-summary" role="status">
+      <p>{{ i18n.t('presetBar.importedCount', { count: summary.imported }) }}</p>
+      <p>{{ i18n.t('presetBar.skippedCount', { count: summary.skipped }) }}</p>
+      @if (summary.conflicts.length > 0) {
+        <p>{{ i18n.t('presetBar.conflictCount', { count: summary.conflicts.length }) }}</p>
+      }
+      @if (summary.invalid.length > 0) {
+        <p>{{ i18n.t('presetBar.invalidCount', { count: summary.invalid.length }) }}</p>
+        <ul class="preset-bar-invalid">
+          @for (issue of summary.invalid; track $index) {
+            <li>{{ i18n.t('presetBar.invalidEntry', { name: issue.name, reason: issue.reason }) }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</section>

@@ -763,6 +763,38 @@ var canonicalRecipeCodes = canonicalCodeFamilies{
 	},
 }
 
+// canonicalPresetCodeFamilies classifies the named tool-option preset store.
+// A missing tool, an unreadable file or a rejected key is deterministic: the
+// user has to fix the input, so it must never be retried automatically.
+var canonicalPresetCodeFamilies = canonicalCodeFamilies{
+	validation: []string{
+		"PRESET_DESTINATION_OPTION",
+		"PRESET_EXPORT_EMPTY",
+		"PRESET_EXPORT_PATH_REQUIRED",
+		"PRESET_IMPORT_INVALID_FILE",
+		"PRESET_IMPORT_PATH_REQUIRED",
+		"PRESET_IMPORT_READ_FAILED",
+		"PRESET_NAME_CONFLICT",
+		"PRESET_NAME_REQUIRED",
+		"PRESET_NAME_TOO_LONG",
+		"PRESET_NOT_FOUND",
+		"PRESET_OPTION_UNKNOWN",
+		"PRESET_PASSWORD_OPTION",
+		"PRESET_TOOL_MISMATCH",
+		"PRESET_TOOL_NOT_FOUND",
+		"PRESET_TOOL_ONLY",
+		"PRESET_TOOL_NOT_REMEMBERED",
+		"PRESET_TOOL_REQUIRED",
+		"PRESET_TOOL_UNKNOWN",
+	},
+	execution: []string{
+		"PRESET_DELETE_FAILED",
+		"PRESET_EXPORT_FAILED",
+		"PRESET_IMPORT_SAVE_FAILED",
+		"PRESET_SAVE_FAILED",
+	},
+}
+
 var canonicalSystemCodes = canonicalCodeFamilies{
 	validation: []string{
 		// The headless CLI rejects an option the tool does not read instead of
@@ -944,6 +976,7 @@ var canonicalCodeTable = buildCanonicalCodeTable(
 	canonicalWebCodes,
 	canonicalFilesCodes,
 	canonicalDocCodes,
+	canonicalPresetCodeFamilies,
 	canonicalSystemCodes,
 )
 

@@ -37,6 +37,7 @@ import { insightsEs } from './insights';
 import { jobCardEs } from './job-card';
 import { outputPlanEs } from './output-plan-card';
 import { paletteEs } from './palette';
+import { presetBarEs } from './preset-bar';
 import { pdfCropEs } from './pdf-crop';
 import { pdfFromImagesEs } from './pdf-from-images';
 import { pdfFlattenEs } from './pdf-flatten';
@@ -135,6 +136,7 @@ export const es: Record<TranslationKey, DictionaryValue> = {
   ...fileDropEs,
   ...fileQueueEs,
   ...outputPlanEs,
+  ...presetBarEs,
   ...jobCardEs,
   ...resultCardEs,
   ...toolErrorEs,

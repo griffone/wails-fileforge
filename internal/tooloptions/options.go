@@ -75,8 +75,9 @@ var toolKeys = map[string][]string{
 }
 
 // nonRememberedTools lists the tools whose options must never be persisted by
-// the desktop option memory or the last-submitted-request snapshot. A password
-// is part of the request, so remembering the request would put it on disk.
+// the desktop option memory, a named preset or the last-submitted-request
+// snapshot. A password is part of the request, so remembering the request
+// would put it on disk.
 //
 // The frontend mirrors this list in utils/tool-options.ts; the Go copy is the
 // contract the CLI and MCP surfaces read.
@@ -86,12 +87,29 @@ var nonRememberedTools = map[string]struct{}{
 	"tool.files.extract": {},
 }
 
+// passwordOptionKeys are the option keys whose value is a secret. They are
+// checked before the per-tool allowlist so a preset can never persist a
+// password, even for a tool that does not read that key.
+var passwordOptionKeys = map[string]struct{}{
+	"password":      {},
+	"userPassword":  {},
+	"ownerPassword": {},
+}
+
 // RememberOptions reports whether the desktop may persist a tool's option
 // values between runs. A tool that handles a secret returns false.
 func RememberOptions(toolID string) bool {
 	_, excluded := nonRememberedTools[toolID]
 
 	return !excluded
+}
+
+// IsPasswordKey reports whether an option key names a secret value that must
+// never be written to an option store or a shareable preset file.
+func IsPasswordKey(key string) bool {
+	_, secret := passwordOptionKeys[key]
+
+	return secret
 }
 
 // KnownKeys returns the sorted allowed keys for a tool. found is false for a

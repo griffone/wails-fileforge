@@ -34,6 +34,7 @@ import { insightsEn } from './insights';
 import { jobCardEn } from './job-card';
 import { outputPlanEn } from './output-plan-card';
 import { paletteEn } from './palette';
+import { presetBarEn } from './preset-bar';
 import { pdfCropEn } from './pdf-crop';
 import { pdfFromImagesEn } from './pdf-from-images';
 import { pdfFlattenEn } from './pdf-flatten';
@@ -132,6 +133,7 @@ export const en = {
   ...fileDropEn,
   ...fileQueueEn,
   ...outputPlanEn,
+  ...presetBarEn,
   ...jobCardEn,
   ...resultCardEn,
   ...toolErrorEn,

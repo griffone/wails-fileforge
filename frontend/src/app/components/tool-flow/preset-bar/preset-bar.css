@@ -1,0 +1,160 @@
+:host {
+  display: block;
+}
+
+.preset-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.preset-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.preset-bar-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.preset-bar-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.preset-bar-sub {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.preset-bar-transfer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset-bar-overwrite {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.preset-bar-overwrite input {
+  accent-color: var(--accent);
+}
+
+.preset-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset-bar-label {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.preset-select {
+  flex: 1 1 220px;
+  min-width: 160px;
+  height: 32px;
+  font-size: 0.8125rem;
+}
+
+.preset-bar-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset-name-input {
+  flex: 1 1 200px;
+  height: 32px;
+  font-size: 0.8125rem;
+}
+
+.preset-bar-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--danger-line);
+  border-radius: 10px;
+  background: var(--danger-soft);
+}
+
+.preset-bar-confirm-text {
+  font-size: 0.8125rem;
+  color: var(--text);
+}
+
+.preset-bar-hint,
+.preset-bar-message,
+.preset-bar-summary {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.preset-bar-message[role='status'] {
+  color: var(--text-soft);
+}
+
+.preset-bar-error {
+  color: var(--danger);
+}
+
+.preset-bar-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.preset-bar-summary p {
+  margin: 0;
+}
+
+.preset-bar-invalid {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 640px) {
+  .preset-bar-transfer,
+  .preset-bar-row,
+  .preset-bar-name {
+    width: 100%;
+  }
+
+  .preset-select,
+  .preset-name-input {
+    flex-basis: 100%;
+  }
+}

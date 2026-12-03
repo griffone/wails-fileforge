@@ -126,7 +126,13 @@ describe('ImageResize', () => {
       'listTools',
       'validateJob',
       'getThumbnail',
+      'listPresets',
     ]);
+    wailsSpy.listPresets.and.resolveTo({
+      success: true,
+      message: 'ok',
+      presets: [],
+    });
 
     wailsSpy.planJob.and.callFake((request: JobRequest) =>
       Promise.resolve(planResponse(request)),

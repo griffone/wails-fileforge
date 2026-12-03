@@ -6,6 +6,7 @@ import {
   DuplicatesService,
   InsightsService,
   MediaService,
+  PresetService,
   PreviewService,
   PrivacyService,
   RecipeService,
@@ -153,6 +154,46 @@ export class WailsIpc {
     overwrite: boolean,
   ): Promise<Models.ImportUserRecipesResponse> {
     return RecipeService.ImportUserRecipes(path, overwrite);
+  }
+
+  // Tool presets.
+  listPresets(toolId: string): Promise<Models.ListPresetsResponse> {
+    return PresetService.ListPresets(toolId);
+  }
+
+  savePreset(
+    request: Models.SavePresetRequest,
+  ): Promise<Models.PresetResponse> {
+    return PresetService.SavePreset(request);
+  }
+
+  renamePreset(id: string, name: string): Promise<Models.PresetResponse> {
+    return PresetService.RenamePreset(id, name);
+  }
+
+  deletePreset(id: string): Promise<Models.PresetResponse> {
+    return PresetService.DeletePreset(id);
+  }
+
+  applyPreset(
+    toolId: string,
+    presetId: string,
+  ): Promise<Models.ApplyPresetResponse> {
+    return PresetService.ApplyPreset(toolId, presetId);
+  }
+
+  exportPresets(
+    path: string,
+    toolId: string,
+  ): Promise<Models.ExportPresetsResponse> {
+    return PresetService.ExportPresets(path, toolId);
+  }
+
+  importPresets(
+    path: string,
+    overwrite: boolean,
+  ): Promise<Models.ImportPresetsResponse> {
+    return PresetService.ImportPresets(path, overwrite);
   }
 
   // Automation.

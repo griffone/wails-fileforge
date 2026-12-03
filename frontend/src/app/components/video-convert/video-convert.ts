@@ -12,12 +12,15 @@ import { FileDrop } from '../file-drop/file-drop';
 import { JobCard } from '../job-card/job-card';
 import { FileQueue } from '../tool-flow/file-queue';
 import { OutputPlanCard } from '../tool-flow/output-plan-card';
+import { PresetBarComponent } from '../tool-flow/preset-bar/preset-bar';
 import { ResultCard, RunAgainStartedEvent } from '../tool-flow/result-card';
 import { VideoTargetReport } from '../tool-flow/video-target-report';
 import { OpenWindowAction } from '../open-window-action/open-window-action';
 import {
+  BYTES_PER_MB,
   DESTINATION_PRESETS,
   DestinationPreset,
+  MAX_TARGET_MB,
 } from '../../config/destination-presets';
 import { VIDEO_PRESETS, VideoPreset } from '../../config/video-presets';
 import { DropIntakeService } from '../../services/drop-intake.service';
@@ -165,6 +168,7 @@ function normalizeOptions(
     ResultCard,
     JobCard,
     VideoTargetReport,
+    PresetBarComponent,
   ],
   templateUrl: './video-convert.html',
   styleUrl: './video-convert.css',
@@ -230,6 +234,7 @@ export class VideoConvert implements OnDestroy, OnInit {
 
   readonly presets = VIDEO_PRESETS;
   readonly destinationPresets = DESTINATION_PRESETS;
+  readonly presetToolId = VIDEO_CONVERT_TOOL_ID;
 
   readonly selectedPaths = this.job.selectedPaths;
   readonly fileItems = this.job.fileItems;
@@ -294,6 +299,31 @@ export class VideoConvert implements OnDestroy, OnInit {
         quality: this.i18n.t(QUALITY_KEYS[this.qualityPreset()]),
       }),
   );
+
+  /**
+   * Current option values in the tool's own keys, so a preset saved from this
+   * page is exactly what the planner would receive.
+   */
+  readonly presetOptions = computed<Record<string, unknown>>(() => {
+    const options: Record<string, unknown> = {
+      targetFormat: this.targetFormat(),
+      qualityPreset: this.qualityPreset(),
+      resolution: this.resolution(),
+    };
+    const targetSizeBytes = this.target.sizeBytes();
+    if (targetSizeBytes > 0) {
+      options['targetSizeBytes'] = targetSizeBytes;
+    }
+    const bitrateKbps = this.bitrateKbps();
+    if (bitrateKbps !== null && targetSizeBytes === 0) {
+      options['bitrateKbps'] = bitrateKbps;
+    }
+    if (this.removeAudio()) {
+      options['removeAudio'] = true;
+    }
+
+    return options;
+  });
 
   /** Preset labels and hints are id-keyed overlays on the shared config. */
   presetLabel(preset: VideoPreset): string {
@@ -559,6 +589,75 @@ export class VideoConvert implements OnDestroy, OnInit {
     this.job.reset();
   }
 
+  /**
+   * Applies a validated preset to the form and re-plans. A format/quality pair
+   * that matches a preset card selects the card; anything else becomes an
+   * explicit override so the form still shows the exact values.
+   */
+  applyPresetOptions(options: Record<string, unknown>): void {
+    const defaults = defaultOptions();
+
+    const targetFormat = TARGET_FORMATS.includes(
+      options['targetFormat'] as TargetFormat,
+    )
+      ? (options['targetFormat'] as TargetFormat)
+      : defaults.targetFormatOverride ??
+        VIDEO_PRESETS[0].targetFormat;
+    const qualityPreset = QUALITY_PRESETS.includes(
+      options['qualityPreset'] as QualityPreset,
+    )
+      ? (options['qualityPreset'] as QualityPreset)
+      : defaults.qualityOverride ?? VIDEO_PRESETS[0].qualityPreset;
+
+    const matchingPreset =
+      VIDEO_PRESETS.find(
+        (preset) =>
+          preset.targetFormat === targetFormat &&
+          preset.qualityPreset === qualityPreset,
+      ) ?? VIDEO_PRESETS[0];
+    this.selectedPresetId.set(matchingPreset.id);
+    this.targetFormatOverride.set(
+      matchingPreset.targetFormat === targetFormat ? null : targetFormat,
+    );
+    this.qualityOverride.set(
+      matchingPreset.qualityPreset === qualityPreset ? null : qualityPreset,
+    );
+
+    this.resolution.set(
+      RESOLUTIONS.includes(options['resolution'] as Resolution)
+        ? (options['resolution'] as Resolution)
+        : defaults.resolution,
+    );
+
+    const targetBytes = options['targetSizeBytes'];
+    const targetMb =
+      typeof targetBytes === 'number' &&
+      Number.isFinite(targetBytes) &&
+      targetBytes > 0 &&
+      targetBytes / BYTES_PER_MB <= MAX_TARGET_MB
+        ? targetBytes / BYTES_PER_MB
+        : null;
+    this.target.restore(targetMb);
+
+    const bitrate = options['bitrateKbps'];
+    this.bitrateKbps.set(
+      targetMb === null &&
+        typeof bitrate === 'number' &&
+        (BITRATE_OPTIONS_KBPS as readonly number[]).includes(bitrate)
+        ? bitrate
+        : null,
+    );
+
+    this.removeAudio.set(
+      typeof options['removeAudio'] === 'boolean'
+        ? options['removeAudio']
+        : defaults.removeAudio,
+    );
+
+    this.actionMessage.set('');
+    this.schedulePlan();
+  }
+
   private currentOptions(): VideoConvertOptions {
     return {
       selectedPresetId: this.selectedPresetId(),
@@ -607,29 +706,12 @@ export class VideoConvert implements OnDestroy, OnInit {
 
   private buildRequest(): JobRequest {
     const paths = this.selectedPaths();
-    const options: Record<string, unknown> = {
-      targetFormat: this.targetFormat(),
-      qualityPreset: this.qualityPreset(),
-      resolution: this.resolution(),
-    };
-    const targetSizeBytes = this.target.sizeBytes();
-    if (targetSizeBytes > 0) {
-      options['targetSizeBytes'] = targetSizeBytes;
-    }
-    const bitrateKbps = this.bitrateKbps();
-    if (bitrateKbps !== null && targetSizeBytes === 0) {
-      options['bitrateKbps'] = bitrateKbps;
-    }
-    if (this.removeAudio()) {
-      options['removeAudio'] = true;
-    }
-
     return {
       toolId: VIDEO_CONVERT_TOOL_ID,
       mode: paths.length > 1 ? 'batch' : 'single',
       inputPaths: [...paths],
       outputDir: this.outputDir(),
-      options,
+      options: { ...this.presetOptions() },
     };
   }
 

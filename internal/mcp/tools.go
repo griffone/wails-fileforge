@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"fileforge-desktop/internal/models"
+	"fileforge-desktop/internal/presets"
 	"fileforge-desktop/internal/tooloptions"
 )
 
@@ -88,7 +89,7 @@ func (s *Server) buildToolDefinitions() []toolDefinition {
 					"with `%s`. An empty allowlist denies everything. At most %d inputs per call.",
 				grantCommand, maxInputsPerCall,
 			),
-			InputSchema: jobInputSchema("toolId", "FileForge tool id, for example tool.pdf.merge."),
+			InputSchema: jobInputSchema("toolId", "FileForge tool id, for example tool.pdf.merge.", true),
 			Annotations: readOnlyAnnotations(),
 			Handler:     s.handlePlanJob,
 		},
@@ -100,7 +101,7 @@ func (s *Server) buildToolDefinitions() []toolDefinition {
 					"This server cannot add, remove or list grants; only the terminal command can. At most %d inputs per call.",
 				grantCommand, toolGrantCommand, maxInputsPerCall,
 			),
-			InputSchema: jobInputSchema("toolId", "FileForge tool id, for example tool.pdf.merge."),
+			InputSchema: jobInputSchema("toolId", "FileForge tool id, for example tool.pdf.merge.", true),
 			Annotations: sideEffectAnnotations(),
 			Handler:     s.handleRunJob,
 		},
@@ -135,7 +136,7 @@ func (s *Server) buildToolDefinitions() []toolDefinition {
 					"At most %d inputs per call.",
 				grantCommand, maxInputsPerCall,
 			),
-			InputSchema: jobInputSchema("recipeId", "FileForge recipe id, for example recipe.email_pdf."),
+			InputSchema: jobInputSchema("recipeId", "FileForge recipe id, for example recipe.email_pdf.", false),
 			Annotations: readOnlyAnnotations(),
 			Handler:     s.handlePlanRecipe,
 		},
@@ -147,7 +148,7 @@ func (s *Server) buildToolDefinitions() []toolDefinition {
 					"At most %d inputs per call.",
 				grantCommand, maxInputsPerCall,
 			),
-			InputSchema: jobInputSchema("recipeId", "FileForge recipe id, for example recipe.email_pdf."),
+			InputSchema: jobInputSchema("recipeId", "FileForge recipe id, for example recipe.email_pdf.", false),
 			Annotations: sideEffectAnnotations(),
 			Handler:     s.handleRunRecipe,
 		},
@@ -176,37 +177,45 @@ func jobIDInputSchema(description string) map[string]any {
 	}
 }
 
-func jobInputSchema(idKey, idDescription string) map[string]any {
-	return map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			idKey: map[string]any{
-				"type":        "string",
-				"description": idDescription,
-			},
-			"inputPaths": map[string]any{
-				"type": "array",
-				"description": fmt.Sprintf(
-					"Absolute input paths. Each path must resolve inside a folder granted with `%s`. At most %d paths per call.",
-					grantCommand, maxInputsPerCall,
-				),
-				"items":    map[string]any{"type": "string"},
-				"minItems": 1,
-				"maxItems": maxInputsPerCall,
-			},
-			"outputDir": map[string]any{
-				"type": "string",
-				"description": fmt.Sprintf(
-					"Optional absolute output directory. It must resolve inside a granted folder and defaults to the input folder. Grant one with `%s`.",
-					grantCommand,
-				),
-			},
-			"options": map[string]any{
-				"type":                 "object",
-				"description":          "Tool or recipe options. Keys the target does not read are rejected. Path-valued options must also resolve inside a granted folder.",
-				"additionalProperties": true,
-			},
+func jobInputSchema(idKey, idDescription string, allowPreset bool) map[string]any {
+	properties := map[string]any{
+		idKey: map[string]any{
+			"type":        "string",
+			"description": idDescription,
 		},
+		"inputPaths": map[string]any{
+			"type": "array",
+			"description": fmt.Sprintf(
+				"Absolute input paths. Each path must resolve inside a folder granted with `%s`. At most %d paths per call.",
+				grantCommand, maxInputsPerCall,
+			),
+			"items":    map[string]any{"type": "string"},
+			"minItems": 1,
+			"maxItems": maxInputsPerCall,
+		},
+		"outputDir": map[string]any{
+			"type": "string",
+			"description": fmt.Sprintf(
+				"Optional absolute output directory. It must resolve inside a granted folder and defaults to the input folder. Grant one with `%s`.",
+				grantCommand,
+			),
+		},
+		"options": map[string]any{
+			"type":                 "object",
+			"description":          "Tool or recipe options. Keys the target does not read are rejected. Path-valued options must also resolve inside a granted folder.",
+			"additionalProperties": true,
+		},
+	}
+	if allowPreset {
+		properties["preset"] = map[string]any{
+			"type":        "string",
+			"description": "Optional name of a stored tool preset. Its options are applied first and explicit options win; an unknown name returns PRESET_NOT_FOUND.",
+		}
+	}
+
+	return map[string]any{
+		"type":                 "object",
+		"properties":           properties,
 		"required":             []string{idKey, "inputPaths"},
 		"additionalProperties": false,
 	}
@@ -336,6 +345,9 @@ type jobArguments struct {
 	InputPaths []string       `json:"inputPaths"`
 	OutputDir  string         `json:"outputDir"`
 	Options    map[string]any `json:"options"`
+	// Preset names a stored tool preset. prepareJob merges it under the
+	// explicit options before anything is validated or planned.
+	Preset string `json:"preset"`
 }
 
 // decodeJobArguments decodes arguments for a job or recipe call. The id field
@@ -346,7 +358,7 @@ func decodeJobArguments(raw json.RawMessage, idKey string) (jobArguments, *model
 		return jobArguments{}, argumentError(err)
 	}
 
-	allowed := map[string]struct{}{idKey: {}, "inputPaths": {}, "outputDir": {}, "options": {}}
+	allowed := map[string]struct{}{idKey: {}, "inputPaths": {}, "outputDir": {}, "options": {}, "preset": {}}
 	for key := range fields {
 		if _, ok := allowed[key]; !ok {
 			return jobArguments{}, argumentError(fmt.Errorf("unknown argument %q", key))
@@ -374,6 +386,37 @@ func decodeJobArguments(raw json.RawMessage, idKey string) (jobArguments, *model
 			return jobArguments{}, argumentError(errors.New("options must be an object"))
 		}
 	}
+	if rawPreset, ok := fields["preset"]; ok {
+		if err := json.Unmarshal(rawPreset, &args.Preset); err != nil {
+			return jobArguments{}, argumentError(errors.New("preset must be a string"))
+		}
+	}
+
+	return args, nil
+}
+
+// withPreset merges a stored tool preset under the explicit options. An
+// unknown name is a typed error; a preset that no longer matches the tool's
+// option catalog fails with the offending key instead of reaching the planner.
+func (s *Server) withPreset(args jobArguments) (jobArguments, *models.JobError) {
+	name := strings.TrimSpace(args.Preset)
+	if name == "" {
+		return args, nil
+	}
+	if s.presets == nil {
+		return args, models.NewCanonicalJobError(
+			"PRESET_NOT_FOUND",
+			fmt.Sprintf("Preset '%s' is not available in this process.", name),
+			map[string]any{"preset": name, "toolId": args.ID},
+		)
+	}
+
+	options, jobErr := s.presets.ResolveByName(args.ID, name)
+	if jobErr != nil {
+		return args, jobErr
+	}
+	args.Preset = name
+	args.Options = presets.MergeOptions(options, args.Options)
 
 	return args, nil
 }
@@ -471,6 +514,13 @@ func (s *Server) prepareJob(args jobArguments) (mode string, jobErr *models.JobE
 func (s *Server) prepareRecipe(args jobArguments) (jobErr *models.JobError, denied bool) {
 	if err := validateCallShape(args.ID, "recipeId", args.InputPaths); err != nil {
 		return err, false
+	}
+	if strings.TrimSpace(args.Preset) != "" {
+		return models.NewCanonicalJobError(
+			"PRESET_TOOL_ONLY",
+			"Presets apply to tools only; a recipe stores its own options.",
+			map[string]any{"preset": strings.TrimSpace(args.Preset), "recipeId": args.ID},
+		), false
 	}
 	if s.recipes == nil {
 		return models.NewCanonicalJobError("RECIPE_NOT_FOUND", fmt.Sprintf("Recipe '%s' is not available in this process.", args.ID), map[string]any{"recipeId": args.ID}), false
@@ -662,6 +712,12 @@ func (s *Server) handlePlanJob(_ context.Context, raw json.RawMessage) (any, boo
 
 	payload := planJobPayload{Success: false, ToolID: args.ID, PlannedOutputs: []models.PlannedOutput{}, Warnings: []string{}}
 
+	args, jobErr = s.withPreset(args)
+	if jobErr != nil {
+		payload.Error = jobErr
+		return payload, true
+	}
+
 	mode, jobErr, _ := s.prepareJob(args)
 	if jobErr != nil {
 		payload.Error = jobErr
@@ -791,6 +847,12 @@ func (s *Server) executeRunJob(ctx context.Context, raw json.RawMessage) (runJob
 	payload.inputCount = len(args.InputPaths)
 	auditTool := args.ID
 	auditDir := strings.TrimSpace(args.OutputDir)
+
+	args, jobErr = s.withPreset(args)
+	if jobErr != nil {
+		payload.Error = jobErr
+		return payload, auditStatus, auditDir, auditTool, jobErr
+	}
 
 	mode, jobErr, denied := s.prepareJob(args)
 	if jobErr != nil {

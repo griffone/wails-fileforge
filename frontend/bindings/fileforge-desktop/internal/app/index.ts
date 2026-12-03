@@ -7,6 +7,7 @@ import * as DuplicatesService from "./duplicatesservice.js";
 import * as InsightsService from "./insightsservice.js";
 import * as MediaService from "./mediaservice.js";
 import * as Notifier from "./notifier.js";
+import * as PresetService from "./presetservice.js";
 import * as PreviewService from "./previewservice.js";
 import * as PrivacyService from "./privacyservice.js";
 import * as RecipeService from "./recipeservice.js";
@@ -22,6 +23,7 @@ export {
     InsightsService,
     MediaService,
     Notifier,
+    PresetService,
     PreviewService,
     PrivacyService,
     RecipeService,

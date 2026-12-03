@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"fileforge-desktop/internal/models"
@@ -43,6 +44,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return runTools(ctx, args[1:], stdout, stderr)
 	case "recipes":
 		return runRecipes(ctx, args[1:], stdout, stderr)
+	case "presets":
+		return runPresets(args[1:], stdout, stderr)
 	case "run":
 		return runJob(ctx, args[1:], stdout, stderr)
 	case "mcp":
@@ -176,6 +179,22 @@ func runJob(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	s := newStack()
 	defer s.close()
 
+	if presetName := strings.TrimSpace(runOpts.preset); presetName != "" {
+		if kind != "tool" {
+			return writeFailure(stdout, stderr, runOpts.asJSON, exitValidation,
+				models.NewCanonicalJobError(
+					"VALIDATION_ERROR",
+					"Presets apply to tools only; a recipe stores its own options.",
+					map[string]any{"preset": presetName},
+				))
+		}
+		options, jobErr := presetRunOptions(s.presets, id, presetName, runOpts.options)
+		if jobErr != nil {
+			return writeFailure(stdout, stderr, runOpts.asJSON, exitValidation, jobErr)
+		}
+		runOpts.options = options
+	}
+
 	if kind == "tool" {
 		return runTool(ctx, s, id, runOpts, stdout, stderr)
 	}
@@ -190,7 +209,10 @@ Usage:
   fileforge-cli version | --version
   fileforge-cli tools list [--json]
   fileforge-cli recipes list [--json]
-  fileforge-cli run tool <toolID> --input PATH [--input PATH...] [--out DIR] [--option key=value...] [--json]
+  fileforge-cli presets list [--tool <toolID>] [--json]
+  fileforge-cli presets export <path> [--tool <toolID>]
+  fileforge-cli presets import <path> [--overwrite]
+  fileforge-cli run tool <toolID> --input PATH [--input PATH...] [--out DIR] [--preset <name>] [--option key=value...] [--json]
   fileforge-cli run recipe <recipeID> --input PATH [--input PATH...] [--out DIR] [--option key=value...] [--json]
   fileforge-cli mcp serve
   fileforge-cli mcp allow <dir|tool-id>
@@ -201,6 +223,7 @@ Usage:
 Options:
   --input PATH          input file; repeat for every input
   --out DIR             output directory (defaults to the input directory)
+  --preset NAME         start from a stored tool preset; explicit --option values win
   --option key=value    tool or recipe option; repeat for every option
   --json                print exactly one JSON object on stdout
 

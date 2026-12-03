@@ -89,6 +89,13 @@
         </div>
 
         <div class="panel-body">
+          <app-preset-bar
+            [toolId]="presetToolId"
+            [currentOptions]="presetOptions()"
+            [busy]="isSubmitting() || isPolling()"
+            (apply)="applyPresetOptions($event)"
+          ></app-preset-bar>
+
           <div class="preset-grid" role="group" [attr.aria-label]="i18n.t('videoConvert.output.presetAria')">
             @for (preset of presets; track preset.id) {
               <button

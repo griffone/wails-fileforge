@@ -173,7 +173,13 @@ describe('PdfOptimize', () => {
       'openDirectoryDialog',
       'isRuntimeAvailable',
       'listTools',
+      'listPresets',
     ]);
+    wailsSpy.listPresets.and.resolveTo({
+      success: true,
+      message: 'ok',
+      presets: [],
+    });
 
     jobProgressSubject = new Subject<JobProgressEvent>();
     (wailsSpy as unknown as { jobProgress$: unknown }).jobProgress$ =

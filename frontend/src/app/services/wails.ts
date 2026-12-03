@@ -316,6 +316,39 @@ export interface ListRecipesResponse extends Models.ListRecipesResponse {
 
 export type RecipeProgressEvent = Models.RecipeProgressEvent;
 
+export interface ToolPreset extends Models.ToolPreset {
+  options: Record<string, unknown>;
+}
+
+export interface SavePresetRequest extends Models.SavePresetRequest {
+  options: Record<string, unknown>;
+}
+
+export interface PresetResponse extends Models.PresetResponse {
+  preset?: ToolPreset;
+  error?: JobError;
+}
+
+export interface ListPresetsResponse extends Models.ListPresetsResponse {
+  presets: ToolPreset[];
+}
+
+export interface ApplyPresetResponse extends Models.ApplyPresetResponse {
+  options: Record<string, unknown>;
+  error?: JobError;
+}
+
+export type ExportPresetsResponse = Models.ExportPresetsResponse;
+
+export type PresetImportIssue = Models.PresetImportIssue;
+export type PresetImportConflict = Models.PresetImportConflict;
+
+export interface ImportPresetsResponse extends Models.ImportPresetsResponse {
+  conflicts: PresetImportConflict[];
+  invalid: PresetImportIssue[];
+  error?: JobError;
+}
+
 /**
  * One watch-folder rule. `runtimeStatus`/`runtimeReason` are response-only
  * dynamic state: the backend never persists them.
@@ -2142,6 +2175,145 @@ export class Wails {
     }
   }
 
+  async listPresets(toolId: string): Promise<ListPresetsResponse> {
+    try {
+      const response = await this.ipc.listPresets(toolId);
+      return {
+        ...response,
+        presets: (response.presets ?? []).map((preset) =>
+          this.normalizePreset(preset),
+        ),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('List presets failed', error),
+        presets: [],
+      };
+    }
+  }
+
+  async savePreset(request: SavePresetRequest): Promise<PresetResponse> {
+    try {
+      const response = await this.ipc.savePreset(request);
+      return {
+        ...response,
+        preset: response.preset
+          ? this.normalizePreset(response.preset)
+          : undefined,
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Save preset failed', error),
+        error: this.defaultError('VALIDATION_INVALID_INPUT', 'PRESET_SAVE_FAILED', error),
+      };
+    }
+  }
+
+  async renamePreset(id: string, name: string): Promise<PresetResponse> {
+    try {
+      const response = await this.ipc.renamePreset(id, name);
+      return {
+        ...response,
+        preset: response.preset
+          ? this.normalizePreset(response.preset)
+          : undefined,
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Rename preset failed', error),
+        error: this.defaultError('VALIDATION_INVALID_INPUT', 'PRESET_SAVE_FAILED', error),
+      };
+    }
+  }
+
+  async deletePreset(id: string): Promise<PresetResponse> {
+    try {
+      const response = await this.ipc.deletePreset(id);
+      return {
+        ...response,
+        preset: response.preset
+          ? this.normalizePreset(response.preset)
+          : undefined,
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Delete preset failed', error),
+        error: this.defaultError('EXEC_IO_TRANSIENT', 'PRESET_DELETE_FAILED', error),
+      };
+    }
+  }
+
+  async applyPreset(
+    toolId: string,
+    presetId: string,
+  ): Promise<ApplyPresetResponse> {
+    try {
+      const response = await this.ipc.applyPreset(toolId, presetId);
+      return {
+        ...response,
+        options: response.options ?? {},
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Apply preset failed', error),
+        options: {},
+        error: this.defaultError('VALIDATION_INVALID_INPUT', 'PRESET_NOT_FOUND', error),
+      };
+    }
+  }
+
+  async exportPresets(
+    path: string,
+    toolId: string,
+  ): Promise<ExportPresetsResponse> {
+    try {
+      const response = await this.ipc.exportPresets(path, toolId);
+      return { ...response, error: this.optionalError(response.error) };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Export presets failed', error),
+        path: '',
+        exported: 0,
+        error: this.defaultError('EXEC_IO_TRANSIENT', 'PRESET_EXPORT_FAILED', error),
+      };
+    }
+  }
+
+  async importPresets(
+    path: string,
+    overwrite: boolean,
+  ): Promise<ImportPresetsResponse> {
+    try {
+      const response = await this.ipc.importPresets(path, overwrite);
+      return {
+        ...response,
+        conflicts: response.conflicts ?? [],
+        invalid: response.invalid ?? [],
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Import presets failed', error),
+        imported: 0,
+        skipped: 0,
+        conflicts: [],
+        invalid: [],
+        error: this.defaultError('EXEC_IO_TRANSIENT', 'PRESET_IMPORT_READ_FAILED', error),
+      };
+    }
+  }
+
   async listAutomationRules(): Promise<ListAutomationRulesResponse> {
     try {
       const response = await this.ipc.listAutomationRules();
@@ -3371,6 +3543,13 @@ export class Wails {
   // narrows them to empty lists so components never branch on null.
   private optionalError(error?: Models.JobError | null): JobError | undefined {
     return error ?? undefined;
+  }
+
+  private normalizePreset(preset: Models.ToolPreset): ToolPreset {
+    return {
+      ...preset,
+      options: preset.options ?? {},
+    };
   }
 
   private normalizeRecipe(recipe: Models.Recipe): Recipe {

@@ -21,6 +21,7 @@ import (
 	_ "fileforge-desktop/internal/doc"
 	_ "fileforge-desktop/internal/image"
 	_ "fileforge-desktop/internal/pdf"
+	"fileforge-desktop/internal/presets"
 	"fileforge-desktop/internal/recipes"
 	"fileforge-desktop/internal/registry"
 	"fileforge-desktop/internal/services"
@@ -43,6 +44,12 @@ func newIntegrationServerWithGrants(t *testing.T, roots []string, grants *Grants
 	tooling := services.NewHeadlessToolingService(reg)
 	recipeService := recipes.NewServiceWithPersistence(reg, tooling.JobHistory(), nil, "")
 	recipeService.SetEngine(tooling.Engine())
+	presetService := presets.NewService(func(toolID string) bool {
+		_, err := reg.GetTool(toolID)
+
+		return err == nil
+	})
+	presetService.SetPath(filepath.Join(t.TempDir(), "presets.json"))
 
 	t.Cleanup(func() {
 		recipeService.Shutdown()
@@ -61,6 +68,7 @@ func newIntegrationServerWithGrants(t *testing.T, roots []string, grants *Grants
 		Registry: reg,
 		Tooling:  tooling,
 		Recipes:  recipeService,
+		Presets:  presetService,
 		Policy:   NewPolicy(roots),
 		Grants:   grantPolicy,
 		Audit:    NewAuditLog(auditPath),

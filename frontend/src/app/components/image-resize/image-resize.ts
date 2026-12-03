@@ -19,6 +19,7 @@ import { FileDrop } from '../file-drop/file-drop';
 import { JobCard } from '../job-card/job-card';
 import { FileQueue } from '../tool-flow/file-queue';
 import { OutputPlanCard } from '../tool-flow/output-plan-card';
+import { PresetBarComponent } from '../tool-flow/preset-bar/preset-bar';
 import { ResultCard, RunAgainStartedEvent } from '../tool-flow/result-card';
 import { OpenWindowAction } from '../open-window-action/open-window-action';
 import type { TranslationKey } from '../../i18n';
@@ -198,6 +199,7 @@ function entryNumber(entry: Record<string, unknown>, key: string): number {
     OutputPlanCard,
     ResultCard,
     JobCard,
+    PresetBarComponent,
   ],
   templateUrl: './image-resize.html',
   styleUrl: '../pdf-page-ops/pdf-page-ops.css',
@@ -360,6 +362,7 @@ export class ImageResize implements OnDestroy, OnInit {
   readonly modes = MODES;
   readonly fits = FITS;
   readonly formats = FORMATS;
+  readonly presetToolId = IMAGE_RESIZE_TOOL_ID;
   readonly longestEdgePresets = LONGEST_EDGE_PRESETS;
   readonly percentPresets = PERCENT_PRESETS;
   readonly exactShortcuts = EXACT_SHORTCUTS;
@@ -409,6 +412,41 @@ export class ImageResize implements OnDestroy, OnInit {
   readonly isAvif = computed(() => this.format() === 'avif');
 
   readonly planBlocked = computed(() => this.plan()?.success === false);
+
+  /**
+   * Current option values in the tool's own keys, so a preset saved from this
+   * page is exactly what the planner would receive.
+   */
+  readonly presetOptions = computed<Record<string, unknown>>(() => {
+    const options: Record<string, unknown> = {
+      mode: this.mode(),
+      allowUpscale: !this.dontUpscale(),
+      format: this.format(),
+      metadata: this.stripMetadata() ? 'strip' : 'preserve',
+    };
+
+    if (this.isAvif()) {
+      options['avifQuality'] = this.avifQuality();
+      options['avifSpeed'] = this.avifSpeed();
+    } else {
+      options['quality'] = this.quality();
+    }
+
+    switch (this.mode()) {
+      case 'percent':
+        options['percent'] = this.percent();
+        break;
+      case 'exact':
+        options['width'] = this.exactWidth();
+        options['height'] = this.exactHeight();
+        options['fit'] = this.fit();
+        break;
+      default:
+        options['longestEdge'] = this.longestEdge();
+    }
+
+    return options;
+  });
 
   readonly longestEdgeError = computed(() =>
     this.inRange(this.longestEdge(), MIN_LONGEST_EDGE, MAX_LONGEST_EDGE)
@@ -796,6 +834,85 @@ export class ImageResize implements OnDestroy, OnInit {
     return parts.join(' · ');
   }
 
+  /**
+   * Applies a validated preset to the form and re-plans. Unknown or malformed
+   * values fall back to the defaults so an old preset can never leave a stale
+   * value behind.
+   */
+  applyPresetOptions(options: Record<string, unknown>): void {
+    const defaults = defaultOptions();
+
+    this.mode.set(isMode(options['mode']) ? options['mode'] : defaults.mode);
+    this.fit.set(isFit(options['fit']) ? options['fit'] : defaults.fit);
+    this.format.set(
+      isFormat(options['format']) ? options['format'] : defaults.format,
+    );
+
+    this.longestEdge.set(
+      this.boundedInteger(
+        options['longestEdge'],
+        MIN_LONGEST_EDGE,
+        MAX_LONGEST_EDGE,
+        defaults.longestEdge,
+      ),
+    );
+    this.percent.set(
+      this.boundedInteger(
+        options['percent'],
+        MIN_PERCENT,
+        MAX_PERCENT,
+        defaults.percent,
+      ),
+    );
+    this.exactWidth.set(
+      this.boundedInteger(options['width'], MIN_SIDE, MAX_SIDE, defaults.width),
+    );
+    this.exactHeight.set(
+      this.boundedInteger(options['height'], MIN_SIDE, MAX_SIDE, defaults.height),
+    );
+
+    this.quality.set(
+      this.boundedInteger(options['quality'], MIN_QUALITY, MAX_QUALITY, defaults.quality),
+    );
+    this.avifQuality.set(
+      this.boundedInteger(options['avifQuality'], 1, 100, defaults.avifQuality),
+    );
+    this.avifSpeed.set(
+      this.boundedInteger(options['avifSpeed'], 0, 8, defaults.avifSpeed),
+    );
+
+    this.dontUpscale.set(
+      typeof options['allowUpscale'] === 'boolean'
+        ? !options['allowUpscale']
+        : defaults.dontUpscale,
+    );
+    this.stripMetadata.set(
+      options['metadata'] === 'strip' || options['metadata'] === 'preserve'
+        ? options['metadata'] === 'strip'
+        : defaults.stripMetadata,
+    );
+
+    this.actionMessage.set('');
+    this.schedulePlan();
+  }
+
+  /** A whole number inside the control range, or the default. */
+  private boundedInteger(
+    value: unknown,
+    minimum: number,
+    maximum: number,
+    fallback: number,
+  ): number {
+    if (typeof value !== 'number' || !Number.isInteger(value)) {
+      return fallback;
+    }
+    if (value < minimum || value > maximum) {
+      return fallback;
+    }
+
+    return value;
+  }
+
   private currentOptions(): ResizeOptionsState {
     return {
       mode: this.mode(),
@@ -839,38 +956,12 @@ export class ImageResize implements OnDestroy, OnInit {
 
   private buildRequest(): JobRequest {
     const paths = this.selectedPaths();
-    const options: Record<string, unknown> = {
-      mode: this.mode(),
-      allowUpscale: !this.dontUpscale(),
-      format: this.format(),
-      metadata: this.stripMetadata() ? 'strip' : 'preserve',
-    };
-    if (this.isAvif()) {
-      options['avifQuality'] = this.avifQuality();
-      options['avifSpeed'] = this.avifSpeed();
-    } else {
-      options['quality'] = this.quality();
-    }
-
-    switch (this.mode()) {
-      case 'percent':
-        options['percent'] = this.percent();
-        break;
-      case 'exact':
-        options['width'] = this.exactWidth();
-        options['height'] = this.exactHeight();
-        options['fit'] = this.fit();
-        break;
-      default:
-        options['longestEdge'] = this.longestEdge();
-    }
-
     return {
       toolId: IMAGE_RESIZE_TOOL_ID,
       mode: paths.length > 1 ? 'batch' : 'single',
       inputPaths: [...paths],
       outputDir: this.outputDir(),
-      options,
+      options: { ...this.presetOptions() },
     };
   }
 
