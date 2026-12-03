@@ -16,3 +16,5 @@ build/linux/appimage/*.AppImage
 /odd/
 /AGENTS.md
 /.atl/
+
+build/linux/appimage/com.fileforge.desktop.png
