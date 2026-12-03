@@ -42,6 +42,19 @@ type AutomationRule struct {
 	Options      map[string]any `json:"options,omitempty"`
 	DeleteSource bool           `json:"deleteSource,omitempty"`
 
+	// Content and size conditions. They are optional and migration-safe: a
+	// rule persisted before they existed has none of these keys, so it keeps
+	// matching exactly by extension and file name.
+	//
+	// DocumentTextContains applies to PDFs only and is read with pdftotext.
+	// OCRTextContains applies to PDFs and images and is opt-in by its presence;
+	// it runs the managed tesseract on at most 20 pages per file. Both are
+	// case-insensitive substring lists where every entry must match (AND).
+	DocumentTextContains []string `json:"documentTextContains,omitempty"`
+	OCRTextContains      []string `json:"ocrTextContains,omitempty"`
+	MinSizeBytes         int64    `json:"minSizeBytes,omitempty"`
+	MaxSizeBytes         int64    `json:"maxSizeBytes,omitempty"`
+
 	// Organize configuration. It is only used when Action is
 	// AutomationActionOrganize.
 	TargetDir       string `json:"targetDir,omitempty"`
@@ -99,29 +112,33 @@ type AutomationStatusResponse struct {
 }
 
 // AutomationRunEvent is emitted on automation/run when a rule starts
-// processing a file and when that run reaches a terminal state.
+// processing a file and when that run reaches a terminal state. ErrorCode
+// carries the stable detail code of a rule evaluation failure, such as
+// AUTOMATION_DEPENDENCY_MISSING, so the UI never has to parse the message.
 type AutomationRunEvent struct {
-	RuleID   string   `json:"ruleId"`
-	RuleName string   `json:"ruleName"`
-	FilePath string   `json:"filePath"`
-	Status   string   `json:"status"`
-	Message  string   `json:"message"`
-	Outputs  []string `json:"outputs,omitempty"`
-	At       int64    `json:"at"`
+	RuleID    string   `json:"ruleId"`
+	RuleName  string   `json:"ruleName"`
+	FilePath  string   `json:"filePath"`
+	Status    string   `json:"status"`
+	Message   string   `json:"message"`
+	ErrorCode string   `json:"errorCode,omitempty"`
+	Outputs   []string `json:"outputs,omitempty"`
+	At        int64    `json:"at"`
 }
 
 // AutomationRunRecord is one terminal automation run kept in the local run
 // history. RuleName is captured at run time so the history survives rule
 // deletion.
 type AutomationRunRecord struct {
-	ID       string   `json:"id"`
-	RuleID   string   `json:"ruleId"`
-	RuleName string   `json:"ruleName"`
-	FilePath string   `json:"filePath"`
-	Status   string   `json:"status"`
-	Message  string   `json:"message"`
-	Outputs  []string `json:"outputs,omitempty"`
-	At       int64    `json:"at"`
+	ID        string   `json:"id"`
+	RuleID    string   `json:"ruleId"`
+	RuleName  string   `json:"ruleName"`
+	FilePath  string   `json:"filePath"`
+	Status    string   `json:"status"`
+	Message   string   `json:"message"`
+	ErrorCode string   `json:"errorCode,omitempty"`
+	Outputs   []string `json:"outputs,omitempty"`
+	At        int64    `json:"at"`
 }
 
 // ListAutomationRunsResponse lists the persisted automation run history,
@@ -167,6 +184,10 @@ type AutomationOrganizePreviewResponse struct {
 	Moves         []OrganizePlannedMove `json:"moves"`
 	PreviewHash   string                `json:"previewHash,omitempty"`
 	PreviewStored bool                  `json:"previewStored"`
-	GeneratedAt   int64                 `json:"generatedAt,omitempty"`
-	Error         *JobError             `json:"error,omitempty"`
+	// ContentConditionsDeferred is true when the rule also filters by content
+	// or size. The preview applies the path filters only, so those conditions
+	// are evaluated when the rule actually runs.
+	ContentConditionsDeferred bool      `json:"contentConditionsDeferred,omitempty"`
+	GeneratedAt               int64     `json:"generatedAt,omitempty"`
+	Error                     *JobError `json:"error,omitempty"`
 }

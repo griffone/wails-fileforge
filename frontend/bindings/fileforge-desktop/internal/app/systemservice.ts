@@ -87,7 +87,8 @@ export function OpenFileDialog(): $CancellablePromise<string> {
 
 /**
  * OpenImportFileDialog opens a native file dialog filtered to JSON so the user
- * can pick a shared recipe file. It returns an empty path when they cancel.
+ * can pick a shared recipe or preset file. It returns an empty path when they
+ * cancel.
  */
 export function OpenImportFileDialog(): $CancellablePromise<string> {
     return $Call.ByName("fileforge-desktop/internal/app.SystemService.OpenImportFileDialog");
@@ -125,8 +126,8 @@ export function RevealInFolder(path: string): $CancellablePromise<models$0.PathA
 }
 
 /**
- * SaveFileDialog opens a native save dialog for a shareable recipe file. It
- * returns the chosen path, or an empty string when the user cancels.
+ * SaveFileDialog opens a native save dialog for a shareable recipe or preset
+ * file. It returns the chosen path, or an empty string when the user cancels.
  */
 export function SaveFileDialog(defaultFilename: string): $CancellablePromise<string> {
     return $Call.ByName("fileforge-desktop/internal/app.SystemService.SaveFileDialog", defaultFilename);

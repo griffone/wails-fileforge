@@ -18,6 +18,7 @@ import {
   Trash2,
   TriangleAlert,
   Workflow,
+  X,
 } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -64,9 +65,18 @@ interface TemplateIssue {
 
 type RuleAction = 'recipe' | 'organize';
 type CollisionPolicy = 'skip' | 'suffix';
+type SizeUnit = 'kib' | 'mib';
 
 const OUTPUT_PREVIEW_LIMIT = 3;
 const RUN_HISTORY_LIMIT = 20;
+
+/** Mirrored from internal/automation/content.go; the backend is the authority. */
+const MAX_CONTENT_CONDITIONS = 3;
+const MAX_CONTENT_CONDITION_LENGTH = 2000;
+const SIZE_UNIT_BYTES: Readonly<Record<SizeUnit, number>> = {
+  kib: 1024,
+  mib: 1024 * 1024,
+};
 
 /** Preview rows rendered before the "show all" control. */
 const PREVIEW_VISIBLE_MOVES = 20;
@@ -138,6 +148,7 @@ export class Automations implements OnInit, OnDestroy {
   readonly workflowIcon = Workflow;
   readonly previewIcon = ListChecks;
   readonly arrowIcon = ArrowRight;
+  readonly closeIcon = X;
 
   readonly rules = signal<AutomationRule[]>([]);
   readonly recipes = signal<Recipe[]>([]);
@@ -166,6 +177,20 @@ export class Automations implements OnInit, OnDestroy {
   readonly formOutputDir = signal('');
   readonly formDeleteSource = signal(false);
   readonly formEnabled = signal(true);
+
+  readonly formDocumentText = signal<string[]>([]);
+  readonly formDocumentDraft = signal('');
+  readonly formOcrText = signal<string[]>([]);
+  readonly formOcrDraft = signal('');
+  readonly formMinSizeText = signal('');
+  readonly formMinSizeUnit = signal<SizeUnit>('kib');
+  readonly formMaxSizeText = signal('');
+  readonly formMaxSizeUnit = signal<SizeUnit>('kib');
+  readonly contentEntryError = signal('');
+
+  /** Capability state for the content conditions; unknown keeps the defaults. */
+  readonly documentTextAvailable = signal(true);
+  readonly ocrAvailable = signal(true);
 
   readonly formTargetDir = signal('');
   readonly formFolderTemplate = signal('');
@@ -239,6 +264,70 @@ export class Automations implements OnInit, OnDestroy {
   );
 
   readonly isOrganize = computed(() => this.formAction() === ORGANIZE_ACTION);
+
+  readonly hasContentConditions = computed(
+    () =>
+      this.formDocumentText().length > 0 ||
+      this.formOcrText().length > 0 ||
+      this.formMinSizeText().trim().length > 0 ||
+      this.formMaxSizeText().trim().length > 0,
+  );
+
+  readonly documentTextDependencyMissing = computed(
+    () =>
+      this.formDocumentText().length > 0 && !this.documentTextAvailable(),
+  );
+
+  readonly ocrDependencyMissing = computed(
+    () => this.formOcrText().length > 0 && !this.ocrAvailable(),
+  );
+
+  readonly contentDependencyMessage = computed(() => {
+    if (this.documentTextDependencyMissing()) {
+      return this.i18n.t('automations.validation.documentDependency');
+    }
+    if (this.ocrDependencyMissing()) {
+      return this.i18n.t('automations.validation.ocrDependency');
+    }
+    return '';
+  });
+
+  readonly contentCapsError = computed(() => {
+    if (
+      this.formDocumentText().length > MAX_CONTENT_CONDITIONS ||
+      this.formOcrText().length > MAX_CONTENT_CONDITIONS
+    ) {
+      return this.i18n.t('automations.validation.conditionLimit');
+    }
+    const conditions = [...this.formDocumentText(), ...this.formOcrText()];
+    if (
+      conditions.some(
+        (condition) => condition.length > MAX_CONTENT_CONDITION_LENGTH,
+      )
+    ) {
+      return this.i18n.t('automations.validation.conditionTooLong');
+    }
+    return '';
+  });
+
+  readonly sizeError = computed(() => {
+    const min = this.sizeBytes(this.formMinSizeText(), this.formMinSizeUnit());
+    const max = this.sizeBytes(this.formMaxSizeText(), this.formMaxSizeUnit());
+    if (min === null || max === null) {
+      return this.i18n.t('automations.validation.sizeInvalid');
+    }
+    if (min > 0 && max > 0 && min > max) {
+      return this.i18n.t('automations.validation.sizeOrder');
+    }
+    return '';
+  });
+
+  /**
+   * Structural problems that block save and preview. A missing dependency is
+   * not included: the rule can be saved ahead of the install, but it cannot be
+   * enabled until the dependency exists.
+   */
+  readonly contentError = computed(() => this.contentCapsError() || this.sizeError());
 
   readonly targetDirInvalid = computed(
     () => this.isOrganize() && this.formAttempted() && !this.formTargetDir().trim(),
@@ -351,11 +440,15 @@ export class Automations implements OnInit, OnDestroy {
   });
 
   readonly enableGateActive = computed(
-    () => this.isOrganize() && !this.previewCurrent(),
+    () =>
+      this.contentDependencyMessage().length > 0 ||
+      (this.isOrganize() && !this.previewCurrent()),
   );
 
   readonly enableGateHint = computed(() =>
-    this.i18n.t(this.enableGateHintKey()),
+    this.contentDependencyMessage().length > 0
+      ? this.contentDependencyMessage()
+      : this.i18n.t(this.enableGateHintKey()),
   );
 
   readonly previewTotals = computed(() => {
@@ -438,8 +531,13 @@ export class Automations implements OnInit, OnDestroy {
     this.loading.set(true);
     this.runsLoading.set(true);
     try {
-      const [recipesResponse, rulesResponse, statusResponse, runsResponse] =
-        await Promise.all([
+      const [
+        recipesResponse,
+        rulesResponse,
+        statusResponse,
+        runsResponse,
+        capabilitiesResponse,
+      ] = await Promise.all([
           this.wailsService.listRecipes().catch(() => ({
             success: false,
             message: this.i18n.t('automations.error.recipes'),
@@ -463,6 +561,7 @@ export class Automations implements OnInit, OnDestroy {
               runs: [] as AutomationRunRecord[],
             }),
           ),
+          this.wailsService.getLocalCapabilities().catch(() => null),
         ]);
 
       if (recipesResponse.success) {
@@ -475,6 +574,7 @@ export class Automations implements OnInit, OnDestroy {
       this.applyRulesResponse(rulesResponse);
       this.applyStatusResponse(statusResponse);
       this.applyRunsResponse(runsResponse);
+      this.applyCapabilities(capabilitiesResponse);
     } finally {
       this.loading.set(false);
       this.runsLoading.set(false);
@@ -567,9 +667,23 @@ export class Automations implements OnInit, OnDestroy {
     );
   }
 
+  /** True when a rule's content conditions reference a missing binary. */
+  ruleNeedsDependency(rule: AutomationRule): boolean {
+    const needsDocument =
+      (rule.documentTextContains ?? []).length > 0 &&
+      !this.documentTextAvailable();
+    const needsOCR =
+      (rule.ocrTextContains ?? []).length > 0 && !this.ocrAvailable();
+
+    return needsDocument || needsOCR;
+  }
+
   /** An enabled rule is always stoppable; only enabling is gated. */
   toggleBlocked(rule: AutomationRule): boolean {
-    return !rule.enabled && this.ruleNeedsPreview(rule);
+    return (
+      !rule.enabled &&
+      (this.ruleNeedsPreview(rule) || this.ruleNeedsDependency(rule))
+    );
   }
 
   runtimeLabel(rule: AutomationRule): string {
@@ -733,6 +847,7 @@ export class Automations implements OnInit, OnDestroy {
     this.formFolderTemplate.set('');
     this.formNameTemplate.set('');
     this.formCollisionPolicy.set(COLLISION_SKIP);
+    this.resetContentForm();
     this.resetPreview();
     this.formError.set('');
     this.formAttempted.set(false);
@@ -762,6 +877,17 @@ export class Automations implements OnInit, OnDestroy {
         ? COLLISION_SUFFIX
         : COLLISION_SKIP,
     );
+    this.formDocumentText.set([...(rule.documentTextContains ?? [])]);
+    this.formOcrText.set([...(rule.ocrTextContains ?? [])]);
+    this.formDocumentDraft.set('');
+    this.formOcrDraft.set('');
+    const minSize = this.sizeDisplay(rule.minSizeBytes);
+    this.formMinSizeText.set(minSize.text);
+    this.formMinSizeUnit.set(minSize.unit);
+    const maxSize = this.sizeDisplay(rule.maxSizeBytes);
+    this.formMaxSizeText.set(maxSize.text);
+    this.formMaxSizeUnit.set(maxSize.unit);
+    this.contentEntryError.set('');
     this.resetPreview();
     // The server only keeps a hash that matched the stored configuration, so a
     // non-empty hash means these exact settings were previewed.
@@ -847,6 +973,72 @@ export class Automations implements OnInit, OnDestroy {
     const value = (event.target as HTMLSelectElement | null)?.value ?? '';
     this.formCollisionPolicy.set(
       value === COLLISION_SUFFIX ? COLLISION_SUFFIX : COLLISION_SKIP,
+    );
+  }
+
+  onDocumentDraftInput(event: Event): void {
+    this.formDocumentDraft.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+    this.contentEntryError.set('');
+  }
+
+  onOcrDraftInput(event: Event): void {
+    this.formOcrDraft.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+    this.contentEntryError.set('');
+  }
+
+  onMinSizeInput(event: Event): void {
+    this.formMinSizeText.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+  }
+
+  onMaxSizeInput(event: Event): void {
+    this.formMaxSizeText.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+  }
+
+  onMinSizeUnitChange(event: Event): void {
+    this.formMinSizeUnit.set(this.sizeUnit(event));
+  }
+
+  onMaxSizeUnitChange(event: Event): void {
+    this.formMaxSizeUnit.set(this.sizeUnit(event));
+  }
+
+  addDocumentCondition(event?: Event): void {
+    event?.preventDefault();
+    const condition = this.formDocumentDraft().trim();
+    if (!this.addContentCondition(this.formDocumentText, condition)) {
+      return;
+    }
+    this.formDocumentText.update((conditions) => [...conditions, condition]);
+    this.formDocumentDraft.set('');
+  }
+
+  addOcrCondition(event?: Event): void {
+    event?.preventDefault();
+    const condition = this.formOcrDraft().trim();
+    if (!this.addContentCondition(this.formOcrText, condition)) {
+      return;
+    }
+    this.formOcrText.update((conditions) => [...conditions, condition]);
+    this.formOcrDraft.set('');
+  }
+
+  removeDocumentCondition(index: number): void {
+    this.formDocumentText.update((conditions) =>
+      conditions.filter((_, position) => position !== index),
+    );
+  }
+
+  removeOcrCondition(index: number): void {
+    this.formOcrText.update((conditions) =>
+      conditions.filter((_, position) => position !== index),
     );
   }
 
@@ -961,6 +1153,11 @@ export class Automations implements OnInit, OnDestroy {
     const patternsError = this.patternsError();
     if (patternsError.length > 0) {
       this.formError.set(patternsError);
+      return;
+    }
+    const contentError = this.contentError();
+    if (contentError.length > 0) {
+      this.formError.set(contentError);
       return;
     }
 
@@ -1118,6 +1315,12 @@ export class Automations implements OnInit, OnDestroy {
       extensions: this.parseExtensions(this.formExtensionsText()),
       recursive: this.formRecursive(),
       patterns: this.parsePatterns(this.formPatternsText()),
+      documentTextContains: [...this.formDocumentText()],
+      ocrTextContains: [...this.formOcrText()],
+      minSizeBytes:
+        this.sizeBytes(this.formMinSizeText(), this.formMinSizeUnit()) ?? 0,
+      maxSizeBytes:
+        this.sizeBytes(this.formMaxSizeText(), this.formMaxSizeUnit()) ?? 0,
       outputDir: organize ? '' : this.formOutputDir().trim(),
       deleteSource: organize ? false : this.formDeleteSource(),
       targetDir: organize ? this.formTargetDir().trim() : '',
@@ -1125,6 +1328,113 @@ export class Automations implements OnInit, OnDestroy {
       nameTemplate: organize ? this.formNameTemplate().trim() : '',
       collisionPolicy: organize ? this.formCollisionPolicy() : '',
     };
+  }
+
+  /**
+   * Validates one chip before it enters the list. The caps mirror the backend;
+   * the message is shown next to the content section instead of a round trip.
+   */
+  private addContentCondition(
+    list: () => string[],
+    condition: string,
+  ): boolean {
+    if (condition.length === 0) {
+      this.contentEntryError.set(
+        this.i18n.t('automations.validation.conditionEmpty'),
+      );
+      return false;
+    }
+    if (list().length >= MAX_CONTENT_CONDITIONS) {
+      this.contentEntryError.set(
+        this.i18n.t('automations.validation.conditionLimit'),
+      );
+      return false;
+    }
+    if (condition.length > MAX_CONTENT_CONDITION_LENGTH) {
+      this.contentEntryError.set(
+        this.i18n.t('automations.validation.conditionTooLong'),
+      );
+      return false;
+    }
+    const duplicate = list().some(
+      (existing) => existing.toLowerCase() === condition.toLowerCase(),
+    );
+    if (duplicate) {
+      this.contentEntryError.set(
+        this.i18n.t('automations.validation.conditionDuplicate'),
+      );
+      return false;
+    }
+
+    this.contentEntryError.set('');
+
+    return true;
+  }
+
+  private sizeUnit(event: Event): SizeUnit {
+    const value = (event.target as HTMLSelectElement | null)?.value ?? '';
+
+    return value === 'mib' ? 'mib' : 'kib';
+  }
+
+  /** Parses a whole-number amount into bytes; empty is zero, invalid is null. */
+  private sizeBytes(value: string, unit: SizeUnit): number | null {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      return 0;
+    }
+    if (!/^\d+$/.test(trimmed)) {
+      return null;
+    }
+    const bytes = Number(trimmed) * SIZE_UNIT_BYTES[unit];
+
+    return Number.isSafeInteger(bytes) ? bytes : null;
+  }
+
+  /** Picks the largest whole unit so an edited rule keeps the same value. */
+  private sizeDisplay(bytes: number | undefined): {
+    text: string;
+    unit: SizeUnit;
+  } {
+    if (!bytes || bytes <= 0) {
+      return { text: '', unit: 'kib' };
+    }
+    if (bytes % SIZE_UNIT_BYTES.mib === 0) {
+      return { text: String(bytes / SIZE_UNIT_BYTES.mib), unit: 'mib' };
+    }
+    if (bytes % SIZE_UNIT_BYTES.kib === 0) {
+      return { text: String(bytes / SIZE_UNIT_BYTES.kib), unit: 'kib' };
+    }
+
+    return { text: String(Math.ceil(bytes / SIZE_UNIT_BYTES.kib)), unit: 'kib' };
+  }
+
+  private resetContentForm(): void {
+    this.formDocumentText.set([]);
+    this.formDocumentDraft.set('');
+    this.formOcrText.set([]);
+    this.formOcrDraft.set('');
+    this.formMinSizeText.set('');
+    this.formMinSizeUnit.set('kib');
+    this.formMaxSizeText.set('');
+    this.formMaxSizeUnit.set('kib');
+    this.contentEntryError.set('');
+  }
+
+  private applyCapabilities(
+    response: Awaited<ReturnType<Wails['getLocalCapabilities']>> | null,
+  ): void {
+    // A failed probe in the browser preview leaves the defaults alone; the
+    // backend still returns the typed dependency error if a rule is enabled.
+    if (!response || response.success === false) {
+      return;
+    }
+    const available = (id: string): boolean =>
+      (response.checks ?? []).some(
+        (check) => check.id === id && check.available === true,
+      );
+    this.documentTextAvailable.set(available('pdftotext'));
+    this.ocrAvailable.set(available('tesseract') && available('pdftoppm'));
   }
 
   private parseExtensions(value: string): string[] {
@@ -1169,6 +1479,10 @@ export class Automations implements OnInit, OnDestroy {
     }
     if (this.formWatchDir().trim().length === 0) {
       return this.i18n.t('automations.validation.watchFolder');
+    }
+    const contentError = this.contentError();
+    if (contentError.length > 0) {
+      return contentError;
     }
 
     return this.organizeValidationError();

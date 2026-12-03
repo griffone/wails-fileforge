@@ -52,6 +52,13 @@ export interface AutomationOrganizePreviewResponse {
     "moves": OrganizePlannedMove[] | null;
     "previewHash"?: string;
     "previewStored": boolean;
+
+    /**
+     * ContentConditionsDeferred is true when the rule also filters by content
+     * or size. The preview applies the path filters only, so those conditions
+     * are evaluated when the rule actually runs.
+     */
+    "contentConditionsDeferred"?: boolean;
     "generatedAt"?: number;
     "error"?: JobError | null;
 }
@@ -83,6 +90,21 @@ export interface AutomationRule {
     "outputDir"?: string;
     "options"?: { [_ in string]?: any } | null;
     "deleteSource"?: boolean;
+
+    /**
+     * Content and size conditions. They are optional and migration-safe: a
+     * rule persisted before they existed has none of these keys, so it keeps
+     * matching exactly by extension and file name.
+     * 
+     * DocumentTextContains applies to PDFs only and is read with pdftotext.
+     * OCRTextContains applies to PDFs and images and is opt-in by its presence;
+     * it runs the managed tesseract on at most 20 pages per file. Both are
+     * case-insensitive substring lists where every entry must match (AND).
+     */
+    "documentTextContains"?: string[] | null;
+    "ocrTextContains"?: string[] | null;
+    "minSizeBytes"?: number;
+    "maxSizeBytes"?: number;
 
     /**
      * Organize configuration. It is only used when Action is
@@ -128,7 +150,9 @@ export interface AutomationRuleActionResponse {
 
 /**
  * AutomationRunEvent is emitted on automation/run when a rule starts
- * processing a file and when that run reaches a terminal state.
+ * processing a file and when that run reaches a terminal state. ErrorCode
+ * carries the stable detail code of a rule evaluation failure, such as
+ * AUTOMATION_DEPENDENCY_MISSING, so the UI never has to parse the message.
  */
 export interface AutomationRunEvent {
     "ruleId": string;
@@ -136,6 +160,7 @@ export interface AutomationRunEvent {
     "filePath": string;
     "status": string;
     "message": string;
+    "errorCode"?: string;
     "outputs"?: string[] | null;
     "at": number;
 }
@@ -152,6 +177,7 @@ export interface AutomationRunRecord {
     "filePath": string;
     "status": string;
     "message": string;
+    "errorCode"?: string;
     "outputs"?: string[] | null;
     "at": number;
 }

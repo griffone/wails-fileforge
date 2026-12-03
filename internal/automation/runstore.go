@@ -83,6 +83,7 @@ func (s *RunStore) Record(record models.AutomationRunRecord) {
 	record.FilePath = strings.TrimSpace(record.FilePath)
 	record.Status = strings.TrimSpace(record.Status)
 	record.Message = strings.TrimSpace(record.Message)
+	record.ErrorCode = strings.TrimSpace(record.ErrorCode)
 	if len(record.Outputs) > maxRunOutputs {
 		record.Outputs = record.Outputs[:maxRunOutputs]
 	}

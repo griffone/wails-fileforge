@@ -44,6 +44,31 @@ export const automationsEn = {
   'automations.form.patternsPlaceholder': 'invoice-*.pdf, report-*.xlsx',
   'automations.form.patternsHelp':
     'Optional, comma-separated. Shell-style globs matched against the file name only, for example invoice-*.pdf. Subfolders come from the toggle above, never from the pattern. When extensions are also set, both must match.',
+  'automations.form.contentTitle': 'Content and size filters',
+  'automations.form.contentHelp':
+    'Optional. After the extensions and file name patterns match, a file must also satisfy every condition here.',
+  'automations.form.contentDeferred':
+    'Content and size conditions are evaluated when the rule runs. The preview only checks file names, extensions and folders.',
+  'automations.form.documentText': 'Document text contains',
+  'automations.form.documentTextPlaceholder': 'invoice, account number',
+  'automations.form.documentTextHelp':
+    'PDF only. Reads the text layer with pdftotext. Matching is case-insensitive and every entry must appear. Up to 3 entries of 2,000 characters.',
+  'automations.form.ocrText': 'OCR text contains',
+  'automations.form.ocrTextPlaceholder': 'receipt, paid',
+  'automations.form.ocrTextHelp':
+    'PDFs and images. Runs the managed tesseract on every arriving file, up to 20 pages, so it is the slowest condition. Matching is case-insensitive and every entry must appear. Up to 3 entries of 2,000 characters.',
+  'automations.form.ocrCostWarning':
+    'OCR costs time: it runs on every matching file and reads at most 20 pages per file.',
+  'automations.form.addCondition': 'Add',
+  'automations.form.removeCondition': 'Remove “{value}”',
+  'automations.form.sizeBounds': 'File size',
+  'automations.form.minSize': 'Minimum size',
+  'automations.form.maxSize': 'Maximum size',
+  'automations.form.sizeUnit': 'Size unit',
+  'automations.form.sizeUnitKib': 'KiB',
+  'automations.form.sizeUnitMib': 'MiB',
+  'automations.form.sizeHelp':
+    'Optional. Files below the minimum or above the maximum are ignored. Leave a field empty for no limit.',
   'automations.form.outputFolder': 'Output folder',
   'automations.form.nextToSource': 'Next to the source',
   'automations.form.useSourceFolder': 'Use the source folder',
@@ -80,6 +105,22 @@ export const automationsEn = {
     'Patterns match the file name only. Remove folder separators and use the subfolder toggle instead.',
   'automations.validation.patternInvalid':
     'The pattern “{pattern}” is not valid. Use shell-style globs such as invoice-*.pdf.',
+  'automations.validation.conditionEmpty':
+    'Type a value before adding a condition.',
+  'automations.validation.conditionDuplicate':
+    'That condition is already in the list.',
+  'automations.validation.conditionTooLong':
+    'Each content condition can have at most 2,000 characters.',
+  'automations.validation.conditionLimit':
+    'A rule can have at most 3 document text conditions and 3 OCR text conditions.',
+  'automations.validation.sizeInvalid':
+    'Enter a file size as a whole number, or leave it empty for no limit.',
+  'automations.validation.sizeOrder':
+    'The minimum size cannot be larger than the maximum size.',
+  'automations.validation.documentDependency':
+    'Document text conditions need pdftotext (poppler-utils). Install it from Settings → Tools & Models before enabling this rule.',
+  'automations.validation.ocrDependency':
+    'OCR conditions need tesseract and pdftoppm. Install them from Settings → Tools & Models before enabling this rule.',
   'automations.validation.targetFolder': 'Choose a target folder.',
   'automations.validation.templateUnknownToken':
     'The template uses the unknown token “{token}”. Available tokens: {tokens}.',
@@ -113,6 +154,7 @@ export const automationsEn = {
   'automations.rule.actionProcess': 'Process',
   'automations.rule.actionOrganize': 'Organize',
   'automations.rule.previewNeeded': 'Preview needed',
+  'automations.rule.dependencyNeeded': 'Dependency missing',
   'automations.rule.subfoldersIncluded': 'Included',
   'automations.rule.never': 'Never',
   'automations.rule.lastOutputs': 'Last outputs',
@@ -131,6 +173,7 @@ export const automationsEn = {
   'automations.runs.listAria': 'Recent automation runs',
   'automations.runs.unknownFile': 'Unknown file',
   'automations.runs.organizeRule': 'Organize files',
+  'automations.runs.dependencyMissing': 'Dependency missing',
   'automations.organize.previewTitle': 'Preview',
   'automations.organize.preview': 'Preview moves',
   'automations.organize.previewing': 'Previewing…',

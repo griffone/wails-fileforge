@@ -387,6 +387,8 @@ func cloneRule(rule models.AutomationRule) models.AutomationRule {
 	cloned := rule
 	cloned.Extensions = append([]string{}, rule.Extensions...)
 	cloned.Patterns = append([]string{}, rule.Patterns...)
+	cloned.DocumentTextContains = append([]string{}, rule.DocumentTextContains...)
+	cloned.OCRTextContains = append([]string{}, rule.OCRTextContains...)
 	cloned.LastOutputs = append([]string{}, rule.LastOutputs...)
 	if rule.Options != nil {
 		cloned.Options = make(map[string]any, len(rule.Options))

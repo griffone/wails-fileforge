@@ -313,6 +313,138 @@
   padding-top: 4px;
 }
 
+/* ---- Content conditions -------------------------------------------------- */
+
+.automation-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.automation-content-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.automation-content-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.automation-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.automation-chip-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.automation-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.automation-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-soft);
+}
+
+.automation-chip-text {
+  max-width: 36ch;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.automation-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.automation-chip-remove:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.automation-chip-remove:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.automation-size-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.automation-size-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+}
+
+.automation-size-inputs {
+  display: flex;
+  gap: 6px;
+}
+
+.automation-size-inputs .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.automation-size-inputs .select {
+  flex: none;
+  width: auto;
+}
+
+.automation-content-deferred {
+  padding-top: 2px;
+  border-top: 1px solid var(--border);
+}
+
+.automation-rule-dependency {
+  flex: none;
+}
+
+.automation-run-error {
+  flex: none;
+}
+
 /* ---- Organize ------------------------------------------------------------ */
 
 .organize-tokens {

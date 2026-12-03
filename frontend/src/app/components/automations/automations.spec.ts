@@ -203,6 +203,7 @@ describe('Automations', () => {
       'deleteAutomationRule',
       'setAutomationRuleEnabled',
       'previewAutomationRule',
+      'getLocalCapabilities',
       'openDirectoryDialog',
     ]);
 
@@ -241,6 +242,37 @@ describe('Automations', () => {
       rule: sampleRule({ enabled: false, runtimeStatus: 'stopped' }),
     });
     wailsSpy.previewAutomationRule.and.resolveTo(samplePreview());
+    wailsSpy.getLocalCapabilities.and.resolveTo({
+      success: true,
+      message: 'ok',
+      checks: [
+        {
+          id: 'pdftotext',
+          label: 'pdftotext',
+          available: true,
+          required: false,
+          detail: '',
+          suggestion: '',
+        },
+        {
+          id: 'tesseract',
+          label: 'tesseract',
+          available: true,
+          required: true,
+          detail: '',
+          suggestion: '',
+        },
+        {
+          id: 'pdftoppm',
+          label: 'pdftoppm',
+          available: true,
+          required: true,
+          detail: '',
+          suggestion: '',
+        },
+      ],
+      ocrLanguages: [],
+    } as never);
     wailsSpy.openDirectoryDialog.and.resolveTo('');
 
     automationRunSubject = new Subject<AutomationRunEvent>();
@@ -1120,4 +1152,189 @@ describe('Automations', () => {
     expect(text).toContain('Ver movimientos');
     expect(text).toContain('Guarda esta regla una vez');
   });
+
+  it('saves content conditions and size bounds', fakeAsync(() => {
+    wailsSpy.openDirectoryDialog.and.resolveTo('/tmp/watch');
+
+    click('.automation-new-rule');
+    fixture.detectChanges();
+    setInput('#automation-name', 'Invoices');
+    click('.automation-watch-folder');
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    setInput('#automation-document-text', ' invoice ');
+    click('.automation-add-document');
+    fixture.detectChanges();
+    setInput('#automation-document-text', 'total');
+    click('.automation-add-document');
+    fixture.detectChanges();
+
+    setInput('#automation-ocr-text', 'paid');
+    click('.automation-add-ocr');
+    fixture.detectChanges();
+
+    setInput('#automation-min-size', '1');
+    setSelect('.automation-min-size-unit', 'kib');
+    setSelect('.automation-max-size-unit', 'mib');
+    setInput('#automation-max-size', '2');
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelectorAll('.automation-chip').length,
+    ).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain('OCR costs time');
+
+    click('.automation-save');
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(wailsSpy.saveAutomationRule).toHaveBeenCalledTimes(1);
+    const payload = wailsSpy.saveAutomationRule.calls.mostRecent()
+      .args[0] as AutomationRule;
+    expect(payload.documentTextContains).toEqual(['invoice', 'total']);
+    expect(payload.ocrTextContains).toEqual(['paid']);
+    expect(payload.minSizeBytes).toBe(1024);
+    expect(payload.maxSizeBytes).toBe(2 * 1024 * 1024);
+  }));
+
+  it('shows the content caps and size errors before saving', fakeAsync(() => {
+    click('.automation-new-rule');
+    fixture.detectChanges();
+
+    component.formDocumentText.set(['a', 'b', 'c', 'd']);
+    fixture.detectChanges();
+    expect(query('.automation-content-error')?.textContent).toContain(
+      'at most 3',
+    );
+
+    component.formDocumentText.set(['a'.repeat(2001)]);
+    fixture.detectChanges();
+    expect(query('.automation-content-error')?.textContent).toContain(
+      '2,000 characters',
+    );
+
+    component.formDocumentText.set(['ok']);
+    setInput('#automation-min-size', '2');
+    setSelect('.automation-min-size-unit', 'mib');
+    setSelect('.automation-max-size-unit', 'mib');
+    setInput('#automation-max-size', '1');
+    fixture.detectChanges();
+    expect(query('.automation-size-error')?.textContent).toContain(
+      'minimum size',
+    );
+  }));
+
+  it('warns about OCR cost and blocks enabling when its dependencies are missing', async () => {
+    wailsSpy.getLocalCapabilities.and.resolveTo({
+      success: true,
+      message: 'ok',
+      checks: [
+        {
+          id: 'pdftotext',
+          label: 'pdftotext',
+          available: true,
+          required: false,
+          detail: '',
+          suggestion: '',
+        },
+        {
+          id: 'tesseract',
+          label: 'tesseract',
+          available: false,
+          required: true,
+          detail: '',
+          suggestion: '',
+        },
+        {
+          id: 'pdftoppm',
+          label: 'pdftoppm',
+          available: false,
+          required: true,
+          detail: '',
+          suggestion: '',
+        },
+      ],
+      ocrLanguages: [],
+    } as never);
+    wailsSpy.listAutomationRules.and.resolveTo({
+      success: true,
+      message: 'ok',
+      rules: [
+        sampleRule({
+          id: 'rule_ocr',
+          name: 'Scans',
+          enabled: false,
+          runtimeStatus: 'stopped',
+          ocrTextContains: ['paid'],
+        }),
+      ],
+    });
+
+    const missingFixture = TestBed.createComponent(Automations);
+    missingFixture.detectChanges();
+    await missingFixture.whenStable();
+    missingFixture.detectChanges();
+
+    expect(
+      missingFixture.nativeElement.querySelector('.automation-rule-dependency'),
+    ).not.toBeNull();
+    const toggle = missingFixture.nativeElement.querySelector(
+      '.automation-toggle',
+    ) as HTMLButtonElement;
+    expect(toggle.disabled).toBeTrue();
+
+    (
+      missingFixture.nativeElement.querySelector(
+        '.automation-edit',
+      ) as HTMLButtonElement
+    ).click();
+    missingFixture.detectChanges();
+
+    expect(
+      missingFixture.nativeElement.querySelector('.automation-ocr-dependency'),
+    ).not.toBeNull();
+    expect(missingFixture.nativeElement.textContent).toContain(
+      'tesseract and pdftoppm',
+    );
+    expect(
+      (
+        missingFixture.nativeElement.querySelector(
+          '#automation-enabled',
+        ) as HTMLInputElement
+      ).disabled,
+    ).toBeTrue();
+    expect(
+      missingFixture.nativeElement.querySelector('.automation-enable-gate')
+        ?.textContent,
+    ).toContain('tesseract and pdftoppm');
+    expect(
+      missingFixture.nativeElement.querySelector('.automation-ocr-cost')
+        ?.textContent,
+    ).toContain('at most 20 pages');
+
+    missingFixture.destroy();
+  });
+
+  it('says content conditions are evaluated when the rule runs, not in the preview', fakeAsync(() => {
+    component.rules.set([
+      sampleOrganizeRule({ enabled: false, documentTextContains: ['invoice'] }),
+    ]);
+    fixture.detectChanges();
+
+    click('.automation-edit');
+    fixture.detectChanges();
+
+    expect(query('.automation-content-deferred')?.textContent).toContain(
+      'evaluated when the rule runs',
+    );
+
+    click('.automation-preview');
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(query('.automation-preview-content-note')?.textContent).toContain(
+      'evaluated when the rule runs',
+    );
+  }));
 });

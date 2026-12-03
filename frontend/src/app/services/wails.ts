@@ -356,6 +356,10 @@ export interface ImportPresetsResponse extends Models.ImportPresetsResponse {
 export interface AutomationRule extends Models.AutomationRule {
   extensions?: string[];
   patterns?: string[];
+  documentTextContains?: string[];
+  ocrTextContains?: string[];
+  minSizeBytes?: number;
+  maxSizeBytes?: number;
   options?: Record<string, unknown>;
   lastOutputs?: string[];
 }
@@ -3588,6 +3592,8 @@ export class Wails {
       ...rule,
       extensions: rule.extensions ?? undefined,
       patterns: rule.patterns ?? undefined,
+      documentTextContains: rule.documentTextContains ?? undefined,
+      ocrTextContains: rule.ocrTextContains ?? undefined,
       options: rule.options ?? undefined,
       lastOutputs: rule.lastOutputs ?? undefined,
     };
