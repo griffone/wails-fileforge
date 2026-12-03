@@ -1,10 +1,14 @@
 package app
 
 import (
+	"context"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+
+	"fileforge-desktop/internal/registry"
 )
 
 func TestRouteForOpenFile(t *testing.T) {
@@ -36,14 +40,20 @@ func TestRouteForOpenFile(t *testing.T) {
 		{"/home/me/song.m4a", "/audio-convert"},
 		{"/home/me/song.aac", "/audio-convert"},
 		{"/home/me/song.opus", "/audio-convert"},
+		{"/home/me/song.wma", "/audio-convert"},
+		{"/home/me/song.aiff", "/audio-convert"},
 		{"/home/me/notes.md", "/doc-md-to-pdf"},
 		{"/home/me/notes.docx", "/doc-docx-to-pdf"},
 		{"/home/me/book.epub", "/doc-to-markdown"},
 		{"/home/me/page.html", "/doc-to-markdown"},
+		{"/home/me/page.htm", "/doc-to-markdown"},
 		{"/home/me/page.txt", "/doc-to-markdown"},
 		{"/home/me/bundle.zip", "/archive-extract"},
 		{"/home/me/bundle.7z", "/archive-extract"},
 		{"/home/me/bundle.rar", "/archive-extract"},
+		{"/home/me/bundle.tar", "/archive-extract"},
+		{"/home/me/bundle.tgz", "/archive-extract"},
+		{"/home/me/bundle.tar.gz", "/archive-extract"},
 		{"/home/me/unknown.xyz", UnknownOpenFileRoute},
 		{"/home/me/no-extension", UnknownOpenFileRoute},
 		{"  /home/me/space.pdf  ", "/pdf-optimize"},
@@ -61,6 +71,49 @@ func TestOpenFileExtensionsHaveRoutes(t *testing.T) {
 		path := filepath.Join("dir", "input"+ext)
 		if route := RouteForOpenFile(path); route == UnknownOpenFileRoute {
 			t.Errorf("curated extension %q has no tool route", ext)
+		}
+	}
+}
+
+// TestOpenFileRoutesHaveAReader keeps the routing table honest: an extension may
+// only be advertised when at least one registered tool accepts it. `.ffdoc` is
+// exempt because the document editor lives outside the conversion registry.
+func TestOpenFileRoutesHaveAReader(t *testing.T) {
+	readers := make(map[string][]string)
+	for _, entry := range registry.GetGlobalRegistry().ListTools(context.Background()) {
+		for _, ext := range entry.Manifest.InputExtensions {
+			readers[ext] = append(readers[ext], entry.Manifest.ToolID)
+		}
+	}
+	if len(readers) == 0 {
+		t.Fatal("no tools are registered, the guard would pass vacuously")
+	}
+
+	tests := []struct {
+		extension string
+		wantTool  string
+	}{
+		{extension: "tar", wantTool: "tool.files.extract"},
+		{extension: "tgz", wantTool: "tool.files.extract"},
+		{extension: "gz", wantTool: "tool.files.extract"},
+		{extension: "htm", wantTool: "tool.doc.to_markdown"},
+		{extension: "wma", wantTool: "tool.audio.convert"},
+		{extension: "aiff", wantTool: "tool.audio.convert"},
+	}
+	for _, test := range tests {
+		t.Run(test.extension, func(t *testing.T) {
+			if !slices.Contains(readers[test.extension], test.wantTool) {
+				t.Errorf("extension %q is read by %v, want %q", test.extension, readers[test.extension], test.wantTool)
+			}
+		})
+	}
+
+	for ext := range openFileRoutes {
+		if ext == "ffdoc" {
+			continue
+		}
+		if len(readers[ext]) == 0 {
+			t.Errorf("openFileRoutes advertises %q but no tool manifest reads it", ext)
 		}
 	}
 }

@@ -17,14 +17,29 @@ const IMAGE_EXTENSIONS = new Set([
 
 const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'mkv', 'webm', 'avi']);
 
-const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac', 'opus']);
+const AUDIO_EXTENSIONS = new Set([
+  'mp3',
+  'wav',
+  'flac',
+  'ogg',
+  'm4a',
+  'aac',
+  'opus',
+  'wma',
+  'aiff',
+]);
 
 const MARKDOWN_EXTENSIONS = new Set(['md', 'markdown']);
 
 /** Document formats the Markdown exporter reads. DOCX also has its own route. */
-const DOCUMENT_EXTENSIONS = new Set(['docx', 'epub', 'html', 'txt']);
+const DOCUMENT_EXTENSIONS = new Set(['docx', 'epub', 'html', 'htm', 'txt']);
 
-const ARCHIVE_EXTENSIONS = new Set(['zip', '7z', 'rar']);
+/**
+ * Archive formats the extractor reads natively or through a typed refusal.
+ * `gz` is the `.tar.gz` tail; a single-stream `.gz` is refused by the extractor
+ * with `EXTRACT_FORMAT_UNSUPPORTED`, which is still the correct destination.
+ */
+const ARCHIVE_EXTENSIONS = new Set(['zip', '7z', 'rar', 'tar', 'tgz', 'gz']);
 
 export interface DropFileSummary {
   total: number;

@@ -35,11 +35,11 @@ unknown extension opens the tool catalog rather than guessing.
 | `pdf` | `/pdf-optimize` |
 | `png`, `jpg`, `jpeg`, `webp`, `avif`, `heic`, `heif`, `gif`, `bmp`, `tiff` | `/image-converter` |
 | `mp4`, `mov`, `mkv`, `webm`, `avi` | `/video-convert` |
-| `mp3`, `wav`, `flac`, `ogg`, `m4a`, `aac`, `opus` | `/audio-convert` |
+| `mp3`, `wav`, `flac`, `ogg`, `m4a`, `aac`, `opus`, `wma`, `aiff` | `/audio-convert` |
 | `md` | `/doc-md-to-pdf` |
 | `docx` | `/doc-docx-to-pdf` |
-| `epub`, `html`, `txt` | `/doc-to-markdown` |
-| `zip`, `7z`, `rar` | `/archive-extract` |
+| `epub`, `html`, `htm`, `txt` | `/doc-to-markdown` |
+| `zip`, `7z`, `rar`, `tar`, `tgz`, `gz` | `/archive-extract` |
 | anything else | `/tool-catalog` |
 
 The Windows association list is intentionally curated and mirrors the
@@ -48,11 +48,36 @@ The Windows association list is intentionally curated and mirrors the
 `ffdoc, pdf, png, jpg, jpeg, webp, avif, heic, heif, mp4, mov, mkv, mp3, wav,
 flac, md, docx, epub, zip, 7z`
 
-`gif`, `bmp`, `tiff`, `webm`, `avi`, `ogg`, `m4a`, `aac`, `opus`, `html` and
-`txt` still route correctly when opened; they are just not claimed as default
-handlers. The routing table covers more extensions than the registration list so
-"Open with FileForge" from a file manager and a drag onto the app behave the
-same.
+`gif`, `bmp`, `tiff`, `webm`, `avi`, `ogg`, `m4a`, `aac`, `opus`, `html`,
+`htm`, `txt`, `tar`, `tgz`, `gz`, `wma` and `aiff` still route correctly when
+opened; they are just not claimed as default handlers. The routing table covers
+more extensions than the registration list so "Open with FileForge" from a file
+manager and a drag onto the app behave the same.
+
+## Extension parity
+
+P4-6 closed the gap between the tool manifests and the routing table. Every
+entry below is accepted by a tool that actually reads it; the guard
+`TestOpenFileRoutesHaveAReader` fails the build if a route is advertised without
+a manifest that lists the extension.
+
+| Extension | Reader | Decision |
+| --- | --- | --- |
+| `tar` | `tool.files.extract` (`listTarEntries`) | Routed to `/archive-extract`. |
+| `tgz` | `tool.files.extract` (`listTarEntries`) | Routed to `/archive-extract`. |
+| `gz` | `tool.files.extract` (gzip + TAR detection) | Routed to `/archive-extract`. A `.tar.gz` extracts natively; a bare single-stream `.gz` is refused with `EXTRACT_FORMAT_UNSUPPORTED`, which is the honest answer from the right tool. |
+| `htm` | `tool.doc.to_markdown` (`case "html", "htm"`) | Routed to `/doc-to-markdown`. |
+| `wma` | `engine.AudioInputExtensions()`; convert, normalize, chapters and extract decode it | Routed to `/audio-convert`. Audio Tags only handles `mp3/m4a/flac/ogg/opus`; the drop overlay recommends at group level and the Tags page rejects it, the same way `webm`/`avi` behave for a subset of video tools. |
+| `aiff` | Same as `wma` | Routed to `/audio-convert`. |
+
+`aif` stays out of the table: the audio engine accepts it during validation, but
+`AudioInputExtensions()` does not advertise it in any manifest, and an extension
+is never advertised without a manifest entry.
+
+No new MIME types are claimed. The curated association lists above (Windows NSIS
+and Linux `MimeType`) are unchanged: routing is broader than registration, so a
+new extension does not silently become a default handler.
+
 
 ## Default-association caveats
 

@@ -65,16 +65,25 @@ var openFileRoutes = map[string]string{
 	"m4a":  "/audio-convert",
 	"aac":  "/audio-convert",
 	"opus": "/audio-convert",
+	"wma":  "/audio-convert",
+	"aiff": "/audio-convert",
 
 	"md":   "/doc-md-to-pdf",
 	"docx": "/doc-docx-to-pdf",
 	"epub": "/doc-to-markdown",
 	"html": "/doc-to-markdown",
+	"htm":  "/doc-to-markdown",
 	"txt":  "/doc-to-markdown",
 
 	"zip": "/archive-extract",
 	"7z":  "/archive-extract",
 	"rar": "/archive-extract",
+	"tar": "/archive-extract",
+	"tgz": "/archive-extract",
+	// gz covers .tar.gz, which the extractor reads natively. A bare single
+	// stream .gz is refused there with a typed error instead of a silent
+	// wrong page.
+	"gz": "/archive-extract",
 }
 
 // OpenFileExtensions is the curated association list registered with the

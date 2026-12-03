@@ -193,6 +193,42 @@ describe('GlobalDrop', () => {
     expect(fixture.nativeElement.querySelector('.drop-files-warning')).toBeNull();
   });
 
+  it('recommends archive extraction for TAR, TGZ and gzipped TAR inputs', () => {
+    show(['/tmp/bundle.tar', '/tmp/bundle.tgz', '/tmp/bundle.tar.gz']);
+
+    expect(cardNames()).toEqual(['Extract Archive']);
+    expect(text('.drop-files-types')).toBe('TAR · TGZ · GZ');
+    expect(fixture.nativeElement.querySelector('.drop-files-warning')).toBeNull();
+  });
+
+  it('counts supported and unsupported files in the same drop', () => {
+    show(['/tmp/bundle.tgz', '/tmp/notes.xyz']);
+
+    expect(cardNames()).toEqual(['Extract Archive']);
+    expect(text('.drop-files-warning')).toBe('1 unsupported');
+  });
+
+  it('recognises .htm as a document input', () => {
+    show(['/tmp/page.htm']);
+
+    expect(cardNames()).toEqual(['Document → Markdown']);
+    expect(fixture.nativeElement.querySelector('.drop-files-warning')).toBeNull();
+  });
+
+  it('recommends the audio tools for WMA and AIFF inputs', () => {
+    show(['/tmp/song.wma', '/tmp/song.aiff']);
+
+    expect(cardNames()).toEqual([
+      'Extract Audio',
+      'Audio Convert',
+      'Normalize Audio',
+      'Audio Chapters',
+      'Audio Tags',
+    ]);
+    expect(text('.drop-files-types')).toBe('WMA · AIFF');
+    expect(fixture.nativeElement.querySelector('.drop-files-warning')).toBeNull();
+  });
+
   it('recommends the document editor for .ffdoc files', () => {
     show(['/tmp/letter.ffdoc']);
 
