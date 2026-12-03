@@ -112,7 +112,7 @@ PASS    deb: control.tar                    control.tar.gz extracted
 PASS    control: Package                    fileforge-desktop
 PASS    control: Architecture               amd64
 INFO    control: Version                    0.1.0-1 (nfpm.yaml carries the value)
-PASS    desktop: installed                  usr/share/applications/fileforge-desktop.desktop
+PASS    desktop: installed                  usr/share/applications/com.fileforge.desktop.desktop
 PASS    desktop: validate                   desktop-file-validate is clean
 PASS    desktop: Exec                       Exec=fileforge-desktop %u
 PASS    desktop: MimeType                   19 curated types
@@ -121,7 +121,7 @@ PASS    mime: ffdoc                         application/x-fileforge-document *.f
 PASS    mime: well-formed                   xmllint accepted the XML
 PASS    payload: fileforge-desktop          executable
 PASS    payload: fileforge-cli              executable
-PASS    artifact: desktop fresh             matches build/linux/fileforge-desktop.desktop
+PASS    artifact: desktop fresh             matches build/linux/com.fileforge.desktop.desktop
 PASS    artifact: mime fresh                matches build/linux/fileforge-desktop-mime.xml
 INFO    gio: application/pdf                Default application for “application/pdf”: onlyoffice-desktopeditors.desktop
 INFO    gio: application/x-fileforge-document  No default applications for “application/x-fileforge-document”

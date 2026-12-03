@@ -23,8 +23,9 @@ require() {
 require rsvg-convert
 require magick
 
-echo "==> Rendering build/appicon.png"
+echo "==> Rendering build/appicon.png and the Linux 256 px icon"
 rsvg-convert -w 1024 -h 1024 "$APP_SVG" -o "$APP_PNG"
+rsvg-convert -w 256 -h 256 "$APP_SVG" -o "$ROOT_DIR/build/appicon-256.png"
 cp "$APP_PNG" "$ROOT_DIR/build/linux/appimage/appicon.png"
 
 echo "==> Generating Windows .ico and macOS .icns"
