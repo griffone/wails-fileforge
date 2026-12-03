@@ -1,6 +1,5 @@
 import {
   Activity,
-  Anvil,
   Archive,
   ArchiveRestore,
   ArrowUpDown,
@@ -1148,6 +1147,3 @@ export function normalizeToolRoute(route: string | null | undefined): string {
   const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   return withLeadingSlash.replace(/\/+$/, '') || '/';
 }
-
-/** Brand mark shared by the shell and the empty states. */
-export const BRAND_ICON: LucideIconData = Anvil;

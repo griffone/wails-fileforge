@@ -12,8 +12,9 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// appIcon is the source image for the window and tray icon. The tray downsizes
-// it before handing it to the platform.
+// appIcon is the source image for the application, window and tray icons.
+// Wails uses its bytes for the about box and, on Linux, the GTK window icon;
+// the tray downsizes it before handing it to the platform.
 //
 //go:embed build/appicon.png
 var appIcon []byte
@@ -27,6 +28,7 @@ func main() {
 	app := application.New(application.Options{
 		Name:        "FileForge Desktop",
 		Description: "Cross-platform file conversion toolkit",
+		Icon:        appIcon,
 		// Wails uses this list to decide whether a launch argument is a file on
 		// Windows and macOS. Linux ignores it: InstallOpenFiles parses argv so
 		// multiple files and extra extensions work there too.

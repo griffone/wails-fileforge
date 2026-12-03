@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>FileForge</title>
+  <defs>
+    <linearGradient id="ff-tile" x1="512" y1="72" x2="512" y2="952" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#241c16"/>
+      <stop offset="0.55" stop-color="#16110d"/>
+      <stop offset="1" stop-color="#0b0907"/>
+    </linearGradient>
+    <linearGradient id="ff-sheen" x1="512" y1="72" x2="512" y2="572" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="ff-glow" cx="512" cy="552" r="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff8a3d" stop-opacity="0.16"/>
+      <stop offset="0.6" stop-color="#ff8a3d" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ff-molten" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffdcae"/>
+      <stop offset="0.45" stop-color="#ffa157"/>
+      <stop offset="1" stop-color="#f97a24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian tile with a warm forge glow and a soft top sheen. -->
+  <rect x="72" y="72" width="880" height="880" rx="197" fill="url(#ff-tile)"/>
+  <rect x="72" y="72" width="880" height="880" rx="197" fill="url(#ff-glow)"/>
+  <rect x="72" y="72" width="880" height="500" rx="197" fill="url(#ff-sheen)"/>
+  <rect x="73" y="73" width="878" height="878" rx="196" stroke="#ffb277" stroke-opacity="0.16" stroke-width="2"/>
+
+  <!-- Document sheet with a folded corner framing the forward F monogram. -->
+  <g transform="translate(96 96) scale(13)">
+    <path
+      d="M16 7 H39 L52 20 V49 C52 52.2 49.2 55 46 55 H16 C12.8 55 10 52.2 10 49 V13 C10 9.8 12.8 7 16 7 Z"
+      fill="#ff8a3d"
+      fill-opacity="0.05"
+      stroke="#ffb277"
+      stroke-opacity="0.5"
+      stroke-width="1.4"
+    />
+    <path
+      d="M39 7 L52 20 H43 C40.8 20 39 18.2 39 16 Z"
+      fill="#ffb277"
+      fill-opacity="0.2"
+      stroke="#ffb277"
+      stroke-opacity="0.5"
+      stroke-width="1.1"
+      stroke-linejoin="round"
+    />
+    <g transform="translate(5.76 5.76) scale(0.82)">
+      <path
+        d="M17 14 H36 L46.5 18.8 L36 23 H26 V29 H40 L36 37 H26 V50 H17 Z"
+        fill="url(#ff-molten)"
+        stroke="url(#ff-molten)"
+        stroke-width="1.5"
+        stroke-linejoin="round"
+      />
+    </g>
+  </g>
+</svg>
