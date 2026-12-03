@@ -38,9 +38,10 @@ file still loads and receives the default grants.
 
 - **An empty allowlist denies everything.** There is no default to the home
   directory or the working directory.
-- **Only the terminal can grant.** There is no MCP tool that adds, removes or
-  lists permissions. If there were, an agent could ask for `~` and the consent
-  model would be theatre.
+- **Only the terminal or the desktop Settings page can grant.** There is no MCP
+  tool that adds, removes or lists permissions. If there were, an agent could ask
+  for `~` and the consent model would be theatre. The Settings page edits the same
+  `mcp.json` file; it never starts a server.
 - **Every path is resolved.** Inputs, output directories and path-valued options
   are resolved through symlinks and must land inside an allowed root. `..` is
   resolved before comparison, and a symlink pointing outside is refused.
@@ -85,6 +86,22 @@ Defaults when the block is absent:
 - **Grants are read at startup.** Restart the MCP client after changing the
   allowlist or the tool grants; a running server keeps the grants it loaded.
 
+### Desktop Settings
+
+`Settings → Local MCP server` edits the same `mcp.json`:
+
+- Add or remove an allowed folder with the native folder picker.
+- Add or remove exact tool IDs and domain prefixes in the allow and deny lists.
+  Removing an allow entry records a deny, and removing a deny entry records an
+  allow: those are the two primitives the store exposes, and removal fails safe.
+- Reset the grants to the shipped defaults. The allowed folders are kept.
+- Read the config path and the exact client command, `fileforge-cli mcp serve`.
+
+There is no daemon. Saving a change rewrites `mcp.json`; a server that is already
+running keeps its loaded configuration, so restart the MCP client after every
+change. The Settings page never writes the audit log and never changes how paths
+are contained.
+
 ### Audit
 
 - **Every run is audited** to `mcp_audit.log` as one JSON line:
@@ -113,6 +130,8 @@ Defaults when the block is absent:
    fileforge-cli mcp list
    fileforge-cli mcp list tools
    ```
+
+   The desktop app offers the same edits under `Settings → Local MCP server`.
 
 3. Point your MCP client at `fileforge-cli mcp serve` (below).
 4. Restart the client after changing the allowlist or the tool grants. Both are

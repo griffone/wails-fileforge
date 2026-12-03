@@ -1,0 +1,245 @@
+:host {
+  display: block;
+}
+
+.settings-mcp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settings-mcp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 18px 18px;
+}
+
+.settings-mcp-explanation {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.settings-mcp-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-mcp-block-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-mcp-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.settings-mcp-subtitle {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.settings-mcp-help {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.settings-mcp-path {
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--text-soft);
+}
+
+.settings-mcp-empty {
+  padding: 6px 0;
+}
+
+.settings-mcp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-mcp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.settings-mcp-row code {
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+.settings-mcp-grants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.settings-mcp-grant {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settings-mcp-add {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-mcp-add .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-mcp-defaults {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.settings-mcp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-mcp-chips li {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.settings-mcp-chips code {
+  font-size: 0.6875rem;
+  color: var(--text-soft);
+}
+
+.settings-mcp-reset {
+  align-self: flex-start;
+}
+
+.settings-mcp-restart {
+  align-items: flex-start;
+}
+
+.settings-mcp-restart-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-mcp-restart-copy strong {
+  color: var(--text);
+  font-size: 0.8125rem;
+}
+
+.settings-mcp-banner {
+  align-items: flex-start;
+}
+
+.settings-mcp-error {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-mcp-error span {
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.settings-mcp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.settings-mcp-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(6, 8, 11, 0.5);
+}
+
+.settings-mcp-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 91;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, calc(100vw - 40px));
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+  transform: translate(-50%, -50%);
+}
+
+.settings-mcp-dialog-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-mcp-dialog-body {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.settings-mcp-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

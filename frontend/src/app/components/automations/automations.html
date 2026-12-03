@@ -125,6 +125,186 @@
       </section>
     }
 
+    @if (templates().length > 0) {
+      <section
+        class="panel automation-templates"
+        aria-labelledby="automation-templates-title"
+      >
+        <div class="panel-head">
+          <div class="automation-templates-head">
+            <span class="automation-templates-icon" aria-hidden="true">
+              <lucide-icon
+                [img]="templateIcon"
+                [size]="18"
+                [strokeWidth]="1.75"
+              ></lucide-icon>
+            </span>
+            <div>
+              <h2 id="automation-templates-title" class="panel-title">
+                {{ i18n.t('automations.template.title') }}
+              </h2>
+              <p class="panel-sub">
+                {{ i18n.t('automations.template.subtitle') }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-body automation-templates-body">
+          @for (template of templates(); track template.id) {
+            <article
+              class="automation-template-card"
+              [attr.aria-labelledby]="'automation-template-title-' + template.id"
+            >
+              <div class="automation-template-head">
+                <div>
+                  <h3
+                    [id]="'automation-template-title-' + template.id"
+                    class="automation-template-name"
+                  >
+                    {{ templateName(template) }}
+                  </h3>
+                  <p class="automation-template-description">
+                    {{ templateDescription(template) }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm automation-template-choose"
+                  [disabled]="templateInstalling() || templatePreviewLoading()"
+                  (click)="chooseTemplateFolder(template)"
+                >
+                  <lucide-icon
+                    [img]="folderIcon"
+                    [size]="14"
+                    [strokeWidth]="1.75"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  {{ i18n.t('automations.template.chooseFolder') }}
+                </button>
+              </div>
+
+              <div class="automation-template-descriptors">
+                <span class="automation-template-descriptors-label">
+                  {{ i18n.t('automations.template.installs') }}
+                </span>
+                <ul class="automation-template-descriptor-list">
+                  @for (
+                    descriptor of template.rules;
+                    track descriptor.recipeId
+                  ) {
+                    <li class="automation-template-descriptor">
+                      <span class="automation-template-descriptor-name">
+                        {{ templateRuleLabel(template, descriptor) }}
+                      </span>
+                      <span class="automation-template-descriptor-ext mono">
+                        {{ templateDescriptorExtensions(descriptor) }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+
+              @if (isActiveTemplate(template)) {
+                <div class="automation-template-review">
+                  <p
+                    class="automation-template-folder mono"
+                    [title]="templateFolder()"
+                  >
+                    {{ templateFolder() }}
+                  </p>
+
+                  @if (templatePreviewLoading()) {
+                    <p
+                      class="automation-template-loading"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {{ i18n.t('automations.template.loading') }}
+                    </p>
+                  } @else if (templateRules().length > 0) {
+                    <ul
+                      class="automation-template-preview-list"
+                      [attr.aria-label]="i18n.t('automations.template.reviewAria')"
+                    >
+                      @for (rule of templateRules(); track rule.name) {
+                        <li class="automation-template-rule">
+                          <span class="automation-template-rule-name">
+                            {{ rule.name }}
+                          </span>
+                          <span class="automation-template-rule-recipe">
+                            {{ templateRuleRecipeLabel(rule) }}
+                          </span>
+                          <span class="automation-template-rule-ext mono">
+                            {{ templateRuleExtensions(rule) }}
+                          </span>
+                          <span
+                            class="automation-template-rule-dest mono"
+                            [title]="rule.outputDir"
+                          >
+                            {{ rule.outputDir }}
+                          </span>
+                        </li>
+                      }
+                    </ul>
+
+                    @if (templateWarningList().length > 0) {
+                      <div
+                        class="banner banner-warning automation-template-warning"
+                        role="status"
+                      >
+                        <lucide-icon
+                          [img]="alertIcon"
+                          [size]="16"
+                          [strokeWidth]="1.75"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                        <ul class="automation-template-warning-list">
+                          @for (warning of templateWarningList(); track warning) {
+                            <li>{{ warning }}</li>
+                          }
+                        </ul>
+                      </div>
+                    }
+
+                    <div class="automation-template-actions">
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm automation-template-install"
+                        [disabled]="templateInstalling()"
+                        (click)="installTemplate(template)"
+                      >
+                        {{
+                          templateInstalling()
+                            ? i18n.t('automations.template.installing')
+                            : i18n.t('automations.template.install')
+                        }}
+                      </button>
+                    </div>
+                  }
+
+                  @if (templateError(); as message) {
+                    <div
+                      class="banner banner-danger automation-template-error"
+                      role="alert"
+                    >
+                      <lucide-icon
+                        [img]="alertIcon"
+                        [size]="16"
+                        [strokeWidth]="1.75"
+                        aria-hidden="true"
+                      ></lucide-icon>
+                      <span>{{ message }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+
     @if (formOpen()) {
       <section
         class="panel automation-form"
@@ -330,6 +510,295 @@
             }
           </div>
 
+          <section
+            class="automation-content"
+            aria-labelledby="automation-content-title"
+          >
+            <div class="automation-content-head">
+              <h3
+                id="automation-content-title"
+                class="automation-content-title"
+              >
+                {{ i18n.t('automations.form.contentTitle') }}
+              </h3>
+              <p class="field-help">
+                {{ i18n.t('automations.form.contentHelp') }}
+              </p>
+            </div>
+
+            <div class="field">
+              <label class="label" for="automation-document-text">{{
+                i18n.t('automations.form.documentText')
+              }}</label>
+              <div class="automation-chip-row">
+                <input
+                  id="automation-document-text"
+                  class="input mono"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [placeholder]="
+                    i18n.t('automations.form.documentTextPlaceholder')
+                  "
+                  [value]="formDocumentDraft()"
+                  [attr.aria-invalid]="
+                    documentTextDependencyMissing() ? 'true' : null
+                  "
+                  (input)="onDocumentDraftInput($event)"
+                  (keydown.enter)="addDocumentCondition($event)"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm automation-add-document"
+                  [disabled]="
+                    formDocumentText().length >= 3 ||
+                    formDocumentDraft().trim().length === 0
+                  "
+                  (click)="addDocumentCondition()"
+                >
+                  {{ i18n.t('automations.form.addCondition') }}
+                </button>
+              </div>
+              <p class="field-help">
+                {{ i18n.t('automations.form.documentTextHelp') }}
+              </p>
+              @if (formDocumentText().length > 0) {
+                <ul
+                  class="automation-chips"
+                  [attr.aria-label]="
+                    i18n.t('automations.form.documentText')
+                  "
+                >
+                  @for (
+                    condition of formDocumentText();
+                    track condition;
+                    let index = $index
+                  ) {
+                    <li class="automation-chip">
+                      <span class="automation-chip-text mono">{{
+                        condition
+                      }}</span>
+                      <button
+                        type="button"
+                        class="automation-chip-remove"
+                        [attr.aria-label]="
+                          i18n.t('automations.form.removeCondition', {
+                            value: condition,
+                          })
+                        "
+                        (click)="removeDocumentCondition(index)"
+                      >
+                        <lucide-icon
+                          [img]="closeIcon"
+                          [size]="12"
+                          [strokeWidth]="2"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (documentTextDependencyMissing()) {
+                <p
+                  class="field-help field-error automation-document-dependency"
+                  role="alert"
+                >
+                  {{ i18n.t('automations.validation.documentDependency') }}
+                </p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label" for="automation-ocr-text">{{
+                i18n.t('automations.form.ocrText')
+              }}</label>
+              <div class="automation-chip-row">
+                <input
+                  id="automation-ocr-text"
+                  class="input mono"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [placeholder]="i18n.t('automations.form.ocrTextPlaceholder')"
+                  [value]="formOcrDraft()"
+                  [attr.aria-invalid]="ocrDependencyMissing() ? 'true' : null"
+                  (input)="onOcrDraftInput($event)"
+                  (keydown.enter)="addOcrCondition($event)"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm automation-add-ocr"
+                  [disabled]="
+                    formOcrText().length >= 3 ||
+                    formOcrDraft().trim().length === 0
+                  "
+                  (click)="addOcrCondition()"
+                >
+                  {{ i18n.t('automations.form.addCondition') }}
+                </button>
+              </div>
+              <p class="field-help">
+                {{ i18n.t('automations.form.ocrTextHelp') }}
+              </p>
+              <p class="field-help field-warning automation-ocr-cost">
+                {{ i18n.t('automations.form.ocrCostWarning') }}
+              </p>
+              @if (formOcrText().length > 0) {
+                <ul
+                  class="automation-chips"
+                  [attr.aria-label]="i18n.t('automations.form.ocrText')"
+                >
+                  @for (
+                    condition of formOcrText();
+                    track condition;
+                    let index = $index
+                  ) {
+                    <li class="automation-chip">
+                      <span class="automation-chip-text mono">{{
+                        condition
+                      }}</span>
+                      <button
+                        type="button"
+                        class="automation-chip-remove"
+                        [attr.aria-label]="
+                          i18n.t('automations.form.removeCondition', {
+                            value: condition,
+                          })
+                        "
+                        (click)="removeOcrCondition(index)"
+                      >
+                        <lucide-icon
+                          [img]="closeIcon"
+                          [size]="12"
+                          [strokeWidth]="2"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (ocrDependencyMissing()) {
+                <p
+                  class="field-help field-error automation-ocr-dependency"
+                  role="alert"
+                >
+                  {{ i18n.t('automations.validation.ocrDependency') }}
+                </p>
+              }
+            </div>
+
+            <div class="field">
+              <span class="label">{{
+                i18n.t('automations.form.sizeBounds')
+              }}</span>
+              <div class="automation-size-row">
+                <div class="automation-size-field">
+                  <label class="label" for="automation-min-size">{{
+                    i18n.t('automations.form.minSize')
+                  }}</label>
+                  <div class="automation-size-inputs">
+                    <input
+                      id="automation-min-size"
+                      class="input mono"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [value]="formMinSizeText()"
+                      (input)="onMinSizeInput($event)"
+                    />
+                    <select
+                      class="select automation-min-size-unit"
+                      [attr.aria-label]="i18n.t('automations.form.sizeUnit')"
+                      (change)="onMinSizeUnitChange($event)"
+                    >
+                      <option
+                        value="kib"
+                        [selected]="formMinSizeUnit() === 'kib'"
+                      >
+                        {{ i18n.t('automations.form.sizeUnitKib') }}
+                      </option>
+                      <option
+                        value="mib"
+                        [selected]="formMinSizeUnit() === 'mib'"
+                      >
+                        {{ i18n.t('automations.form.sizeUnitMib') }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="automation-size-field">
+                  <label class="label" for="automation-max-size">{{
+                    i18n.t('automations.form.maxSize')
+                  }}</label>
+                  <div class="automation-size-inputs">
+                    <input
+                      id="automation-max-size"
+                      class="input mono"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [value]="formMaxSizeText()"
+                      (input)="onMaxSizeInput($event)"
+                    />
+                    <select
+                      class="select automation-max-size-unit"
+                      [attr.aria-label]="i18n.t('automations.form.sizeUnit')"
+                      (change)="onMaxSizeUnitChange($event)"
+                    >
+                      <option
+                        value="kib"
+                        [selected]="formMaxSizeUnit() === 'kib'"
+                      >
+                        {{ i18n.t('automations.form.sizeUnitKib') }}
+                      </option>
+                      <option
+                        value="mib"
+                        [selected]="formMaxSizeUnit() === 'mib'"
+                      >
+                        {{ i18n.t('automations.form.sizeUnitMib') }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <p class="field-help">
+                {{ i18n.t('automations.form.sizeHelp') }}
+              </p>
+            </div>
+
+            @if (contentCapsError()) {
+              <p
+                class="field-help field-error automation-content-error"
+                role="alert"
+              >
+                {{ contentCapsError() }}
+              </p>
+            }
+            @if (sizeError()) {
+              <p
+                class="field-help field-error automation-size-error"
+                role="alert"
+              >
+                {{ sizeError() }}
+              </p>
+            }
+            @if (contentEntryError()) {
+              <p
+                class="field-help field-error automation-content-entry-error"
+                role="alert"
+              >
+                {{ contentEntryError() }}
+              </p>
+            }
+
+            <p class="field-help automation-content-deferred">
+              {{ i18n.t('automations.form.contentDeferred') }}
+            </p>
+          </section>
+
           @if (!isOrganize()) {
             <div class="field">
               <span class="label">{{
@@ -527,6 +996,14 @@
               <p class="field-help">
                 {{ i18n.t('automations.organize.previewHelp') }}
               </p>
+              @if (hasContentConditions()) {
+                <p
+                  class="field-help automation-preview-content-note"
+                  role="status"
+                >
+                  {{ i18n.t('automations.form.contentDeferred') }}
+                </p>
+              }
 
               @if (previewError(); as message) {
                 <p
@@ -784,6 +1261,11 @@
                 {{ i18n.t('automations.rule.previewNeeded') }}
               </span>
             }
+            @if (ruleNeedsDependency(rule)) {
+              <span class="badge badge-danger automation-rule-dependency">
+                {{ i18n.t('automations.rule.dependencyNeeded') }}
+              </span>
+            }
           </div>
 
           <div class="automation-rule-actions">
@@ -861,7 +1343,9 @@
               class="field-help field-warning automation-rule-gate"
               role="status"
             >
-              {{ i18n.t('automations.organize.gateCard') }}
+              {{
+                ruleGateMessage(rule)
+              }}
             </p>
           }
 
@@ -1093,6 +1577,11 @@
                   <span [class]="statusBadgeClass(run.status)">{{
                     statusLabel(run.status)
                   }}</span>
+                  @if (run.errorCode === 'AUTOMATION_DEPENDENCY_MISSING') {
+                    <span class="badge badge-danger automation-run-error">{{
+                      i18n.t('automations.runs.dependencyMissing')
+                    }}</span>
+                  }
                   <span class="automation-run-rule">{{
                     runRuleLabel(run)
                   }}</span>

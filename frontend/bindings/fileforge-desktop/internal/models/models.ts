@@ -28,6 +28,17 @@ export interface AppInfoResponse {
 }
 
 /**
+ * ApplyPresetResponse returns the validated options of one preset. Applying a
+ * preset never runs a job; the caller re-plans with these values.
+ */
+export interface ApplyPresetResponse {
+    "success": boolean;
+    "message": string;
+    "options": { [_ in string]?: any } | null;
+    "error"?: JobError | null;
+}
+
+/**
  * AutomationOrganizePreviewResponse is the dry-run plan of an organize rule. It
  * reports every planned move without touching a file or recording history.
  * PreviewStored is true when the preview configuration matched the saved rule
@@ -41,6 +52,13 @@ export interface AutomationOrganizePreviewResponse {
     "moves": OrganizePlannedMove[] | null;
     "previewHash"?: string;
     "previewStored": boolean;
+
+    /**
+     * ContentConditionsDeferred is true when the rule also filters by content
+     * or size. The preview applies the path filters only, so those conditions
+     * are evaluated when the rule actually runs.
+     */
+    "contentConditionsDeferred"?: boolean;
     "generatedAt"?: number;
     "error"?: JobError | null;
 }
@@ -72,6 +90,21 @@ export interface AutomationRule {
     "outputDir"?: string;
     "options"?: { [_ in string]?: any } | null;
     "deleteSource"?: boolean;
+
+    /**
+     * Content and size conditions. They are optional and migration-safe: a
+     * rule persisted before they existed has none of these keys, so it keeps
+     * matching exactly by extension and file name.
+     * 
+     * DocumentTextContains applies to PDFs only and is read with pdftotext.
+     * OCRTextContains applies to PDFs and images and is opt-in by its presence;
+     * it runs the managed tesseract on at most 20 pages per file. Both are
+     * case-insensitive substring lists where every entry must match (AND).
+     */
+    "documentTextContains"?: string[] | null;
+    "ocrTextContains"?: string[] | null;
+    "minSizeBytes"?: number;
+    "maxSizeBytes"?: number;
 
     /**
      * Organize configuration. It is only used when Action is
@@ -117,7 +150,9 @@ export interface AutomationRuleActionResponse {
 
 /**
  * AutomationRunEvent is emitted on automation/run when a rule starts
- * processing a file and when that run reaches a terminal state.
+ * processing a file and when that run reaches a terminal state. ErrorCode
+ * carries the stable detail code of a rule evaluation failure, such as
+ * AUTOMATION_DEPENDENCY_MISSING, so the UI never has to parse the message.
  */
 export interface AutomationRunEvent {
     "ruleId": string;
@@ -125,6 +160,7 @@ export interface AutomationRunEvent {
     "filePath": string;
     "status": string;
     "message": string;
+    "errorCode"?: string;
     "outputs"?: string[] | null;
     "at": number;
 }
@@ -141,6 +177,7 @@ export interface AutomationRunRecord {
     "filePath": string;
     "status": string;
     "message": string;
+    "errorCode"?: string;
     "outputs"?: string[] | null;
     "at": number;
 }
@@ -166,6 +203,39 @@ export interface AutomationStatusResponse {
     "lastStatus"?: string;
     "lastMessage"?: string;
     "lastFile"?: string;
+}
+
+/**
+ * AutomationTemplate is one entry of the built-in automation catalog. Rules are
+ * installed disabled and stay editable and deletable like any other rule.
+ */
+export interface AutomationTemplate {
+    "id": string;
+    "name": string;
+    "description": string;
+    "rules": AutomationTemplateRule[] | null;
+}
+
+/**
+ * AutomationTemplateInstallRequest chooses a template and the watch folder to
+ * install it into. RuleNames optionally localizes the two rule names; an empty
+ * or short list falls back to the catalog names.
+ */
+export interface AutomationTemplateInstallRequest {
+    "templateId": string;
+    "folder": string;
+    "ruleNames"?: string[] | null;
+}
+
+/**
+ * AutomationTemplateRule describes one rule a template installs. It is catalog
+ * metadata: the resolved rule carries the concrete folders.
+ */
+export interface AutomationTemplateRule {
+    "name": string;
+    "recipeId": string;
+    "extensions": string[] | null;
+    "deleteSource": boolean;
 }
 
 export interface CancelJobResponse {
@@ -564,6 +634,18 @@ export interface DuplicateStartResponse {
 }
 
 /**
+ * ExportPresetsResponse reports where the preset file was written and how many
+ * presets it contains.
+ */
+export interface ExportPresetsResponse {
+    "success": boolean;
+    "message": string;
+    "path"?: string;
+    "exported": number;
+    "error"?: JobError | null;
+}
+
+/**
  * ExportUserRecipesResponse reports where the preset file was written and how
  * many recipes it contains.
  */
@@ -679,6 +761,21 @@ export interface ImagePreviewSourceResponse {
     "mimeType"?: string;
     "width"?: number;
     "height"?: number;
+    "error"?: JobError | null;
+}
+
+/**
+ * ImportPresetsResponse is the typed import summary: how many presets were
+ * applied, how many were skipped, which duplicates were found and every entry
+ * that failed validation.
+ */
+export interface ImportPresetsResponse {
+    "success": boolean;
+    "message": string;
+    "imported": number;
+    "skipped": number;
+    "conflicts": PresetImportConflict[] | null;
+    "invalid": PresetImportIssue[] | null;
     "error"?: JobError | null;
 }
 
@@ -865,6 +962,19 @@ export interface InspectFilesResponse {
     "files": FileInfo[] | null;
 }
 
+/**
+ * InstallAutomationTemplateResponse reports the rules created by an install.
+ * Warnings explain missing runtime dependencies; the rules stay disabled.
+ */
+export interface InstallAutomationTemplateResponse {
+    "success": boolean;
+    "message": string;
+    "templateId"?: string;
+    "rules": AutomationRule[] | null;
+    "warnings"?: string[] | null;
+    "error"?: JobError | null;
+}
+
 export interface JobError {
     "code": string;
     "detail_code"?: string;
@@ -1019,6 +1129,25 @@ export interface ListAutomationRunsResponse {
     "success": boolean;
     "message": string;
     "runs": AutomationRunRecord[] | null;
+}
+
+/**
+ * ListAutomationTemplatesResponse lists the built-in automation templates.
+ */
+export interface ListAutomationTemplatesResponse {
+    "success": boolean;
+    "message": string;
+    "templates": AutomationTemplate[] | null;
+}
+
+/**
+ * ListPresetsResponse lists the stored presets, optionally filtered to one
+ * tool. The slice is always non-nil so the UI can render an empty state.
+ */
+export interface ListPresetsResponse {
+    "success": boolean;
+    "message": string;
+    "presets": ToolPreset[] | null;
 }
 
 /**
@@ -1275,6 +1404,50 @@ export interface PlannedOutput {
     "exists": boolean;
     "adjusted": boolean;
     "warnings"?: string[] | null;
+}
+
+/**
+ * PresetImportConflict reports a duplicate preset name. Overwritten is true
+ * when the import replaced the stored preset and false when it kept it.
+ */
+export interface PresetImportConflict {
+    "name": string;
+    "toolId": string;
+    "overwritten": boolean;
+}
+
+/**
+ * PresetImportIssue names one imported entry that failed validation and why.
+ * Invalid entries are reported, never silently skipped.
+ */
+export interface PresetImportIssue {
+    "name": string;
+    "toolId": string;
+    "reason": string;
+}
+
+/**
+ * PresetResponse returns the saved, renamed or deleted preset.
+ */
+export interface PresetResponse {
+    "success": boolean;
+    "message": string;
+    "preset"?: ToolPreset | null;
+    "error"?: JobError | null;
+}
+
+/**
+ * PreviewAutomationTemplateResponse shows the rules an install would create,
+ * with collision-safe names and the resolved folders. Nothing is written.
+ */
+export interface PreviewAutomationTemplateResponse {
+    "success": boolean;
+    "message": string;
+    "templateId"?: string;
+    "folder"?: string;
+    "rules": AutomationRule[] | null;
+    "warnings"?: string[] | null;
+    "error"?: JobError | null;
 }
 
 /**
@@ -1541,6 +1714,18 @@ export interface RunRecipeResponse {
 }
 
 /**
+ * SavePresetRequest creates a preset when ID is empty and updates the named
+ * preset otherwise. The options are validated against the tool option catalog
+ * before they are stored.
+ */
+export interface SavePresetRequest {
+    "id"?: string;
+    "toolId": string;
+    "name": string;
+    "options": { [_ in string]?: any } | null;
+}
+
+/**
  * SaveUserRecipeRequest is the duplicate/edit payload for a user recipe. An
  * empty ID creates a new recipe; a non-empty ID updates the stored one. The
  * options are validated against the base recipe schema before they are kept.
@@ -1604,6 +1789,19 @@ export interface ToolManifest {
      * Zero keeps the engine default.
      */
     "maxWorkers"?: number;
+}
+
+/**
+ * ToolPreset is a named set of option values for one tool. A preset is a
+ * reusable configuration, not a request: it never carries input paths or a
+ * destination, and applying it only re-plans the current selection.
+ */
+export interface ToolPreset {
+    "id": string;
+    "toolId": string;
+    "name": string;
+    "options": { [_ in string]?: any } | null;
+    "createdAt": number;
 }
 
 export interface ToolRuntimeState {

@@ -113,6 +113,11 @@ export const toolsEs = {
   'tools.tool.doc.docx_to_pdf.description':
     'Convierte documentos DOCX a PDF en modo individual o por lotes.',
 
+  'tools.tool.doc.to_markdown.name': 'Documento → Markdown',
+  'tools.tool.doc.to_markdown.navName': 'Exportar a Markdown',
+  'tools.tool.doc.to_markdown.description':
+    'Exporta documentos DOCX, PDF, HTML, EPUB y TXT a Markdown con un informe de fidelidad.',
+
   'tools.docs.editor.name': 'Editor de documentos',
   'tools.docs.editor.navName': 'Editor',
   'tools.docs.editor.description':
@@ -178,6 +183,16 @@ export const toolsEs = {
   'tools.tool.audio.normalize.description':
     'Normalización de sonoridad EBU R128 en dos pasadas para objetivos de streaming, difusión o pódcast',
 
+  'tools.tool.audio.chapters.name': 'Capítulos de audio',
+  'tools.tool.audio.chapters.navName': 'Capítulos',
+  'tools.tool.audio.chapters.description':
+    'Divide una grabación larga en archivos de capítulo por silencio, intervalo fijo o marcas de capítulo incrustadas',
+
+  'tools.tool.audio.tags.name': 'Etiquetas de audio',
+  'tools.tool.audio.tags.navName': 'Etiquetas',
+  'tools.tool.audio.tags.description':
+    'Lee metadatos de audio en un archivo JSON o escribe una copia con las etiquetas de texto editadas',
+
   'tools.tool.pdf.images.name': 'Imágenes a PDF',
   'tools.tool.pdf.images.navName': 'Imágenes a PDF',
   'tools.tool.pdf.images.description':
@@ -197,6 +212,31 @@ export const toolsEs = {
   'tools.tool.pdf.nup.navName': 'N-up',
   'tools.tool.pdf.nup.description':
     'Coloca varias páginas en una hoja o impone un folleto plegado.',
+
+  'tools.tool.pdf.forms.name': 'Formularios de PDF',
+  'tools.tool.pdf.forms.navName': 'Formularios',
+  'tools.tool.pdf.forms.description':
+    'Lee, completa y bloquea campos AcroForm, con importación JSON y valores CSV por lotes.',
+
+  'tools.tool.pdf.protect.name': 'Proteger PDF',
+  'tools.tool.pdf.protect.navName': 'Proteger',
+  'tools.tool.pdf.protect.description':
+    'Cifra con AES-128 o AES-256, quita el cifrado o define permisos de impresión, copia, modificación y anotación.',
+
+  'tools.tool.pdf.flatten.name': 'Aplanar PDF',
+  'tools.tool.pdf.flatten.navName': 'Aplanar',
+  'tools.tool.pdf.flatten.description':
+    'Bloquea los campos de formulario como solo lectura o aplana visualmente las anotaciones en la página con Ghostscript.',
+
+  'tools.tool.pdf.conformance.name': 'Conformidad PDF',
+  'tools.tool.pdf.conformance.navName': 'Conformidad',
+  'tools.tool.pdf.conformance.description':
+    'Comprueba la preparación para PDF/A y PDF/UA y ejecuta la validación autoritativa de veraPDF cuando está instalado.',
+
+  'tools.tool.pdf.einvoice.name': 'Inspector de facturas electrónicas',
+  'tools.tool.pdf.einvoice.navName': 'Factura electrónica',
+  'tools.tool.pdf.einvoice.description':
+    'Inspecciona el XML de factura Factur-X o ZUGFeRD dentro de un PDF: perfil, partes, totales y aritmética.',
 
   'tools.system.status.name': 'Estado del sistema',
   'tools.system.status.navName': 'Estado',
@@ -277,4 +317,14 @@ export const toolsEs = {
   'tools.recipe.archive_document.navName': 'Archivo',
   'tools.recipe.archive_document.description':
     'Convierte un DOCX en un archivo PDF/A-2 e informa su SHA-256 para guardarlo a largo plazo.',
+
+  'tools.recipe.id_photo.name': 'Foto de documento',
+  'tools.recipe.id_photo.navName': 'Foto ID',
+  'tools.recipe.id_photo.description':
+    'Convierte un retrato en una foto de documento a 300 DPI para el preajuste elegido y una hoja de impresión de 10 × 15 cm. Es una guía, no una garantía de aceptación por la autoridad emisora.',
+
+  'tools.recipe.scan_to_pdf.name': 'Escaneos a PDF',
+  'tools.recipe.scan_to_pdf.navName': 'Escaneos a PDF',
+  'tools.recipe.scan_to_pdf.description':
+    'Convierte un conjunto de imágenes escaneadas en un PDF buscable, con cada imagen en su propia página.',
 };

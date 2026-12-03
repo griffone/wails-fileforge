@@ -95,6 +95,13 @@
         </div>
 
         <div class="panel-body">
+          <app-preset-bar
+            [toolId]="presetToolId"
+            [currentOptions]="presetOptions()"
+            [busy]="isSubmitting() || isPolling()"
+            (apply)="applyPresetOptions($event)"
+          ></app-preset-bar>
+
           <div class="field">
             <label class="label" for="pdf-optimize-target">{{ i18n.t('pdfOptimize.field.target') }}</label>
             <div

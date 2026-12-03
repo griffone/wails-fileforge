@@ -70,6 +70,8 @@ type Service struct {
 	titleFor func(path string) string
 	// mover is the filesystem seam for organize moves.
 	mover organizeMover
+	// content evaluates the optional size, PDF text and OCR conditions.
+	content contentEvaluator
 
 	// Test-settable timings.
 	stabilityDelay     time.Duration
@@ -94,6 +96,7 @@ func NewService(store *Store, recipes RecipeRunner, emit func(models.AutomationR
 		emit:               emit,
 		titleFor:           defaultOrganizeTitle,
 		mover:              defaultOrganizeMover(),
+		content:            defaultContentEvaluator(),
 		stabilityDelay:     defaultStabilityDelay,
 		statusPollInterval: defaultStatusPollInterval,
 		runTimeout:         defaultRunTimeout,
@@ -381,6 +384,18 @@ func (s *Service) SetRuleEnabled(id string, enabled bool) models.AutomationRuleA
 			map[string]any{"ruleId": rule.ID},
 		)
 	}
+	if enabled {
+		contentMissing, recipeMissing := s.missingRuleDependencies(rule)
+		if len(contentMissing) > 0 || len(recipeMissing) > 0 {
+			jobErr := dependencyErrorFor(contentMissing, recipeMissing)
+
+			return models.AutomationRuleActionResponse{
+				Success: false,
+				Message: jobErr.Message,
+				Error:   jobErr,
+			}
+		}
+	}
 
 	if rule.Enabled != enabled {
 		if err := s.store.SetEnabled(trimmed, enabled); err != nil {
@@ -533,6 +548,11 @@ func (s *Service) validateRuleWithProbe(rule models.AutomationRule, probe bool) 
 		return normalized, jobErr
 	}
 	normalized.WatchDir = watchDir
+
+	normalized, jobErr = normalizeContentConditions(normalized)
+	if jobErr != nil {
+		return normalized, jobErr
+	}
 
 	if normalized.Action == models.AutomationActionOrganize {
 		return s.validateOrganizeRule(normalized, probe)
@@ -734,6 +754,7 @@ func (s *Service) PreviewOrganize(rule models.AutomationRule) models.AutomationO
 	response.RuleID = normalized.ID
 	response.TargetDir = normalized.TargetDir
 	response.PreviewHash = hash
+	response.ContentConditionsDeferred = hasContentConditions(normalized)
 
 	if normalized.ID != "" && s.store != nil {
 		if stored, found := s.store.Get(normalized.ID); found && organizeConfigHash(stored) == hash {
@@ -1013,7 +1034,7 @@ func (s *Service) clearRuntimeError(id string) {
 	s.mu.Unlock()
 }
 
-func (s *Service) recordRun(ruleID, status, message, file string, outputs []string) {
+func (s *Service) recordRun(ruleID, status, errorCode, message, file string, outputs []string) {
 	at := time.Now().UnixMilli()
 
 	if s.store != nil {
@@ -1036,13 +1057,14 @@ func (s *Service) recordRun(ruleID, status, message, file string, outputs []stri
 	}
 
 	s.runs.Record(models.AutomationRunRecord{
-		RuleID:   ruleID,
-		RuleName: ruleName,
-		FilePath: file,
-		Status:   status,
-		Message:  message,
-		Outputs:  outputs,
-		At:       at,
+		RuleID:    ruleID,
+		RuleName:  ruleName,
+		FilePath:  file,
+		Status:    status,
+		Message:   message,
+		ErrorCode: errorCode,
+		Outputs:   outputs,
+		At:        at,
 	})
 }
 

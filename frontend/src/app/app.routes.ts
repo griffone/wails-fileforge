@@ -320,6 +320,18 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'audio-chapters',
+    loadComponent: () =>
+      import('./components/audio-chapters/audio-chapters').then(
+        (m) => m.AudioChapters,
+      ),
+  },
+  {
+    path: 'audio-tags',
+    loadComponent: () =>
+      import('./components/audio-tags/audio-tags').then((m) => m.AudioTags),
+  },
+  {
     path: 'archive-create',
     loadComponent: () =>
       import('./components/archive-create/archive-create').then(
@@ -378,6 +390,18 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/recipe-run/recipe-run').then((m) => m.RecipeRun),
     data: { recipeId: 'recipe.archive_document' },
+  },
+  {
+    path: 'recipe/id-photo',
+    loadComponent: () =>
+      import('./components/recipe-run/recipe-run').then((m) => m.RecipeRun),
+    data: { recipeId: 'recipe.id_photo' },
+  },
+  {
+    path: 'recipe/scan-to-pdf',
+    loadComponent: () =>
+      import('./components/recipe-run/recipe-run').then((m) => m.RecipeRun),
+    data: { recipeId: 'recipe.scan_to_pdf' },
   },
   {
     path: 'recipe/user/:recipeId',

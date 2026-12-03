@@ -3,6 +3,7 @@ export const shellEn = {
   'shell.brand.aria': 'FileForge home',
   'shell.brand.subtitle': 'LOCAL TOOL SUITE',
   'shell.nav.aria': 'Workbench navigation',
+  'shell.nav.groupToggle': 'Toggle {group} tools ({count})',
   'shell.runtime.online': 'Runtime online',
   'shell.runtime.preview': 'Preview only',
   'shell.nav.open': 'Open navigation',

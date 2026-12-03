@@ -653,6 +653,17 @@ var canonicalVideoCodes = canonicalCodeFamilies{
 var canonicalAudioCodes = canonicalCodeFamilies{
 	validation: []string{
 		"AUDIO_BITRATE_INVALID",
+		"AUDIO_CHAPTERS_COUNT_LIMIT",
+		"AUDIO_CHAPTERS_DETECTION_LIMIT",
+		"AUDIO_CHAPTERS_DURATION_LIMIT",
+		"AUDIO_CHAPTERS_DURATION_UNAVAILABLE",
+		"AUDIO_CHAPTERS_MODE_INVALID",
+		"AUDIO_CHAPTERS_NAMING_INVALID",
+		"AUDIO_CHAPTERS_NONE_FOUND",
+		"AUDIO_CHAPTERS_NO_METADATA",
+		"AUDIO_CHAPTERS_OPTION_INVALID",
+		"AUDIO_CHAPTERS_PLAN_MISMATCH",
+		"AUDIO_CHAPTERS_VERIFY_FAILED",
 		"AUDIO_INPUT_NOT_FOUND",
 		"AUDIO_INPUT_REQUIRED",
 		"AUDIO_OUTPUT_COLLIDES_INPUT",
@@ -661,6 +672,14 @@ var canonicalAudioCodes = canonicalCodeFamilies{
 		"AUDIO_OUTPUT_DIR_NOT_WRITABLE",
 		"AUDIO_OUTPUT_EXISTS",
 		"AUDIO_RANGE_INVALID",
+		"AUDIO_TAGS_FIELDS_REQUIRED",
+		"AUDIO_TAGS_FIELD_INVALID",
+		"AUDIO_TAGS_IMPORT_MISSING",
+		"AUDIO_TAGS_INPUT_LIMIT",
+		"AUDIO_TAGS_OPTION_INVALID",
+		"AUDIO_TAGS_READ_FAILED",
+		"AUDIO_TAGS_VALUE_TOO_LONG",
+		"AUDIO_TAGS_VERIFY_FAILED",
 		"AUDIO_TARGET_LUFS_INVALID",
 		"AUDIO_TRUE_PEAK_INVALID",
 		"AUDIO_VALIDATION_ERROR",
@@ -675,6 +694,7 @@ var canonicalAudioCodes = canonicalCodeFamilies{
 		"AUDIO_FORMAT_MISMATCH",
 		"AUDIO_FORMAT_UNSUPPORTED",
 		"AUDIO_INPUT_UNSUPPORTED",
+		"AUDIO_TAGS_UNSUPPORTED_CONTAINER",
 	},
 	cancelled: []string{
 		"AUDIO_CANCELLED",
@@ -728,6 +748,10 @@ var canonicalRecipeCodes = canonicalCodeFamilies{
 		// checksum mismatch, so it must never be retried automatically.
 		"RECIPE_ARCHIVE_VERIFICATION_FAILED",
 		"RECIPE_BASE_NOT_FOUND",
+		"RECIPE_ID_PHOTO_FRAMING",
+		"RECIPE_ID_PHOTO_MULTIPLE_FACES",
+		"RECIPE_ID_PHOTO_NO_FACE",
+		"RECIPE_ID_PHOTO_RESOLUTION_TOO_LOW",
 		"RECIPE_NOT_DUPLICABLE",
 		"RECIPE_OPTION_INVALID_TYPE",
 		"RECIPE_OPTION_INVALID_VALUE",
@@ -737,9 +761,47 @@ var canonicalRecipeCodes = canonicalCodeFamilies{
 		"RECIPE_USER_NAME_TOO_LONG",
 		"RECIPE_USER_NOT_FOUND",
 	},
+	unsupported: []string{
+		"RECIPE_ID_PHOTO_UNSUPPORTED_FORMAT",
+	},
 	execution: []string{
+		"RECIPE_ID_PHOTO_BACKGROUND_FAILED",
+		"RECIPE_ID_PHOTO_ENCODE_FAILED",
+		"RECIPE_ID_PHOTO_WRITE_FAILED",
 		"RECIPE_USER_DELETE_FAILED",
 		"RECIPE_USER_SAVE_FAILED",
+	},
+}
+
+// canonicalPresetCodeFamilies classifies the named tool-option preset store.
+// A missing tool, an unreadable file or a rejected key is deterministic: the
+// user has to fix the input, so it must never be retried automatically.
+var canonicalPresetCodeFamilies = canonicalCodeFamilies{
+	validation: []string{
+		"PRESET_DESTINATION_OPTION",
+		"PRESET_EXPORT_EMPTY",
+		"PRESET_EXPORT_PATH_REQUIRED",
+		"PRESET_IMPORT_INVALID_FILE",
+		"PRESET_IMPORT_PATH_REQUIRED",
+		"PRESET_IMPORT_READ_FAILED",
+		"PRESET_NAME_CONFLICT",
+		"PRESET_NAME_REQUIRED",
+		"PRESET_NAME_TOO_LONG",
+		"PRESET_NOT_FOUND",
+		"PRESET_OPTION_UNKNOWN",
+		"PRESET_PASSWORD_OPTION",
+		"PRESET_TOOL_MISMATCH",
+		"PRESET_TOOL_NOT_FOUND",
+		"PRESET_TOOL_ONLY",
+		"PRESET_TOOL_NOT_REMEMBERED",
+		"PRESET_TOOL_REQUIRED",
+		"PRESET_TOOL_UNKNOWN",
+	},
+	execution: []string{
+		"PRESET_DELETE_FAILED",
+		"PRESET_EXPORT_FAILED",
+		"PRESET_IMPORT_SAVE_FAILED",
+		"PRESET_SAVE_FAILED",
 	},
 }
 
@@ -924,6 +986,7 @@ var canonicalCodeTable = buildCanonicalCodeTable(
 	canonicalWebCodes,
 	canonicalFilesCodes,
 	canonicalDocCodes,
+	canonicalPresetCodeFamilies,
 	canonicalSystemCodes,
 )
 

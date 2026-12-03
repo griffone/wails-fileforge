@@ -1,6 +1,6 @@
 # FileForge Desktop
 
-A local-first file workbench for Windows, macOS and Linux. FileForge wraps a growing set of conversion and editing tools in a single desktop app: image convert/crop/annotate/compress/watermark/OCR/background removal/face anonymisation, PDF merge/split/crop/optimize/OCR/from-images/to-DOCX, Markdown and DOCX to PDF, a rich-text document editor that exports Markdown/DOCX/PDF, video convert/trim/merge/transcribe/face anonymisation, audio extract/convert/normalize, URL downloads, and audio-in-video sync, plus curated recipes.
+A local-first file workbench for Windows, macOS and Linux. FileForge wraps a growing set of conversion and editing tools in a single desktop app: image convert/crop/annotate/compress/watermark/OCR/background removal/face anonymisation, PDF merge/split/crop/optimize/OCR/from-images/to-DOCX, Markdown and DOCX to PDF, a rich-text document editor that exports Markdown/DOCX/PDF, video convert/trim/merge/transcribe/face anonymisation, audio extract/convert/normalize/chapters/tags, URL downloads, and audio-in-video sync, plus curated recipes.
 
 Everything runs on your machine. There are no uploads, no accounts, and no FileForge cloud service. Background removal, local upscaling and face anonymisation install with the rest of the managed toolchain: the first-run setup (or Settings → Tools & Models) downloads their engines and models, and images never leave the machine. The upscale engine and both pinned models (photo and illustration) are checksum-verified downloads that share one ONNX environment with background removal and face detection; the illustration choice has an optional advanced override for your own ONNX file. See [docs/upscale.md](docs/upscale.md) and [docs/anonymize.md](docs/anonymize.md).
 
@@ -16,17 +16,19 @@ Insights, the dashboard in the navigation rail, reads a bounded local aggregate 
 | Files | Checksums (SHA-256, SHA-1, MD5: write `sha256sum`-compatible sidecars or verify files against them), Batch rename (template + counter + metadata tokens, in-place with preview and undo), Create archive (ZIP/TAR/TAR.GZ natively; 7z and AES-256 with 7-Zip), Extract archive (content-detected ZIP/TAR/TAR.GZ natively; 7z/RAR/split volumes with 7-Zip; integrity test) |
 | Library | Exact duplicates (SHA-256), Similar images and videos (64-bit dHash + Hamming threshold), Big files (top N + folder rollup), Broken files (image/PDF/media decode probes) — all read-only folder scans |
 | Video | Convert, Trim, Merge, Transcribe (Whisper), Audio in Video (replace or section-based sync), GIF export (paletted clip), Contact sheet (sampled preview grid), Anonymize faces (blur/mosaic, audio preserved) |
-| Audio | Extract (with optional time range), Convert, Normalize (EBU R128) |
+| Audio | Extract (with optional time range), Convert, Normalize (EBU R128), Chapters (silence, fixed interval or embedded marks, stream copy), Tags (read to JSON, edit text tags on a copy; MP3/M4A/FLAC/OGG) |
 | Web | Download (links → MP4 at a real available resolution, or MP3 at a chosen bitrate) |
 | Writing | Document Editor (rich text with headings, lists, tables, images, page setup → Markdown/DOCX/PDF) |
 
 The Document Editor is a full-page workspace rather than a job: it keeps a self-contained `.ffdoc` project with embedded images and exports the same document to Markdown, DOCX and PDF through three exporters fed by one model. See [docs/editor.md](docs/editor.md) for the file format and an honest fidelity table per format.
 
+Audio Chapters splits into a `<stem>_chapters/` folder and stream-copies cuts, so boundaries land on the nearest keyframe unless a format change forces a re-encode. Audio Tags reads metadata into `<stem>_tags.json` or writes `<stem>_tagged.<ext>`; the input is never modified and an unchanged file is skipped. See [docs/audio-chapters.md](docs/audio-chapters.md) and [docs/audio-tags.md](docs/audio-tags.md).
+
 Every batch-capable tool plans one output per input and reports partial success per item; PDF Merge, Video Merge, Images → PDF and PDF → DOCX are single-job operations. Download Media runs a link queue as one job: each link keeps its own kind and quality.
 
 Audio in Video measures the offset between a video and a separately recorded track instead of trusting a number: it reports confidence, the residual at head/middle/tail, and clock drift in ppm, and it offers section-based placement when a single offset cannot hold. Video is always stream-copied. See [docs/media-pack.md](docs/media-pack.md) for the sign convention, the measurement method and the limits.
 
-Curated recipes compose the tools into outcomes: Email PDF, Web image set, Social clip, Clean scan and Burned-in subtitles. Folder automations run a recipe when a matching file arrives; a rule can watch subfolders and filter by extension and file-name patterns.
+Curated recipes compose the tools into outcomes: Email PDF, Web image set, Social clip, Clean scan, Burned-in subtitles, Archive document, ID photo and Scan to PDF. The ID photo recipe turns one portrait into a 300 DPI ID photo (AR, EU/Schengen or US) plus a 10 × 15 cm print sheet with cut guides; it is guidance, not a guarantee of acceptance by the issuing authority. See [docs/id-photo.md](docs/id-photo.md). Scan to PDF combines a set of scanned images into one searchable PDF, one image per page, and verifies the page count. Folder automations run a recipe when a matching file arrives; a rule can watch subfolders and filter by extension and file-name patterns.
 
 DOCX → PDF renders with the bundled pure-Go engine, so no office suite is
 installed or required. PDF/A export post-processes the rendered PDF with the
@@ -58,6 +60,9 @@ Closing the window while a job or recipe is running keeps the process alive in t
 
 - **Trash and job history:** Settings → Trash and history lists finished jobs with open, reveal, undo and restore actions. It shows the trash size read from disk and empties the trash only after an explicit confirmation.
 - **Remembered options:** tool pages with durable options restore the last values used for that tool. The store is versioned per tool and validates the stored shape on read, so a corrupt or outdated payload falls back to defaults instead of breaking the form.
+- **Named presets:** Image Compress, Image Resize, Video Convert and PDF Optimize save the current options as a named preset, then apply, rename, delete, export and import them (`.ffpreset.json`). Applying re-plans and never runs; every option key is validated against the tool catalog, passwords and destinations are refused, and the headless CLI can run a tool from a preset with `--preset`. See [docs/presets.md](docs/presets.md).
+- **Automation content conditions:** a folder rule can also require size bounds, PDF text (`pdftotext`) or OCR text (`tesseract`, opt-in and capped at 20 pages per file). Matching is case-insensitive, every entry must match, caps are enforced in the editor and backend, and a missing binary is a typed dependency error in the rule and the run log instead of a silent no-match. The organize preview stays path-only and says so. See [docs/automation-conditions.md](docs/automation-conditions.md).
+- **Scanned-document template:** Automations → "Start from a template" installs two disabled rules into a chosen folder: images become a searchable PDF through `recipe.scan_to_pdf`, PDFs go through Clean scan, and both write to `<watchDir>/scanned` without touching the originals. The folder is validated, names are suffixed on a second install, and a missing tesseract is reported as a warning at install time and a typed dependency error when enabling. Scanner drivers (WIA/SANE/TWAIN) are an explicit non-goal, and renaming from OCR text is deferred because an automation rule has only one action. See [docs/scan-intake.md](docs/scan-intake.md).
 - **Run again:** Image Compress, PDF Optimize, DOCX → PDF and Video Transcribe store the last submitted request and offer "Run again with the same settings", which re-plans the same inputs and produces a collision-safe new output.
 - **Drag reorder:** PDF Merge, Video Merge and multi-input recipes accept drag reordering. The move-up/move-down buttons remain as the keyboard-accessible fallback.
 - **Document thumbnails:** DOCX and Markdown inputs render a first-page thumbnail through the same in-process document engines as the conversion tools, then the shared PDF preview pipeline (`pdftoppm`). Oversized or corrupt documents degrade to the typed "no preview" state instead of failing the card.
@@ -78,7 +83,7 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Styling:** Tailwind CSS v4 + a token-based design system (`frontend/src/styles.css`)
 - **Icons:** `lucide-angular`
 - **Fonts:** Archivo Variable, Instrument Serif, IBM Plex Mono (bundled via `@fontsource`, no CDN)
-- **Tests:** 1,806 Go test functions in the repository; Karma + Jasmine (1,284 specs)
+- **Tests:** 2,359 Go test functions in the repository; Karma + Jasmine (1,485 specs)
 
 ## Quick start
 
@@ -301,7 +306,7 @@ internal/
   app/                           Composition root + Wails services + desktop lifecycle
     tool_service.go              Catalog, plan, run, cancel, status, verify, history, undo/restore
     recipe_service.go            Recipe list, plan, run, status, cancel
-    automation_service.go        Rules CRUD, enable/disable, status, runs
+    automation_service.go        Rules CRUD, enable/disable, status, runs, template install
     toolchain_service.go         Toolchain status, install, cancel
     preview_service.go           Image/PDF/video/document preview jobs
     system_service.go            Dialogs, open/reveal, inspect, media, notifications
@@ -311,7 +316,7 @@ internal/
   jobs/                          Priority queue, class limits, job state machine, persistence
   services/                      Job execution facade: plan, run, verify, history, activity
   recipes/                       Curated recipes and step execution on the job engine
-  automation/                    Watchers, recursive/pattern matching and rule/run stores
+  automation/                    Watchers, recursive/pattern matching, templates and rule/run stores
   preview/                       Preview jobs, document thumbnails and cache
   toolchain/                     Installer, pinned downloads and layout
   capabilities/                  Runtime dependency detection for the Settings panel

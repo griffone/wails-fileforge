@@ -30,6 +30,32 @@ const (
 	ErrorCodeOutputWriteFailed      = "AUDIO_OUTPUT_WRITE_FAILED"
 	ErrorCodeLoudnormFailed         = "AUDIO_LOUDNORM_FAILED"
 	ErrorCodeCancelled              = "AUDIO_CANCELLED"
+
+	// Chapter splitting. Every mode that cannot produce a boundary is a typed
+	// failure instead of an empty success, so the UI can explain what to change.
+	ErrorCodeChapterModeInvalid         = "AUDIO_CHAPTERS_MODE_INVALID"
+	ErrorCodeChapterOptionInvalid       = "AUDIO_CHAPTERS_OPTION_INVALID"
+	ErrorCodeChapterNoneFound           = "AUDIO_CHAPTERS_NONE_FOUND"
+	ErrorCodeChapterNoMetadata          = "AUDIO_CHAPTERS_NO_METADATA"
+	ErrorCodeChapterDurationUnavailable = "AUDIO_CHAPTERS_DURATION_UNAVAILABLE"
+	ErrorCodeChapterDurationLimit       = "AUDIO_CHAPTERS_DURATION_LIMIT"
+	ErrorCodeChapterCountLimit          = "AUDIO_CHAPTERS_COUNT_LIMIT"
+	ErrorCodeChapterDetectionLimit      = "AUDIO_CHAPTERS_DETECTION_LIMIT"
+	ErrorCodeChapterNamingInvalid       = "AUDIO_CHAPTERS_NAMING_INVALID"
+	ErrorCodeChapterPlanMismatch        = "AUDIO_CHAPTERS_PLAN_MISMATCH"
+	ErrorCodeChapterVerifyFailed        = "AUDIO_CHAPTERS_VERIFY_FAILED"
+
+	// Tag reading and editing. A container outside the supported set is a typed
+	// unsupported error; a write that does not round-trip is a typed failure.
+	ErrorCodeTagsUnsupportedContainer = "AUDIO_TAGS_UNSUPPORTED_CONTAINER"
+	ErrorCodeTagsInputLimit           = "AUDIO_TAGS_INPUT_LIMIT"
+	ErrorCodeTagsValueTooLong         = "AUDIO_TAGS_VALUE_TOO_LONG"
+	ErrorCodeTagsFieldInvalid         = "AUDIO_TAGS_FIELD_INVALID"
+	ErrorCodeTagsFieldsRequired       = "AUDIO_TAGS_FIELDS_REQUIRED"
+	ErrorCodeTagsImportMissing        = "AUDIO_TAGS_IMPORT_MISSING"
+	ErrorCodeTagsOptionInvalid        = "AUDIO_TAGS_OPTION_INVALID"
+	ErrorCodeTagsReadFailed           = "AUDIO_TAGS_READ_FAILED"
+	ErrorCodeTagsVerifyFailed         = "AUDIO_TAGS_VERIFY_FAILED"
 )
 
 // AudioError is a typed failure from the audio engine. Code is a stable detail

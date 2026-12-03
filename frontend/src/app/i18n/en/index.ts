@@ -1,5 +1,8 @@
 import { activityEn } from './activity';
 import { audioToolsEn } from './audio-tools';
+import { audioChaptersEn } from './audio-chapters';
+import { audioTagsEn } from './audio-tags';
+
 import { automationsEn } from './automations';
 import { categoriesEn } from './categories';
 import { archiveCreateEn } from './archive-create';
@@ -31,6 +34,7 @@ import { insightsEn } from './insights';
 import { jobCardEn } from './job-card';
 import { outputPlanEn } from './output-plan-card';
 import { paletteEn } from './palette';
+import { presetBarEn } from './preset-bar';
 import { pdfCropEn } from './pdf-crop';
 import { pdfFromImagesEn } from './pdf-from-images';
 import { pdfFlattenEn } from './pdf-flatten';
@@ -78,6 +82,8 @@ export const en = {
   ...contextMenuEn,
   ...destinationPresetsEn,
   ...audioToolsEn,
+  ...audioChaptersEn,
+  ...audioTagsEn,
   ...automationsEn,
   ...duplicatesEn,
   ...docDocxToPdfEn,
@@ -127,6 +133,7 @@ export const en = {
   ...fileDropEn,
   ...fileQueueEn,
   ...outputPlanEn,
+  ...presetBarEn,
   ...jobCardEn,
   ...resultCardEn,
   ...toolErrorEn,

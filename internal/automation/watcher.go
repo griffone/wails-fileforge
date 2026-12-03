@@ -628,6 +628,32 @@ func (w *ruleWatcher) process(queued queuedPath) {
 		return
 	}
 
+	if hasContentConditions(w.rule) {
+		info, err := os.Stat(queued.path)
+		if err == nil && !info.IsDir() {
+			matched, contentErr := w.service.content.evaluate(w.ctx, w.rule, queued.path, info)
+			if contentErr != nil {
+				// A missing binary referenced by an active condition is a
+				// typed rule failure, never a silent no-match.
+				w.finishWithCode(
+					queued.path,
+					models.JobStatusFailed,
+					contentErr.DetailCode,
+					contentErr.Message,
+					nil,
+				)
+
+				return
+			}
+			if !matched {
+				// The path filters accepted the file but a content or size
+				// condition did not: this is the same as a path no-match and
+				// records no run.
+				return
+			}
+		}
+	}
+
 	if w.rule.Action == models.AutomationActionOrganize {
 		w.runOrganize(queued)
 
@@ -859,15 +885,23 @@ func (w *ruleWatcher) cancelRecipeRun(jobID string) {
 }
 
 func (w *ruleWatcher) finish(path, status, message string, outputs []string) {
-	w.service.recordRun(w.rule.ID, status, message, path, outputs)
+	w.finishWithCode(path, status, "", message, outputs)
+}
+
+// finishWithCode records a terminal run that carries a stable detail code, so
+// the UI and the run history can explain a rule-level failure such as a missing
+// content dependency without parsing the message.
+func (w *ruleWatcher) finishWithCode(path, status, code, message string, outputs []string) {
+	w.service.recordRun(w.rule.ID, status, code, message, path, outputs)
 	w.service.emitRun(models.AutomationRunEvent{
-		RuleID:   w.rule.ID,
-		RuleName: w.rule.Name,
-		FilePath: path,
-		Status:   status,
-		Message:  message,
-		Outputs:  outputs,
-		At:       time.Now().UnixMilli(),
+		RuleID:    w.rule.ID,
+		RuleName:  w.rule.Name,
+		FilePath:  path,
+		Status:    status,
+		Message:   message,
+		ErrorCode: code,
+		Outputs:   outputs,
+		At:        time.Now().UnixMilli(),
 	})
 }
 

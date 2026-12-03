@@ -1,5 +1,50 @@
 [
   {
+    "toolId": "tool.audio.chapters",
+    "name": "Audio Chapters",
+    "description": "Split an audio file into chapters by detected silence, a fixed interval, or embedded chapter marks",
+    "domain": "audio",
+    "capability": "tool.audio.chapters",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "mp3",
+      "m4a",
+      "aac",
+      "opus",
+      "ogg",
+      "wav",
+      "flac",
+      "wma",
+      "aiff"
+    ],
+    "outputExtensions": [
+      "mp3",
+      "m4a",
+      "aac",
+      "opus",
+      "ogg",
+      "wav",
+      "flac",
+      "wma",
+      "aiff"
+    ],
+    "runtimeDependencies": [
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "tags": [
+      "audio",
+      "chapters",
+      "split",
+      "silence",
+      "ffmpeg"
+    ],
+    "resourceClass": "audio",
+    "maxWorkers": 1
+  },
+  {
     "toolId": "tool.audio.convert",
     "name": "Audio Convert",
     "description": "Convert audio files between mp3, m4a, opus, wav and flac",
@@ -124,6 +169,46 @@
       "normalize",
       "loudness",
       "ffmpeg"
+    ],
+    "resourceClass": "audio",
+    "maxWorkers": 1
+  },
+  {
+    "toolId": "tool.audio.tags",
+    "name": "Audio Tags",
+    "description": "Read audio metadata into a JSON sidecar, or write a copy with edited title, artist, album and related text tags",
+    "domain": "audio",
+    "capability": "tool.audio.tags",
+    "version": "1.0",
+    "supportsSingle": true,
+    "supportsBatch": true,
+    "inputExtensions": [
+      "mp3",
+      "m4a",
+      "flac",
+      "ogg",
+      "opus"
+    ],
+    "outputExtensions": [
+      "mp3",
+      "m4a",
+      "flac",
+      "ogg",
+      "opus",
+      "json"
+    ],
+    "runtimeDependencies": [
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "tags": [
+      "audio",
+      "tags",
+      "metadata",
+      "mp3",
+      "m4a",
+      "flac",
+      "ogg"
     ],
     "resourceClass": "audio",
     "maxWorkers": 1

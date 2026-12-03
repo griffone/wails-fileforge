@@ -187,6 +187,26 @@ func (s *Store) DenyTool(entry string) (string, error) {
 	return normalized, nil
 }
 
+// ResetGrants restores the shipped per-tool grant set. The folder allowlist is
+// untouched: resetting grants must never widen or narrow path containment.
+func (s *Store) ResetGrants() (GrantsConfig, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	config, err := s.loadLocked()
+	if err != nil {
+		return GrantsConfig{}, err
+	}
+
+	grants := DefaultGrants()
+	config.ToolGrants = &grants
+	if err := s.saveLocked(config); err != nil {
+		return GrantsConfig{}, err
+	}
+
+	return EffectiveGrants(config.ToolGrants), nil
+}
+
 // Allow resolves folder, stores it and returns the normalized absolute path.
 // Granting the same folder twice is a no-op. The folder must exist and be a
 // directory so a typo cannot create a grant for a path that does not exist yet.

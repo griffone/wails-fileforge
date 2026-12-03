@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"fileforge-desktop/internal/presets"
 	"fileforge-desktop/internal/recipes"
 	"fileforge-desktop/internal/registry"
 	"fileforge-desktop/internal/services"
@@ -54,6 +55,7 @@ type Deps struct {
 	Registry *registry.Registry
 	Tooling  *services.ToolingService
 	Recipes  *recipes.Service
+	Presets  *presets.Service
 	Policy   *Policy
 	Grants   *GrantPolicy
 	Audit    *AuditLog
@@ -69,6 +71,7 @@ type Server struct {
 	registry *registry.Registry
 	tooling  *services.ToolingService
 	recipes  *recipes.Service
+	presets  *presets.Service
 	policy   *Policy
 	grants   *GrantPolicy
 	audit    *AuditLog
@@ -101,6 +104,7 @@ func NewServer(deps Deps) *Server {
 		registry: deps.Registry,
 		tooling:  deps.Tooling,
 		recipes:  deps.Recipes,
+		presets:  deps.Presets,
 		policy:   deps.Policy,
 		grants:   grants,
 		audit:    deps.Audit,

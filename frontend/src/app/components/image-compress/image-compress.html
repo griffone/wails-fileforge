@@ -133,6 +133,13 @@
         </div>
 
         <div class="panel-body">
+          <app-preset-bar
+            [toolId]="presetToolId"
+            [currentOptions]="presetOptions()"
+            [busy]="isSubmitting() || isPolling()"
+            (apply)="applyPresetOptions($event)"
+          ></app-preset-bar>
+
           <div class="field">
             <label class="label" for="compress-target">{{ i18n.t('imageCompress.field.target') }}</label>
             <div

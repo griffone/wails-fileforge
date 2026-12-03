@@ -74,15 +74,15 @@ func writeCleanScanBlankPDF(t *testing.T, path string) {
 	}
 }
 
-func TestListIncludesCleanScanLast(t *testing.T) {
+func TestListIncludesBuiltInRecipesInOrder(t *testing.T) {
 	service, _, _ := newCleanScanTestService(t)
 
 	recipes := service.List()
-	if len(recipes) != 6 {
-		t.Fatalf("expected 6 recipes, got %+v", recipes)
+	if len(recipes) != 8 {
+		t.Fatalf("expected 8 recipes, got %+v", recipes)
 	}
 
-	wantIDs := []string{RecipeIDEmailPDF, RecipeIDWebImageSet, RecipeIDSocialClip, RecipeIDCleanScan, RecipeIDBurnedSubtitles, RecipeIDArchiveDocument}
+	wantIDs := []string{RecipeIDEmailPDF, RecipeIDWebImageSet, RecipeIDSocialClip, RecipeIDCleanScan, RecipeIDBurnedSubtitles, RecipeIDArchiveDocument, RecipeIDIDPhoto, RecipeIDScanToPDF}
 	for index, recipe := range recipes {
 		if recipe.ID != wantIDs[index] {
 			t.Fatalf("expected recipe %d to be %q, got %q", index, wantIDs[index], recipe.ID)

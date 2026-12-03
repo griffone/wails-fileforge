@@ -3,6 +3,7 @@ import { Events } from '@wailsio/runtime';
 import { Subject, Subscription, ReplaySubject, Observable } from 'rxjs';
 
 import type * as Models from '../../../bindings/fileforge-desktop/internal/models';
+import type * as AppModels from '../../../bindings/fileforge-desktop/internal/app/models';
 import type * as UpdateModels from '../../../bindings/fileforge-desktop/internal/update';
 
 import { WailsIpc } from './wails-ipc';
@@ -97,6 +98,10 @@ export type JobResult = Models.JobResult;
 export type JobNetwork = Models.JobNetwork;
 export type PrivacyEntry = Models.PrivacyEntry;
 export type PrivacyState = Models.PrivacyState;
+
+export type MCPConfig = AppModels.MCPConfig;
+export type MCPGrants = AppModels.MCPGrants;
+export type MCPConfigResult = AppModels.MCPConfigResult;
 
 export interface PlanJobResponse extends Models.PlanJobResponse {
   outputs: PlannedOutput[];
@@ -316,6 +321,39 @@ export interface ListRecipesResponse extends Models.ListRecipesResponse {
 
 export type RecipeProgressEvent = Models.RecipeProgressEvent;
 
+export interface ToolPreset extends Models.ToolPreset {
+  options: Record<string, unknown>;
+}
+
+export interface SavePresetRequest extends Models.SavePresetRequest {
+  options: Record<string, unknown>;
+}
+
+export interface PresetResponse extends Models.PresetResponse {
+  preset?: ToolPreset;
+  error?: JobError;
+}
+
+export interface ListPresetsResponse extends Models.ListPresetsResponse {
+  presets: ToolPreset[];
+}
+
+export interface ApplyPresetResponse extends Models.ApplyPresetResponse {
+  options: Record<string, unknown>;
+  error?: JobError;
+}
+
+export type ExportPresetsResponse = Models.ExportPresetsResponse;
+
+export type PresetImportIssue = Models.PresetImportIssue;
+export type PresetImportConflict = Models.PresetImportConflict;
+
+export interface ImportPresetsResponse extends Models.ImportPresetsResponse {
+  conflicts: PresetImportConflict[];
+  invalid: PresetImportIssue[];
+  error?: JobError;
+}
+
 /**
  * One watch-folder rule. `runtimeStatus`/`runtimeReason` are response-only
  * dynamic state: the backend never persists them.
@@ -323,6 +361,10 @@ export type RecipeProgressEvent = Models.RecipeProgressEvent;
 export interface AutomationRule extends Models.AutomationRule {
   extensions?: string[];
   patterns?: string[];
+  documentTextContains?: string[];
+  ocrTextContains?: string[];
+  minSizeBytes?: number;
+  maxSizeBytes?: number;
   options?: Record<string, unknown>;
   lastOutputs?: string[];
 }
@@ -330,6 +372,34 @@ export interface AutomationRule extends Models.AutomationRule {
 export interface ListAutomationRulesResponse
   extends Models.ListAutomationRulesResponse {
   rules: AutomationRule[];
+}
+
+/** One rule descriptor inside the built-in automation template catalog. */
+export type AutomationTemplateRule = Models.AutomationTemplateRule;
+
+/** One built-in automation template, offered on the Automations page. */
+export interface AutomationTemplate extends Models.AutomationTemplate {
+  rules: AutomationTemplateRule[];
+}
+
+export interface ListAutomationTemplatesResponse
+  extends Models.ListAutomationTemplatesResponse {
+  templates: AutomationTemplate[];
+}
+
+export type AutomationTemplateInstallRequest =
+  Models.AutomationTemplateInstallRequest;
+
+export interface PreviewAutomationTemplateResponse
+  extends Models.PreviewAutomationTemplateResponse {
+  rules: AutomationRule[];
+  error?: JobError;
+}
+
+export interface InstallAutomationTemplateResponse
+  extends Models.InstallAutomationTemplateResponse {
+  rules: AutomationRule[];
+  error?: JobError;
 }
 
 export interface AutomationRuleActionResponse
@@ -1845,6 +1915,99 @@ export class Wails {
     };
   }
 
+  // Settings → Local MCP server. The desktop edits mcp.json only; the preview
+  // fallback reports an unavailable config so the section can explain it.
+  async getMCPConfig(): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.getMCPConfig());
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async addMCPRoot(path: string): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.addMCPRoot(path));
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async removeMCPRoot(path: string): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.removeMCPRoot(path));
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async allowMCPTool(entry: string): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.allowMCPTool(entry));
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async denyMCPTool(entry: string): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.denyMCPTool(entry));
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  async resetMCPGrants(): Promise<MCPConfigResult> {
+    try {
+      return this.normalizeMCPConfigResult(await this.ipc.resetMCPGrants());
+    } catch {
+      return this.mcpUnavailableResult();
+    }
+  }
+
+  private emptyMCPConfig(): MCPConfig {
+    return {
+      configPath: '',
+      allowedRoots: [],
+      allow: [],
+      deny: [],
+      defaults: { allow: [], deny: [] },
+      serveCommand: 'fileforge-cli mcp serve',
+    };
+  }
+
+  private mcpUnavailableResult(): MCPConfigResult {
+    return {
+      success: false,
+      message: 'The MCP configuration is not available in this preview.',
+      code: 'EXEC_IO_TRANSIENT',
+      detailCode: 'MCP_CONFIG_UNAVAILABLE',
+      config: this.emptyMCPConfig(),
+    };
+  }
+
+  private normalizeMCPConfigResult(result: MCPConfigResult): MCPConfigResult {
+    const config = result.config ?? this.emptyMCPConfig();
+
+    return {
+      success: result.success === true,
+      message: result.message ?? '',
+      code: result.code,
+      detailCode: result.detailCode,
+      config: {
+        configPath: config.configPath ?? '',
+        allowedRoots: config.allowedRoots ?? [],
+        allow: config.allow ?? [],
+        deny: config.deny ?? [],
+        defaults: {
+          allow: config.defaults?.allow ?? [],
+          deny: config.defaults?.deny ?? [],
+        },
+        serveCommand: config.serveCommand || 'fileforge-cli mcp serve',
+      },
+    };
+  }
+
   async getToolchainStatus(): Promise<ToolchainStatus> {
     try {
       return this.normalizeToolchainStatus(await this.ipc.getToolchainStatus());
@@ -2142,6 +2305,145 @@ export class Wails {
     }
   }
 
+  async listPresets(toolId: string): Promise<ListPresetsResponse> {
+    try {
+      const response = await this.ipc.listPresets(toolId);
+      return {
+        ...response,
+        presets: (response.presets ?? []).map((preset) =>
+          this.normalizePreset(preset),
+        ),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('List presets failed', error),
+        presets: [],
+      };
+    }
+  }
+
+  async savePreset(request: SavePresetRequest): Promise<PresetResponse> {
+    try {
+      const response = await this.ipc.savePreset(request);
+      return {
+        ...response,
+        preset: response.preset
+          ? this.normalizePreset(response.preset)
+          : undefined,
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Save preset failed', error),
+        error: this.defaultError('VALIDATION_INVALID_INPUT', 'PRESET_SAVE_FAILED', error),
+      };
+    }
+  }
+
+  async renamePreset(id: string, name: string): Promise<PresetResponse> {
+    try {
+      const response = await this.ipc.renamePreset(id, name);
+      return {
+        ...response,
+        preset: response.preset
+          ? this.normalizePreset(response.preset)
+          : undefined,
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Rename preset failed', error),
+        error: this.defaultError('VALIDATION_INVALID_INPUT', 'PRESET_SAVE_FAILED', error),
+      };
+    }
+  }
+
+  async deletePreset(id: string): Promise<PresetResponse> {
+    try {
+      const response = await this.ipc.deletePreset(id);
+      return {
+        ...response,
+        preset: response.preset
+          ? this.normalizePreset(response.preset)
+          : undefined,
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Delete preset failed', error),
+        error: this.defaultError('EXEC_IO_TRANSIENT', 'PRESET_DELETE_FAILED', error),
+      };
+    }
+  }
+
+  async applyPreset(
+    toolId: string,
+    presetId: string,
+  ): Promise<ApplyPresetResponse> {
+    try {
+      const response = await this.ipc.applyPreset(toolId, presetId);
+      return {
+        ...response,
+        options: response.options ?? {},
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Apply preset failed', error),
+        options: {},
+        error: this.defaultError('VALIDATION_INVALID_INPUT', 'PRESET_NOT_FOUND', error),
+      };
+    }
+  }
+
+  async exportPresets(
+    path: string,
+    toolId: string,
+  ): Promise<ExportPresetsResponse> {
+    try {
+      const response = await this.ipc.exportPresets(path, toolId);
+      return { ...response, error: this.optionalError(response.error) };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Export presets failed', error),
+        path: '',
+        exported: 0,
+        error: this.defaultError('EXEC_IO_TRANSIENT', 'PRESET_EXPORT_FAILED', error),
+      };
+    }
+  }
+
+  async importPresets(
+    path: string,
+    overwrite: boolean,
+  ): Promise<ImportPresetsResponse> {
+    try {
+      const response = await this.ipc.importPresets(path, overwrite);
+      return {
+        ...response,
+        conflicts: response.conflicts ?? [],
+        invalid: response.invalid ?? [],
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Import presets failed', error),
+        imported: 0,
+        skipped: 0,
+        conflicts: [],
+        invalid: [],
+        error: this.defaultError('EXEC_IO_TRANSIENT', 'PRESET_IMPORT_READ_FAILED', error),
+      };
+    }
+  }
+
   async listAutomationRules(): Promise<ListAutomationRulesResponse> {
     try {
       const response = await this.ipc.listAutomationRules();
@@ -2302,6 +2604,84 @@ export class Wails {
       return {
         success: false,
         message: this.formatMessage('Clear automation runs failed', error),
+      };
+    }
+  }
+
+  async listAutomationTemplates(): Promise<ListAutomationTemplatesResponse> {
+    try {
+      const response = await this.ipc.listAutomationTemplates();
+      return {
+        ...response,
+        templates: (response.templates ?? []).map((template) => ({
+          ...template,
+          rules: (template.rules ?? []).map((rule) => ({
+            ...rule,
+            extensions: rule.extensions ?? [],
+          })),
+        })),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('List automation templates failed', error),
+        templates: [],
+      };
+    }
+  }
+
+  async previewAutomationTemplate(
+    request: AutomationTemplateInstallRequest,
+  ): Promise<PreviewAutomationTemplateResponse> {
+    try {
+      const response = await this.ipc.previewAutomationTemplate(request);
+      return {
+        ...response,
+        rules: (response.rules ?? []).map((rule) =>
+          this.normalizeAutomationRule(rule),
+        ),
+        warnings: response.warnings ?? [],
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Preview automation template failed', error),
+        rules: [],
+        warnings: [],
+        error: this.defaultError(
+          'EXEC_IO_TRANSIENT',
+          'AUTOMATION_TEMPLATE_PREVIEW_FAILED',
+          error,
+        ),
+      };
+    }
+  }
+
+  async installAutomationTemplate(
+    request: AutomationTemplateInstallRequest,
+  ): Promise<InstallAutomationTemplateResponse> {
+    try {
+      const response = await this.ipc.installAutomationTemplate(request);
+      return {
+        ...response,
+        rules: (response.rules ?? []).map((rule) =>
+          this.normalizeAutomationRule(rule),
+        ),
+        warnings: response.warnings ?? [],
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Install automation template failed', error),
+        rules: [],
+        warnings: [],
+        error: this.defaultError(
+          'EXEC_IO_TRANSIENT',
+          'AUTOMATION_TEMPLATE_INSTALL_FAILED',
+          error,
+        ),
       };
     }
   }
@@ -3373,6 +3753,13 @@ export class Wails {
     return error ?? undefined;
   }
 
+  private normalizePreset(preset: Models.ToolPreset): ToolPreset {
+    return {
+      ...preset,
+      options: preset.options ?? {},
+    };
+  }
+
   private normalizeRecipe(recipe: Models.Recipe): Recipe {
     return {
       ...recipe,
@@ -3409,6 +3796,8 @@ export class Wails {
       ...rule,
       extensions: rule.extensions ?? undefined,
       patterns: rule.patterns ?? undefined,
+      documentTextContains: rule.documentTextContains ?? undefined,
+      ocrTextContains: rule.ocrTextContains ?? undefined,
       options: rule.options ?? undefined,
       lastOutputs: rule.lastOutputs ?? undefined,
     };

@@ -350,6 +350,55 @@ func writeTestPNG(t *testing.T, path string, width, height int) {
 	}
 }
 
+func TestDetectFacesReturnsSourceBoxes(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	inputPath := filepath.Join(dir, "photo.png")
+	writeTestPNG(t, inputPath, 200, 200)
+
+	runtime := testRuntime(t, dir)
+	// stride 32, row 1, col 1, unit box: centre (48,48) in model space and a
+	// 32x32 box, scaled by 2 to source pixels.
+	runner := &stubPythonRunner{lines: func([]string) []string {
+		return []string{detectionsLine(0, 200, 200, 2, [][]float64{
+			{32, 1, 1, 0.81, 0.81, 0, 0, 0, 0},
+		})}
+	}}
+
+	detection, detectErr := DetectFaces(context.Background(), runner, runtime.python, runtime.model, "", inputPath, 0.6)
+	if detectErr != nil {
+		t.Fatalf("DetectFaces: %v", detectErr)
+	}
+	if detection.Width != 200 || detection.Height != 200 {
+		t.Fatalf("source dimensions = %dx%d, want 200x200", detection.Width, detection.Height)
+	}
+	if len(detection.Faces) != 1 {
+		t.Fatalf("faces = %+v, want one", detection.Faces)
+	}
+
+	face := detection.Faces[0]
+	if face.X != 32 || face.Y != 32 || face.W != 64 || face.H != 64 {
+		t.Fatalf("face box = %+v, want 32,32 64x64", face)
+	}
+}
+
+func TestDetectFacesRejectsNoResult(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	inputPath := filepath.Join(dir, "photo.png")
+	writeTestPNG(t, inputPath, 40, 40)
+
+	runtime := testRuntime(t, dir)
+	runner := &stubPythonRunner{lines: func([]string) []string { return nil }}
+
+	_, detectErr := DetectFaces(context.Background(), runner, runtime.python, runtime.model, "", inputPath, 0.6)
+	if detectErr == nil || detectErr.Code != CodeProcessFailed {
+		t.Fatalf("error = %+v, want %s", detectErr, CodeProcessFailed)
+	}
+}
+
 func readNRGBA(t *testing.T, path string) *image.NRGBA {
 	t.Helper()
 

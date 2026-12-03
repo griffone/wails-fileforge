@@ -42,8 +42,8 @@ func TestListToolsContract(t *testing.T) {
 	if !response.Success {
 		t.Fatalf("ListTools failed: %s", response.Message)
 	}
-	if len(response.Tools) != 48 {
-		t.Fatalf("listed tools = %d, want 48", len(response.Tools))
+	if len(response.Tools) != 50 {
+		t.Fatalf("listed tools = %d, want 50", len(response.Tools))
 	}
 
 	ids := make([]string, 0, len(response.Tools))
@@ -65,8 +65,8 @@ func TestListRecipesContract(t *testing.T) {
 	if !response.Success {
 		t.Fatalf("ListRecipes failed: %s", response.Message)
 	}
-	if len(response.Recipes) != 6 {
-		t.Fatalf("listed recipes = %d, want 6", len(response.Recipes))
+	if len(response.Recipes) != 8 {
+		t.Fatalf("listed recipes = %d, want 8", len(response.Recipes))
 	}
 
 	// The built-in order is part of the contract (Email PDF first).

@@ -7,6 +7,6 @@ export const globalDropEn = {
   'globalDrop.noFiles': 'No files',
   'globalDrop.foot': 'Pick a tool to load these files without leaving your machine.',
   'globalDrop.emptyTitle': 'No tool handles these files yet.',
-  'globalDrop.emptyHint': 'Try images, PDFs, Markdown, DOCX or videos.',
+  'globalDrop.emptyHint': 'Try images, PDFs, Markdown, DOCX, audio, archives or videos.',
   'globalDrop.close': 'Close',
 } as const;

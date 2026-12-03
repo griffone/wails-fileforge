@@ -1,7 +1,9 @@
 [
+  "tool.audio.chapters",
   "tool.audio.convert",
   "tool.audio.extract",
   "tool.audio.normalize",
+  "tool.audio.tags",
   "tool.doc.docx_to_pdf",
   "tool.doc.md_to_pdf",
   "tool.doc.to_markdown",

@@ -304,7 +304,7 @@ describe('Home', () => {
   it('renders every workbench tool by default', () => {
     fixture.detectChanges();
 
-    expect(cardNames().length).toBe(48);
+    expect(cardNames().length).toBe(50);
     expect(filterChip('All').getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -391,10 +391,10 @@ describe('Home', () => {
     ]);
   });
 
-  it('shows the three audio tools under the Audio category', () => {
+  it('shows the five audio tools under the Audio category', () => {
     fixture.detectChanges();
 
-    expect(component.categoryCounts()['audio']).toBe(3);
+    expect(component.categoryCounts()['audio']).toBe(5);
 
     filterChip('Audio').click();
     fixture.detectChanges();
@@ -403,6 +403,8 @@ describe('Home', () => {
       'Extract Audio',
       'Audio Convert',
       'Normalize Audio',
+      'Audio Chapters',
+      'Audio Tags',
     ]);
   });
 
@@ -429,7 +431,7 @@ describe('Home', () => {
     (fixture.nativeElement.querySelector('.empty-state-action') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(cardNames().length).toBe(48);
+    expect(cardNames().length).toBe(50);
     expect(searchInput().value).toBe('');
     expect(filterChip('All').getAttribute('aria-pressed')).toBe('true');
   });
@@ -451,7 +453,7 @@ describe('Home', () => {
     const cards = fixture.nativeElement.querySelectorAll(
       '.home-recipe-card',
     ) as NodeListOf<HTMLElement>;
-    expect(cards.length).toBe(6);
+    expect(cards.length).toBe(8);
 
     expect(cards[0].textContent).toContain('Email PDF');
     expect(cards[0].textContent).toContain('Target size');
@@ -492,10 +494,17 @@ describe('Home', () => {
     expect(cards[5].textContent).toContain('Use recipe');
     expect(cards[5].querySelector('a')?.getAttribute('href')).toBe('/recipe/archive-document');
 
+    expect(cards[6].textContent).toContain('ID photo');
+    expect(cards[6].textContent).toContain('AR / EU / US presets');
+    expect(cards[6].textContent).toContain('300 DPI exact size');
+    expect(cards[6].textContent).toContain('Print sheet + cut guides');
+    expect(cards[6].textContent).toContain('Use recipe');
+    expect(cards[6].querySelector('a')?.getAttribute('href')).toBe('/recipe/id-photo');
+
     expect(query<HTMLElement>('.home-recipes')?.textContent).toContain(
       'Outcomes, not one tool at a time.',
     );
-    expect(cardNames().length).toBe(48);
+    expect(cardNames().length).toBe(50);
   });
 
   it('hides recipes while a search query is active', () => {
@@ -587,7 +596,7 @@ describe('Home', () => {
       'The weekly summary is unavailable right now.',
     );
     expect(query('#home-tool-search')).not.toBeNull();
-    expect(cardNames().length).toBe(48);
+    expect(cardNames().length).toBe(50);
   });
 
   it('shows a skeleton while the week loads', () => {
@@ -620,7 +629,7 @@ describe('Home', () => {
     expect(section?.querySelector('a')?.getAttribute('href')).toBe(
       '/automations',
     );
-    expect(cardNames().length).toBe(48);
+    expect(cardNames().length).toBe(50);
   });
 
   it('hides the folder-rule card when there are no rules', async () => {

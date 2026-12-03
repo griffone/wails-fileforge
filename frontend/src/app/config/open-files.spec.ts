@@ -30,14 +30,20 @@ describe('routeForOpenFile', () => {
     ['/home/me/song.m4a', '/audio-convert'],
     ['/home/me/song.aac', '/audio-convert'],
     ['/home/me/song.opus', '/audio-convert'],
+    ['/home/me/song.wma', '/audio-convert'],
+    ['/home/me/song.aiff', '/audio-convert'],
     ['/home/me/notes.md', '/doc-md-to-pdf'],
     ['/home/me/notes.docx', '/doc-docx-to-pdf'],
     ['/home/me/book.epub', '/doc-to-markdown'],
     ['/home/me/page.html', '/doc-to-markdown'],
+    ['/home/me/page.htm', '/doc-to-markdown'],
     ['/home/me/page.txt', '/doc-to-markdown'],
     ['/home/me/bundle.zip', '/archive-extract'],
     ['/home/me/bundle.7z', '/archive-extract'],
     ['/home/me/bundle.rar', '/archive-extract'],
+    ['/home/me/bundle.tar', '/archive-extract'],
+    ['/home/me/bundle.tgz', '/archive-extract'],
+    ['/home/me/bundle.tar.gz', '/archive-extract'],
     ['C:\\Users\\me\\report.PDF', '/pdf-optimize'],
     ['  /home/me/space.pdf  ', '/pdf-optimize'],
     ['/home/me/unknown.xyz', UNKNOWN_OPEN_FILE_ROUTE],
@@ -52,7 +58,7 @@ describe('routeForOpenFile', () => {
   }
 
   it('covers the shared table without dead entries', () => {
-    expect(Object.keys(OPEN_FILE_ROUTES).length).toBe(32);
+    expect(Object.keys(OPEN_FILE_ROUTES).length).toBe(38);
     for (const [extension, route] of Object.entries(OPEN_FILE_ROUTES)) {
       expect(routeForOpenFile(`/tmp/file.${extension}`)).toBe(route);
     }

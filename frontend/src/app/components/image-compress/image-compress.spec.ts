@@ -5,9 +5,11 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 
 import { ImageCompress } from './image-compress';
+import { PresetBarComponent } from '../tool-flow/preset-bar/preset-bar';
 import { DESTINATION_PRESETS } from '../../config/destination-presets';
 import { DropIntakeService } from '../../services/drop-intake.service';
 import { I18nService } from '../../services/i18n.service';
@@ -158,7 +160,14 @@ describe('ImageCompress', () => {
       'openMultipleFilesDialog',
       'openDirectoryDialog',
       'verifyJob',
+      'listPresets',
+      'applyPreset',
     ]);
+    wailsSpy.listPresets.and.resolveTo({
+      success: true,
+      message: 'ok',
+      presets: [],
+    });
 
     jobProgressSubject = new Subject<JobProgressEvent>();
     (wailsSpy as unknown as { jobProgress$: unknown }).jobProgress$ =
@@ -784,5 +793,66 @@ describe('ImageCompress', () => {
     expect(element.querySelector('#compress-avif-quality')).not.toBeNull();
     expect(element.querySelector('#compress-avif-speed')).not.toBeNull();
     expect(element.querySelector('#compress-quality')).toBeNull();
+  }));
+
+  it('applies a preset to the form and re-plans without running', fakeAsync(() => {
+    wailsSpy.listPresets.and.resolveTo({
+      success: true,
+      message: 'ok',
+      presets: [
+        {
+          id: 'preset.web',
+          toolId: 'tool.image.compress',
+          name: 'Web 400 KB',
+          options: { targetSizeBytes: 409600, format: 'webp' },
+          createdAt: 1,
+        },
+      ],
+    });
+    wailsSpy.applyPreset.and.resolveTo({
+      success: true,
+      message: 'applied',
+      options: { targetSizeBytes: 409600, format: 'webp', stripMetadata: false },
+    });
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(ImageCompress);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    component.onPathsSelected(['/tmp/photo.png']);
+    flushMicrotasks();
+    wailsSpy.planJob.calls.reset();
+
+    const bar = fixture.debugElement.query(By.directive(PresetBarComponent))
+      .componentInstance as PresetBarComponent;
+    bar.selectedId.set('preset.web');
+    fixture.detectChanges();
+    const applyButton = fixture.nativeElement.querySelector(
+      '.preset-apply',
+    ) as HTMLButtonElement;
+    applyButton.click();
+    flushMicrotasks();
+    fixture.detectChanges();
+    tick(200);
+    flushMicrotasks();
+
+    expect(wailsSpy.applyPreset).toHaveBeenCalledWith(
+      'tool.image.compress',
+      'preset.web',
+    );
+    expect(component.targetMb()).toBeCloseTo(0.390625, 6);
+    expect(component.format()).toBe('webp');
+    expect(component.stripMetadata()).toBeFalse();
+    expect(wailsSpy.planJob).toHaveBeenCalled();
+    expect(lastPlanRequest().options).toEqual({
+      targetSizeBytes: 409600,
+      format: 'webp',
+      allowDownscale: true,
+      stripMetadata: false,
+    });
+    expect(wailsSpy.runJob).not.toHaveBeenCalled();
   }));
 });

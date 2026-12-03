@@ -13,6 +13,21 @@ export const automationsEs = {
   'automations.stats.lastRun': 'Última ejecución',
   'automations.stats.noRuns': 'Aún no hay ejecuciones',
   'automations.loading.rules': 'Cargando reglas de automatización…',
+  'automations.template.title': 'Comenzar con una plantilla',
+  'automations.template.subtitle':
+    'Una plantilla instala un conjunto de reglas desactivadas. Revísalas y activa cada una cuando quieras.',
+  'automations.template.chooseFolder': 'Elegir carpeta',
+  'automations.template.installs': 'Instala',
+  'automations.template.loading': 'Comprobando la carpeta…',
+  'automations.template.reviewAria': 'Reglas que instalará esta plantilla',
+  'automations.template.install': 'Instalar reglas',
+  'automations.template.installing': 'Instalando…',
+  'automations.template.folderRequired': 'Elige una carpeta primero.',
+  'automations.template.scannedDocuments.imagesName': 'Imágenes escaneadas',
+  'automations.template.scannedDocuments.pdfsName': 'PDF escaneados',
+  'automations.template.scanned-documents.name': 'Documentos escaneados',
+  'automations.template.scanned-documents.description':
+    'Vigila una carpeta en busca de escaneos nuevos y los convierte en PDF buscables dentro de una subcarpeta scanned, sin borrar los originales.',
   'automations.form.titleEdit': 'Editar regla',
   'automations.form.subtitle':
     'Un archivo en la carpeta vigilada ejecuta la regla una vez.',
@@ -46,6 +61,31 @@ export const automationsEs = {
   'automations.form.patternsPlaceholder': 'factura-*.pdf, informe-*.xlsx',
   'automations.form.patternsHelp':
     'Opcional, separados por comas. Comodines de estilo shell que se comparan solo con el nombre del archivo, por ejemplo factura-*.pdf. Las subcarpetas dependen de la opción anterior, nunca del patrón. Si también defines extensiones, se deben cumplir ambas condiciones.',
+  'automations.form.contentTitle': 'Filtros de contenido y tamaño',
+  'automations.form.contentHelp':
+    'Opcional. Después de cumplir las extensiones y los patrones de nombre, el archivo también debe cumplir cada condición de aquí.',
+  'automations.form.contentDeferred':
+    'Las condiciones de contenido y tamaño se evalúan cuando se ejecuta la regla. La vista previa solo comprueba nombres de archivo, extensiones y carpetas.',
+  'automations.form.documentText': 'El texto del documento contiene',
+  'automations.form.documentTextPlaceholder': 'factura, número de cuenta',
+  'automations.form.documentTextHelp':
+    'Solo PDF. Lee la capa de texto con pdftotext. La comparación no distingue mayúsculas y cada entrada debe aparecer. Hasta 3 entradas de 2.000 caracteres.',
+  'automations.form.ocrText': 'El texto OCR contiene',
+  'automations.form.ocrTextPlaceholder': 'recibo, pagado',
+  'automations.form.ocrTextHelp':
+    'PDF e imágenes. Ejecuta el tesseract administrado sobre cada archivo que llega, hasta 20 páginas, por lo que es la condición más lenta. La comparación no distingue mayúsculas y cada entrada debe aparecer. Hasta 3 entradas de 2.000 caracteres.',
+  'automations.form.ocrCostWarning':
+    'El OCR consume tiempo: se ejecuta sobre cada archivo compatible y lee como máximo 20 páginas por archivo.',
+  'automations.form.addCondition': 'Agregar',
+  'automations.form.removeCondition': 'Quitar «{value}»',
+  'automations.form.sizeBounds': 'Tamaño del archivo',
+  'automations.form.minSize': 'Tamaño mínimo',
+  'automations.form.maxSize': 'Tamaño máximo',
+  'automations.form.sizeUnit': 'Unidad de tamaño',
+  'automations.form.sizeUnitKib': 'KiB',
+  'automations.form.sizeUnitMib': 'MiB',
+  'automations.form.sizeHelp':
+    'Opcional. Los archivos menores que el mínimo o mayores que el máximo se ignoran. Deja un campo vacío para no aplicar límite.',
   'automations.form.outputFolder': 'Carpeta de salida',
   'automations.form.nextToSource': 'Junto al origen',
   'automations.form.useSourceFolder': 'Usar la carpeta de origen',
@@ -82,6 +122,22 @@ export const automationsEs = {
     'Los patrones solo coinciden con el nombre del archivo. Quita los separadores de carpeta y usa la opción de subcarpetas.',
   'automations.validation.patternInvalid':
     'El patrón «{pattern}» no es válido. Usa comodines de estilo shell, por ejemplo factura-*.pdf.',
+  'automations.validation.conditionEmpty':
+    'Escribe un valor antes de agregar una condición.',
+  'automations.validation.conditionDuplicate':
+    'Esa condición ya está en la lista.',
+  'automations.validation.conditionTooLong':
+    'Cada condición de contenido puede tener como máximo 2.000 caracteres.',
+  'automations.validation.conditionLimit':
+    'Una regla puede tener como máximo 3 condiciones de texto del documento y 3 de texto OCR.',
+  'automations.validation.sizeInvalid':
+    'Escribe un tamaño en número entero o déjalo vacío para no aplicar límite.',
+  'automations.validation.sizeOrder':
+    'El tamaño mínimo no puede ser mayor que el tamaño máximo.',
+  'automations.validation.documentDependency':
+    'Las condiciones de texto del documento necesitan pdftotext (poppler-utils). Instálalo desde Configuración → Herramientas y modelos antes de activar esta regla.',
+  'automations.validation.ocrDependency':
+    'Las condiciones OCR necesitan tesseract y pdftoppm. Instálalos desde Configuración → Herramientas y modelos antes de activar esta regla.',
   'automations.validation.targetFolder': 'Elige una carpeta destino.',
   'automations.validation.templateUnknownToken':
     'La plantilla usa el token desconocido «{token}». Tokens disponibles: {tokens}.',
@@ -115,6 +171,7 @@ export const automationsEs = {
   'automations.rule.actionProcess': 'Procesar',
   'automations.rule.actionOrganize': 'Organizar',
   'automations.rule.previewNeeded': 'Falta la vista previa',
+  'automations.rule.dependencyNeeded': 'Falta una dependencia',
   'automations.rule.subfoldersIncluded': 'Incluidas',
   'automations.rule.never': 'Nunca',
   'automations.rule.lastOutputs': 'Últimos resultados',
@@ -134,6 +191,7 @@ export const automationsEs = {
   'automations.runs.listAria': 'Ejecuciones de automatización recientes',
   'automations.runs.unknownFile': 'Archivo desconocido',
   'automations.runs.organizeRule': 'Organizar archivos',
+  'automations.runs.dependencyMissing': 'Falta una dependencia',
   'automations.organize.previewTitle': 'Vista previa',
   'automations.organize.preview': 'Ver movimientos',
   'automations.organize.previewing': 'Calculando…',
@@ -187,6 +245,12 @@ export const automationsEs = {
     'No se pudo leer el estado de las automatizaciones.',
   'automations.error.runs':
     'No se pudo cargar el historial de ejecuciones de automatización.',
+  'automations.error.templates':
+    'No se pudieron cargar las plantillas de automatización.',
+  'automations.error.templatePreview':
+    'No se pudo completar la vista previa de la plantilla.',
+  'automations.error.templateInstall':
+    'No se pudieron instalar las reglas de la plantilla.',
   'automations.error.rulesUnavailable':
     'No se pudieron cargar las reglas de automatización. Abre la aplicación de escritorio para gestionar las reglas de carpeta.',
   'automations.error.runsUnavailable':
@@ -205,4 +269,6 @@ export const automationsEs = {
     'Historial de ejecuciones de automatización borrado.',
   'automations.success.previewStored':
     'Vista previa lista. La regla ya se puede activar.',
+  'automations.success.templateInstalled':
+    'Se instalaron {count} reglas desactivadas. Revísalas y activa cada una cuando quieras.',
 };

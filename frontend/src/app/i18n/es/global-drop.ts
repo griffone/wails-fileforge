@@ -8,6 +8,7 @@ export const globalDropEs = {
   'globalDrop.foot':
     'Elige una herramienta para cargar estos archivos sin salir de tu equipo.',
   'globalDrop.emptyTitle': 'Ninguna herramienta admite estos archivos todavía.',
-  'globalDrop.emptyHint': 'Prueba con imágenes, PDF, Markdown, DOCX o videos.',
+  'globalDrop.emptyHint':
+    'Prueba con imágenes, PDF, Markdown, DOCX, audio, archivos comprimidos o videos.',
   'globalDrop.close': 'Cerrar',
 };

@@ -553,6 +553,12 @@ func audioProgressMessage(stage string, index, total, percent int) string {
 		label = "Converting audio"
 	case "audio.normalize":
 		label = "Normalizing audio"
+	case "audio.chapters":
+		label = "Cutting chapters"
+	case "audio.tags.read":
+		label = "Reading audio tags"
+	case "audio.tags.write":
+		label = "Writing audio tags"
 	}
 	if total <= 1 {
 		return fmt.Sprintf("%s… %d%%", label, percent)

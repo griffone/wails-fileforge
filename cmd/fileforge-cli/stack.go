@@ -12,6 +12,7 @@ import (
 	_ "fileforge-desktop/internal/files"
 	_ "fileforge-desktop/internal/image"
 	_ "fileforge-desktop/internal/pdf"
+	"fileforge-desktop/internal/presets"
 	"fileforge-desktop/internal/recipes"
 	"fileforge-desktop/internal/registry"
 	"fileforge-desktop/internal/services"
@@ -28,6 +29,7 @@ type stack struct {
 	registry *registry.Registry
 	tooling  *services.ToolingService
 	recipes  *recipes.Service
+	presets  *presets.Service
 }
 
 // newStack builds the service graph and applies the managed toolchain to the
@@ -45,7 +47,17 @@ func newStack() *stack {
 	recipeService.SetUserRecipesPath(recipes.DefaultUserRecipesPath())
 	recipeService.SetEngine(tooling.Engine())
 
-	return &stack{registry: reg, tooling: tooling, recipes: recipeService}
+	// Presets live in the app's real config directory so a preset saved in the
+	// desktop page is available here, and the CLI remains headless-safe: the
+	// catalog only reads and writes its own JSON file.
+	presetService := presets.NewService(func(toolID string) bool {
+		_, err := reg.GetTool(toolID)
+
+		return err == nil
+	})
+	presetService.SetPath(presets.DefaultPresetsPath())
+
+	return &stack{registry: reg, tooling: tooling, recipes: recipeService, presets: presetService}
 }
 
 // close stops the services owned by the stack. A run has already reached its

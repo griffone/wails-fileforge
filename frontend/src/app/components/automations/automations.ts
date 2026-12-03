@@ -15,9 +15,11 @@ import {
   Pencil,
   Plus,
   ShieldCheck,
+  Sparkles,
   Trash2,
   TriangleAlert,
   Workflow,
+  X,
 } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -28,9 +30,13 @@ import {
   AutomationRunEvent,
   AutomationRunRecord,
   AutomationStatusResponse,
+  AutomationTemplate,
+  InstallAutomationTemplateResponse,
   ListAutomationRunsResponse,
   ListAutomationRulesResponse,
+  ListAutomationTemplatesResponse,
   OrganizePlannedMove,
+  PreviewAutomationTemplateResponse,
   Recipe,
   Wails,
 } from '../../services/wails';
@@ -64,9 +70,18 @@ interface TemplateIssue {
 
 type RuleAction = 'recipe' | 'organize';
 type CollisionPolicy = 'skip' | 'suffix';
+type SizeUnit = 'kib' | 'mib';
 
 const OUTPUT_PREVIEW_LIMIT = 3;
 const RUN_HISTORY_LIMIT = 20;
+
+/** Mirrored from internal/automation/content.go; the backend is the authority. */
+const MAX_CONTENT_CONDITIONS = 3;
+const MAX_CONTENT_CONDITION_LENGTH = 2000;
+const SIZE_UNIT_BYTES: Readonly<Record<SizeUnit, number>> = {
+  kib: 1024,
+  mib: 1024 * 1024,
+};
 
 /** Preview rows rendered before the "show all" control. */
 const PREVIEW_VISIBLE_MOVES = 20;
@@ -81,6 +96,13 @@ const COLLISION_SUFFIX: CollisionPolicy = 'suffix';
  * not a recipe, so a history row that carries it must never be shown raw.
  */
 const ORGANIZE_HISTORY_TOOL_ID = 'automation.organize';
+
+/**
+ * Built-in recipes that need the local tesseract pipeline. Mirrored here so a
+ * rule using one is visibly gated when OCR is not installed; the backend is the
+ * authority and returns the same typed dependency error.
+ */
+const OCR_RECIPE_IDS = new Set(['recipe.clean_scan', 'recipe.scan_to_pdf']);
 
 /**
  * Tokens the backend accepts, mirrored from internal/automation/template.go.
@@ -138,11 +160,22 @@ export class Automations implements OnInit, OnDestroy {
   readonly workflowIcon = Workflow;
   readonly previewIcon = ListChecks;
   readonly arrowIcon = ArrowRight;
+  readonly closeIcon = X;
+  readonly templateIcon = Sparkles;
 
   readonly rules = signal<AutomationRule[]>([]);
   readonly recipes = signal<Recipe[]>([]);
   readonly status = signal<AutomationStatusResponse | null>(null);
   readonly runs = signal<AutomationRunRecord[]>([]);
+
+  readonly templates = signal<AutomationTemplate[]>([]);
+  readonly activeTemplateId = signal('');
+  readonly templateFolder = signal('');
+  readonly templateRules = signal<AutomationRule[]>([]);
+  readonly templateWarnings = signal<string[]>([]);
+  readonly templatePreviewLoading = signal(false);
+  readonly templateInstalling = signal(false);
+  readonly templateError = signal('');
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -166,6 +199,20 @@ export class Automations implements OnInit, OnDestroy {
   readonly formOutputDir = signal('');
   readonly formDeleteSource = signal(false);
   readonly formEnabled = signal(true);
+
+  readonly formDocumentText = signal<string[]>([]);
+  readonly formDocumentDraft = signal('');
+  readonly formOcrText = signal<string[]>([]);
+  readonly formOcrDraft = signal('');
+  readonly formMinSizeText = signal('');
+  readonly formMinSizeUnit = signal<SizeUnit>('kib');
+  readonly formMaxSizeText = signal('');
+  readonly formMaxSizeUnit = signal<SizeUnit>('kib');
+  readonly contentEntryError = signal('');
+
+  /** Capability state for the content conditions; unknown keeps the defaults. */
+  readonly documentTextAvailable = signal(true);
+  readonly ocrAvailable = signal(true);
 
   readonly formTargetDir = signal('');
   readonly formFolderTemplate = signal('');
@@ -239,6 +286,70 @@ export class Automations implements OnInit, OnDestroy {
   );
 
   readonly isOrganize = computed(() => this.formAction() === ORGANIZE_ACTION);
+
+  readonly hasContentConditions = computed(
+    () =>
+      this.formDocumentText().length > 0 ||
+      this.formOcrText().length > 0 ||
+      this.formMinSizeText().trim().length > 0 ||
+      this.formMaxSizeText().trim().length > 0,
+  );
+
+  readonly documentTextDependencyMissing = computed(
+    () =>
+      this.formDocumentText().length > 0 && !this.documentTextAvailable(),
+  );
+
+  readonly ocrDependencyMissing = computed(
+    () => this.formOcrText().length > 0 && !this.ocrAvailable(),
+  );
+
+  readonly contentDependencyMessage = computed(() => {
+    if (this.documentTextDependencyMissing()) {
+      return this.i18n.t('automations.validation.documentDependency');
+    }
+    if (this.ocrDependencyMissing()) {
+      return this.i18n.t('automations.validation.ocrDependency');
+    }
+    return '';
+  });
+
+  readonly contentCapsError = computed(() => {
+    if (
+      this.formDocumentText().length > MAX_CONTENT_CONDITIONS ||
+      this.formOcrText().length > MAX_CONTENT_CONDITIONS
+    ) {
+      return this.i18n.t('automations.validation.conditionLimit');
+    }
+    const conditions = [...this.formDocumentText(), ...this.formOcrText()];
+    if (
+      conditions.some(
+        (condition) => condition.length > MAX_CONTENT_CONDITION_LENGTH,
+      )
+    ) {
+      return this.i18n.t('automations.validation.conditionTooLong');
+    }
+    return '';
+  });
+
+  readonly sizeError = computed(() => {
+    const min = this.sizeBytes(this.formMinSizeText(), this.formMinSizeUnit());
+    const max = this.sizeBytes(this.formMaxSizeText(), this.formMaxSizeUnit());
+    if (min === null || max === null) {
+      return this.i18n.t('automations.validation.sizeInvalid');
+    }
+    if (min > 0 && max > 0 && min > max) {
+      return this.i18n.t('automations.validation.sizeOrder');
+    }
+    return '';
+  });
+
+  /**
+   * Structural problems that block save and preview. A missing dependency is
+   * not included: the rule can be saved ahead of the install, but it cannot be
+   * enabled until the dependency exists.
+   */
+  readonly contentError = computed(() => this.contentCapsError() || this.sizeError());
 
   readonly targetDirInvalid = computed(
     () => this.isOrganize() && this.formAttempted() && !this.formTargetDir().trim(),
@@ -351,11 +462,15 @@ export class Automations implements OnInit, OnDestroy {
   });
 
   readonly enableGateActive = computed(
-    () => this.isOrganize() && !this.previewCurrent(),
+    () =>
+      this.contentDependencyMessage().length > 0 ||
+      (this.isOrganize() && !this.previewCurrent()),
   );
 
   readonly enableGateHint = computed(() =>
-    this.i18n.t(this.enableGateHintKey()),
+    this.contentDependencyMessage().length > 0
+      ? this.contentDependencyMessage()
+      : this.i18n.t(this.enableGateHintKey()),
   );
 
   readonly previewTotals = computed(() => {
@@ -438,8 +553,14 @@ export class Automations implements OnInit, OnDestroy {
     this.loading.set(true);
     this.runsLoading.set(true);
     try {
-      const [recipesResponse, rulesResponse, statusResponse, runsResponse] =
-        await Promise.all([
+      const [
+        recipesResponse,
+        rulesResponse,
+        statusResponse,
+        runsResponse,
+        capabilitiesResponse,
+        templatesResponse,
+      ] = await Promise.all([
           this.wailsService.listRecipes().catch(() => ({
             success: false,
             message: this.i18n.t('automations.error.recipes'),
@@ -463,6 +584,12 @@ export class Automations implements OnInit, OnDestroy {
               runs: [] as AutomationRunRecord[],
             }),
           ),
+          this.wailsService.getLocalCapabilities().catch(() => null),
+          this.wailsService.listAutomationTemplates().catch(() => ({
+            success: false,
+            message: this.i18n.t('automations.error.templates'),
+            templates: [] as AutomationTemplate[],
+          })),
         ]);
 
       if (recipesResponse.success) {
@@ -475,6 +602,8 @@ export class Automations implements OnInit, OnDestroy {
       this.applyRulesResponse(rulesResponse);
       this.applyStatusResponse(statusResponse);
       this.applyRunsResponse(runsResponse);
+      this.applyCapabilities(capabilitiesResponse);
+      this.applyTemplatesResponse(templatesResponse);
     } finally {
       this.loading.set(false);
       this.runsLoading.set(false);
@@ -567,9 +696,39 @@ export class Automations implements OnInit, OnDestroy {
     );
   }
 
+  /** True when a rule's content conditions reference a missing binary. */
+  ruleNeedsDependency(rule: AutomationRule): boolean {
+    const needsDocument =
+      (rule.documentTextContains ?? []).length > 0 &&
+      !this.documentTextAvailable();
+    const needsOCR =
+      (rule.ocrTextContains ?? []).length > 0 && !this.ocrAvailable();
+    const needsOCRPipeline =
+      OCR_RECIPE_IDS.has(rule.recipeId) && !this.ocrAvailable();
+
+    return needsDocument || needsOCR || needsOCRPipeline;
+  }
+
+  /** Copy that explains why a rule cannot be enabled yet. */
+  ruleGateMessage(rule: AutomationRule): string {
+    if (this.ruleNeedsPreview(rule)) {
+      return this.i18n.t('automations.organize.gateCard');
+    }
+    if (
+      (rule.documentTextContains ?? []).length > 0 &&
+      !this.documentTextAvailable()
+    ) {
+      return this.i18n.t('automations.validation.documentDependency');
+    }
+    return this.i18n.t('automations.validation.ocrDependency');
+  }
+
   /** An enabled rule is always stoppable; only enabling is gated. */
   toggleBlocked(rule: AutomationRule): boolean {
-    return !rule.enabled && this.ruleNeedsPreview(rule);
+    return (
+      !rule.enabled &&
+      (this.ruleNeedsPreview(rule) || this.ruleNeedsDependency(rule))
+    );
   }
 
   runtimeLabel(rule: AutomationRule): string {
@@ -733,6 +892,7 @@ export class Automations implements OnInit, OnDestroy {
     this.formFolderTemplate.set('');
     this.formNameTemplate.set('');
     this.formCollisionPolicy.set(COLLISION_SKIP);
+    this.resetContentForm();
     this.resetPreview();
     this.formError.set('');
     this.formAttempted.set(false);
@@ -762,6 +922,17 @@ export class Automations implements OnInit, OnDestroy {
         ? COLLISION_SUFFIX
         : COLLISION_SKIP,
     );
+    this.formDocumentText.set([...(rule.documentTextContains ?? [])]);
+    this.formOcrText.set([...(rule.ocrTextContains ?? [])]);
+    this.formDocumentDraft.set('');
+    this.formOcrDraft.set('');
+    const minSize = this.sizeDisplay(rule.minSizeBytes);
+    this.formMinSizeText.set(minSize.text);
+    this.formMinSizeUnit.set(minSize.unit);
+    const maxSize = this.sizeDisplay(rule.maxSizeBytes);
+    this.formMaxSizeText.set(maxSize.text);
+    this.formMaxSizeUnit.set(maxSize.unit);
+    this.contentEntryError.set('');
     this.resetPreview();
     // The server only keeps a hash that matched the stored configuration, so a
     // non-empty hash means these exact settings were previewed.
@@ -850,6 +1021,72 @@ export class Automations implements OnInit, OnDestroy {
     );
   }
 
+  onDocumentDraftInput(event: Event): void {
+    this.formDocumentDraft.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+    this.contentEntryError.set('');
+  }
+
+  onOcrDraftInput(event: Event): void {
+    this.formOcrDraft.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+    this.contentEntryError.set('');
+  }
+
+  onMinSizeInput(event: Event): void {
+    this.formMinSizeText.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+  }
+
+  onMaxSizeInput(event: Event): void {
+    this.formMaxSizeText.set(
+      (event.target as HTMLInputElement | null)?.value ?? '',
+    );
+  }
+
+  onMinSizeUnitChange(event: Event): void {
+    this.formMinSizeUnit.set(this.sizeUnit(event));
+  }
+
+  onMaxSizeUnitChange(event: Event): void {
+    this.formMaxSizeUnit.set(this.sizeUnit(event));
+  }
+
+  addDocumentCondition(event?: Event): void {
+    event?.preventDefault();
+    const condition = this.formDocumentDraft().trim();
+    if (!this.addContentCondition(this.formDocumentText, condition)) {
+      return;
+    }
+    this.formDocumentText.update((conditions) => [...conditions, condition]);
+    this.formDocumentDraft.set('');
+  }
+
+  addOcrCondition(event?: Event): void {
+    event?.preventDefault();
+    const condition = this.formOcrDraft().trim();
+    if (!this.addContentCondition(this.formOcrText, condition)) {
+      return;
+    }
+    this.formOcrText.update((conditions) => [...conditions, condition]);
+    this.formOcrDraft.set('');
+  }
+
+  removeDocumentCondition(index: number): void {
+    this.formDocumentText.update((conditions) =>
+      conditions.filter((_, position) => position !== index),
+    );
+  }
+
+  removeOcrCondition(index: number): void {
+    this.formOcrText.update((conditions) =>
+      conditions.filter((_, position) => position !== index),
+    );
+  }
+
   async chooseWatchFolder(): Promise<void> {
     const directory = (await this.wailsService.openDirectoryDialog()).trim();
     if (!directory) {
@@ -878,6 +1115,167 @@ export class Automations implements OnInit, OnDestroy {
 
   clearOutputFolder(): void {
     this.formOutputDir.set('');
+  }
+
+  templateName(template: AutomationTemplate): string {
+    return this.i18n.tOr(
+      `automations.template.${template.id}.name`,
+      template.name,
+    );
+  }
+
+  templateDescription(template: AutomationTemplate): string {
+    return this.i18n.tOr(
+      `automations.template.${template.id}.description`,
+      template.description,
+    );
+  }
+
+  templateRuleLabel(template: AutomationTemplate, rule: AutomationTemplate['rules'][number]): string {
+    const key = this.templateRuleNameKey(template.id, rule.recipeId);
+    return key ? this.i18n.t(key) : rule.name;
+  }
+
+  templateRuleRecipeLabel(rule: AutomationRule): string {
+    return this.recipeName(rule);
+  }
+
+  templateRuleExtensions(rule: AutomationRule): string {
+    return this.extensionsLabel(rule);
+  }
+
+  templateDescriptorExtensions(
+    descriptor: AutomationTemplate['rules'][number],
+  ): string {
+    return (descriptor.extensions ?? []).join(' · ');
+  }
+
+  templateWarningList(): string[] {
+    return this.templateWarnings();
+  }
+
+  isActiveTemplate(template: AutomationTemplate): boolean {
+    return this.activeTemplateId() === template.id;
+  }
+
+  async chooseTemplateFolder(template: AutomationTemplate): Promise<void> {
+    if (this.templateInstalling() || this.templatePreviewLoading()) {
+      return;
+    }
+
+    const directory = (await this.wailsService.openDirectoryDialog()).trim();
+    if (!directory) {
+      return;
+    }
+
+    this.activeTemplateId.set(template.id);
+    this.templateFolder.set(directory);
+    this.templateRules.set([]);
+    this.templateWarnings.set([]);
+    this.templateError.set('');
+    await this.previewTemplate(template, directory);
+  }
+
+  async installTemplate(template: AutomationTemplate): Promise<void> {
+    if (this.templateInstalling() || this.templatePreviewLoading()) {
+      return;
+    }
+    const folder = this.templateFolder();
+    if (!folder) {
+      this.templateError.set(
+        this.i18n.t('automations.template.folderRequired'),
+      );
+      return;
+    }
+
+    this.templateInstalling.set(true);
+    this.templateError.set('');
+    const response: InstallAutomationTemplateResponse =
+      await this.wailsService.installAutomationTemplate({
+        templateId: template.id,
+        folder,
+        ruleNames: this.templateRuleNames(template),
+      });
+    this.templateInstalling.set(false);
+
+    if (!response.success) {
+      this.templateError.set(
+        this.friendlyMessage(
+          response.message,
+          this.i18n.t('automations.error.templateInstall'),
+        ),
+      );
+      return;
+    }
+
+    this.activeTemplateId.set('');
+    this.templateFolder.set('');
+    this.templateRules.set([]);
+    this.templateWarnings.set([]);
+    await this.refreshRules();
+    this.setAction(
+      'success',
+      this.i18n.t('automations.success.templateInstalled', {
+        count: response.rules.length,
+      }),
+    );
+  }
+
+  private async previewTemplate(
+    template: AutomationTemplate,
+    folder: string,
+  ): Promise<void> {
+    this.templatePreviewLoading.set(true);
+    const response: PreviewAutomationTemplateResponse =
+      await this.wailsService.previewAutomationTemplate({
+        templateId: template.id,
+        folder,
+        ruleNames: this.templateRuleNames(template),
+      });
+    this.templatePreviewLoading.set(false);
+
+    if (this.activeTemplateId() !== template.id || this.templateFolder() !== folder) {
+      return;
+    }
+    if (!response.success) {
+      this.templateRules.set([]);
+      this.templateWarnings.set([]);
+      this.templateError.set(
+        this.friendlyMessage(
+          response.message,
+          this.i18n.t('automations.error.templatePreview'),
+        ),
+      );
+      return;
+    }
+
+    this.templateRules.set(response.rules ?? []);
+    this.templateWarnings.set(response.warnings ?? []);
+    this.templateError.set('');
+  }
+
+  private templateRuleNames(template: AutomationTemplate): string[] {
+    return template.rules.map((rule) => {
+      const key = this.templateRuleNameKey(template.id, rule.recipeId);
+      return key ? this.i18n.t(key) : rule.name;
+    });
+  }
+
+  private templateRuleNameKey(
+    templateId: string,
+    recipeId: string,
+  ): TranslationKey | null {
+    const byRecipe: Record<string, TranslationKey> = {
+      'recipe.scan_to_pdf':
+        'automations.template.scannedDocuments.imagesName',
+      'recipe.clean_scan':
+        'automations.template.scannedDocuments.pdfsName',
+    };
+    if (templateId !== 'scanned-documents') {
+      return null;
+    }
+
+    return byRecipe[recipeId] ?? null;
   }
 
   async preview(): Promise<void> {
@@ -963,6 +1361,11 @@ export class Automations implements OnInit, OnDestroy {
       this.formError.set(patternsError);
       return;
     }
+    const contentError = this.contentError();
+    if (contentError.length > 0) {
+      this.formError.set(contentError);
+      return;
+    }
 
     this.saving.set(true);
     const response = await this.wailsService.saveAutomationRule(
@@ -993,7 +1396,7 @@ export class Automations implements OnInit, OnDestroy {
     // Mirrors the server gate: never ask to enable an organize rule whose
     // current settings have no stored preview.
     if (this.toggleBlocked(rule)) {
-      this.setAction('danger', this.i18n.t('automations.organize.gateCard'));
+      this.setAction('danger', this.ruleGateMessage(rule));
       return;
     }
 
@@ -1118,6 +1521,12 @@ export class Automations implements OnInit, OnDestroy {
       extensions: this.parseExtensions(this.formExtensionsText()),
       recursive: this.formRecursive(),
       patterns: this.parsePatterns(this.formPatternsText()),
+      documentTextContains: [...this.formDocumentText()],
+      ocrTextContains: [...this.formOcrText()],
+      minSizeBytes:
+        this.sizeBytes(this.formMinSizeText(), this.formMinSizeUnit()) ?? 0,
+      maxSizeBytes:
+        this.sizeBytes(this.formMaxSizeText(), this.formMaxSizeUnit()) ?? 0,
       outputDir: organize ? '' : this.formOutputDir().trim(),
       deleteSource: organize ? false : this.formDeleteSource(),
       targetDir: organize ? this.formTargetDir().trim() : '',
@@ -1125,6 +1534,113 @@ export class Automations implements OnInit, OnDestroy {
       nameTemplate: organize ? this.formNameTemplate().trim() : '',
       collisionPolicy: organize ? this.formCollisionPolicy() : '',
     };
+  }
+
+  /**
+   * Validates one chip before it enters the list. The caps mirror the backend;
+   * the message is shown next to the content section instead of a round trip.
+   */
+  private addContentCondition(
+    list: () => string[],
+    condition: string,
+  ): boolean {
+    if (condition.length === 0) {
+      this.contentEntryError.set(
+        this.i18n.t('automations.validation.conditionEmpty'),
+      );
+      return false;
+    }
+    if (list().length >= MAX_CONTENT_CONDITIONS) {
+      this.contentEntryError.set(
+        this.i18n.t('automations.validation.conditionLimit'),
+      );
+      return false;
+    }
+    if (condition.length > MAX_CONTENT_CONDITION_LENGTH) {
+      this.contentEntryError.set(
+        this.i18n.t('automations.validation.conditionTooLong'),
+      );
+      return false;
+    }
+    const duplicate = list().some(
+      (existing) => existing.toLowerCase() === condition.toLowerCase(),
+    );
+    if (duplicate) {
+      this.contentEntryError.set(
+        this.i18n.t('automations.validation.conditionDuplicate'),
+      );
+      return false;
+    }
+
+    this.contentEntryError.set('');
+
+    return true;
+  }
+
+  private sizeUnit(event: Event): SizeUnit {
+    const value = (event.target as HTMLSelectElement | null)?.value ?? '';
+
+    return value === 'mib' ? 'mib' : 'kib';
+  }
+
+  /** Parses a whole-number amount into bytes; empty is zero, invalid is null. */
+  private sizeBytes(value: string, unit: SizeUnit): number | null {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      return 0;
+    }
+    if (!/^\d+$/.test(trimmed)) {
+      return null;
+    }
+    const bytes = Number(trimmed) * SIZE_UNIT_BYTES[unit];
+
+    return Number.isSafeInteger(bytes) ? bytes : null;
+  }
+
+  /** Picks the largest whole unit so an edited rule keeps the same value. */
+  private sizeDisplay(bytes: number | undefined): {
+    text: string;
+    unit: SizeUnit;
+  } {
+    if (!bytes || bytes <= 0) {
+      return { text: '', unit: 'kib' };
+    }
+    if (bytes % SIZE_UNIT_BYTES.mib === 0) {
+      return { text: String(bytes / SIZE_UNIT_BYTES.mib), unit: 'mib' };
+    }
+    if (bytes % SIZE_UNIT_BYTES.kib === 0) {
+      return { text: String(bytes / SIZE_UNIT_BYTES.kib), unit: 'kib' };
+    }
+
+    return { text: String(Math.ceil(bytes / SIZE_UNIT_BYTES.kib)), unit: 'kib' };
+  }
+
+  private resetContentForm(): void {
+    this.formDocumentText.set([]);
+    this.formDocumentDraft.set('');
+    this.formOcrText.set([]);
+    this.formOcrDraft.set('');
+    this.formMinSizeText.set('');
+    this.formMinSizeUnit.set('kib');
+    this.formMaxSizeText.set('');
+    this.formMaxSizeUnit.set('kib');
+    this.contentEntryError.set('');
+  }
+
+  private applyCapabilities(
+    response: Awaited<ReturnType<Wails['getLocalCapabilities']>> | null,
+  ): void {
+    // A failed probe in the browser preview leaves the defaults alone; the
+    // backend still returns the typed dependency error if a rule is enabled.
+    if (!response || response.success === false) {
+      return;
+    }
+    const available = (id: string): boolean =>
+      (response.checks ?? []).some(
+        (check) => check.id === id && check.available === true,
+      );
+    this.documentTextAvailable.set(available('pdftotext'));
+    this.ocrAvailable.set(available('tesseract') && available('pdftoppm'));
   }
 
   private parseExtensions(value: string): string[] {
@@ -1169,6 +1685,10 @@ export class Automations implements OnInit, OnDestroy {
     }
     if (this.formWatchDir().trim().length === 0) {
       return this.i18n.t('automations.validation.watchFolder');
+    }
+    const contentError = this.contentError();
+    if (contentError.length > 0) {
+      return contentError;
     }
 
     return this.organizeValidationError();
@@ -1405,6 +1925,17 @@ export class Automations implements OnInit, OnDestroy {
         this.i18n.t('automations.error.runsUnavailable'),
       ),
     );
+  }
+
+  private applyTemplatesResponse(
+    response: ListAutomationTemplatesResponse,
+  ): void {
+    if (response.success) {
+      this.templates.set(response.templates ?? []);
+      return;
+    }
+
+    this.templates.set([]);
   }
 
   private setError(message: string): void {

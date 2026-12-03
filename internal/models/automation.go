@@ -42,6 +42,19 @@ type AutomationRule struct {
 	Options      map[string]any `json:"options,omitempty"`
 	DeleteSource bool           `json:"deleteSource,omitempty"`
 
+	// Content and size conditions. They are optional and migration-safe: a
+	// rule persisted before they existed has none of these keys, so it keeps
+	// matching exactly by extension and file name.
+	//
+	// DocumentTextContains applies to PDFs only and is read with pdftotext.
+	// OCRTextContains applies to PDFs and images and is opt-in by its presence;
+	// it runs the managed tesseract on at most 20 pages per file. Both are
+	// case-insensitive substring lists where every entry must match (AND).
+	DocumentTextContains []string `json:"documentTextContains,omitempty"`
+	OCRTextContains      []string `json:"ocrTextContains,omitempty"`
+	MinSizeBytes         int64    `json:"minSizeBytes,omitempty"`
+	MaxSizeBytes         int64    `json:"maxSizeBytes,omitempty"`
+
 	// Organize configuration. It is only used when Action is
 	// AutomationActionOrganize.
 	TargetDir       string `json:"targetDir,omitempty"`
@@ -99,29 +112,33 @@ type AutomationStatusResponse struct {
 }
 
 // AutomationRunEvent is emitted on automation/run when a rule starts
-// processing a file and when that run reaches a terminal state.
+// processing a file and when that run reaches a terminal state. ErrorCode
+// carries the stable detail code of a rule evaluation failure, such as
+// AUTOMATION_DEPENDENCY_MISSING, so the UI never has to parse the message.
 type AutomationRunEvent struct {
-	RuleID   string   `json:"ruleId"`
-	RuleName string   `json:"ruleName"`
-	FilePath string   `json:"filePath"`
-	Status   string   `json:"status"`
-	Message  string   `json:"message"`
-	Outputs  []string `json:"outputs,omitempty"`
-	At       int64    `json:"at"`
+	RuleID    string   `json:"ruleId"`
+	RuleName  string   `json:"ruleName"`
+	FilePath  string   `json:"filePath"`
+	Status    string   `json:"status"`
+	Message   string   `json:"message"`
+	ErrorCode string   `json:"errorCode,omitempty"`
+	Outputs   []string `json:"outputs,omitempty"`
+	At        int64    `json:"at"`
 }
 
 // AutomationRunRecord is one terminal automation run kept in the local run
 // history. RuleName is captured at run time so the history survives rule
 // deletion.
 type AutomationRunRecord struct {
-	ID       string   `json:"id"`
-	RuleID   string   `json:"ruleId"`
-	RuleName string   `json:"ruleName"`
-	FilePath string   `json:"filePath"`
-	Status   string   `json:"status"`
-	Message  string   `json:"message"`
-	Outputs  []string `json:"outputs,omitempty"`
-	At       int64    `json:"at"`
+	ID        string   `json:"id"`
+	RuleID    string   `json:"ruleId"`
+	RuleName  string   `json:"ruleName"`
+	FilePath  string   `json:"filePath"`
+	Status    string   `json:"status"`
+	Message   string   `json:"message"`
+	ErrorCode string   `json:"errorCode,omitempty"`
+	Outputs   []string `json:"outputs,omitempty"`
+	At        int64    `json:"at"`
 }
 
 // ListAutomationRunsResponse lists the persisted automation run history,
@@ -136,6 +153,63 @@ type ListAutomationRunsResponse struct {
 type AutomationRunsActionResponse struct {
 	Success bool   `json:"success"`
 	Message string `json:"message"`
+}
+
+// AutomationTemplateRule describes one rule a template installs. It is catalog
+// metadata: the resolved rule carries the concrete folders.
+type AutomationTemplateRule struct {
+	Name         string   `json:"name"`
+	RecipeID     string   `json:"recipeId"`
+	Extensions   []string `json:"extensions"`
+	DeleteSource bool     `json:"deleteSource"`
+}
+
+// AutomationTemplate is one entry of the built-in automation catalog. Rules are
+// installed disabled and stay editable and deletable like any other rule.
+type AutomationTemplate struct {
+	ID          string                   `json:"id"`
+	Name        string                   `json:"name"`
+	Description string                   `json:"description"`
+	Rules       []AutomationTemplateRule `json:"rules"`
+}
+
+// AutomationTemplateInstallRequest chooses a template and the watch folder to
+// install it into. RuleNames optionally localizes the two rule names; an empty
+// or short list falls back to the catalog names.
+type AutomationTemplateInstallRequest struct {
+	TemplateID string   `json:"templateId"`
+	Folder     string   `json:"folder"`
+	RuleNames  []string `json:"ruleNames,omitempty"`
+}
+
+// ListAutomationTemplatesResponse lists the built-in automation templates.
+type ListAutomationTemplatesResponse struct {
+	Success   bool                 `json:"success"`
+	Message   string               `json:"message"`
+	Templates []AutomationTemplate `json:"templates"`
+}
+
+// PreviewAutomationTemplateResponse shows the rules an install would create,
+// with collision-safe names and the resolved folders. Nothing is written.
+type PreviewAutomationTemplateResponse struct {
+	Success    bool             `json:"success"`
+	Message    string           `json:"message"`
+	TemplateID string           `json:"templateId,omitempty"`
+	Folder     string           `json:"folder,omitempty"`
+	Rules      []AutomationRule `json:"rules"`
+	Warnings   []string         `json:"warnings,omitempty"`
+	Error      *JobError        `json:"error,omitempty"`
+}
+
+// InstallAutomationTemplateResponse reports the rules created by an install.
+// Warnings explain missing runtime dependencies; the rules stay disabled.
+type InstallAutomationTemplateResponse struct {
+	Success  bool             `json:"success"`
+	Message  string           `json:"message"`
+	Template string           `json:"templateId,omitempty"`
+	Rules    []AutomationRule `json:"rules"`
+	Warnings []string         `json:"warnings,omitempty"`
+	Error    *JobError        `json:"error,omitempty"`
 }
 
 // Planned move actions reported by an organize preview.
@@ -167,6 +241,10 @@ type AutomationOrganizePreviewResponse struct {
 	Moves         []OrganizePlannedMove `json:"moves"`
 	PreviewHash   string                `json:"previewHash,omitempty"`
 	PreviewStored bool                  `json:"previewStored"`
-	GeneratedAt   int64                 `json:"generatedAt,omitempty"`
-	Error         *JobError             `json:"error,omitempty"`
+	// ContentConditionsDeferred is true when the rule also filters by content
+	// or size. The preview applies the path filters only, so those conditions
+	// are evaluated when the rule actually runs.
+	ContentConditionsDeferred bool      `json:"contentConditionsDeferred,omitempty"`
+	GeneratedAt               int64     `json:"generatedAt,omitempty"`
+	Error                     *JobError `json:"error,omitempty"`
 }

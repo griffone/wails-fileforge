@@ -16,6 +16,7 @@ import {
 } from 'lucide-angular';
 
 import {
+  BYTES_PER_MB,
   DESTINATION_PRESETS,
   DestinationPreset,
   MAX_TARGET_MB,
@@ -28,6 +29,7 @@ import {
 import { FileDrop } from '../file-drop/file-drop';
 import { JobCard } from '../job-card/job-card';
 import { FileQueue } from '../tool-flow/file-queue';
+import { PresetBarComponent } from '../tool-flow/preset-bar/preset-bar';
 import { OutputPlanCard } from '../tool-flow/output-plan-card';
 import { ResultCard, RunAgainStartedEvent } from '../tool-flow/result-card';
 import { OpenWindowAction } from '../open-window-action/open-window-action';
@@ -189,6 +191,7 @@ function normalizeOptions(
     OutputPlanCard,
     ResultCard,
     JobCard,
+    PresetBarComponent,
   ],
   templateUrl: './image-compress.html',
   styleUrl: './image-compress.css',
@@ -256,6 +259,7 @@ export class ImageCompress implements OnDestroy, OnInit {
 
   readonly formatOptions = FORMAT_OPTIONS;
   readonly destinationPresets = DESTINATION_PRESETS;
+  readonly presetToolId = IMAGE_TOOL_ID;
 
   readonly selectedPaths = this.job.selectedPaths;
   readonly fileItems = this.job.fileItems;
@@ -297,6 +301,36 @@ export class ImageCompress implements OnDestroy, OnInit {
   readonly targetSizeBytes = computed(() =>
     mbToTargetBytes(this.targetMb()),
   );
+
+  /**
+   * Current option values in the tool's own keys, so a preset saved from this
+   * page is exactly what the planner would receive.
+   */
+  readonly presetOptions = computed<Record<string, unknown>>(() => {
+    const options: Record<string, unknown> = {
+      targetSizeBytes: this.targetSizeBytes(),
+      format: this.format(),
+      allowDownscale: this.allowDownscale(),
+      stripMetadata: this.stripMetadata(),
+    };
+
+    const maxDimension = this.maxDimension();
+    if (maxDimension && maxDimension > 0) {
+      options['maxDimension'] = maxDimension;
+    }
+
+    if (this.isAvif()) {
+      options['avifQuality'] = this.avifQuality();
+      options['avifSpeed'] = this.avifSpeed();
+    } else {
+      const quality = this.quality();
+      if (quality !== null) {
+        options['quality'] = quality;
+      }
+    }
+
+    return options;
+  });
 
   readonly targetValid = computed(() => this.targetSizeBytes() > 0);
   readonly isAvif = computed(() => this.format() === 'avif');
@@ -722,6 +756,80 @@ export class ImageCompress implements OnDestroy, OnInit {
     this.job.adoptRunAgain(event);
   }
 
+  /**
+   * Applies a validated preset to the form and re-plans. Unknown or malformed
+   * values fall back to the defaults so an old preset can never leave a stale
+   * value behind.
+   */
+  applyPresetOptions(options: Record<string, unknown>): void {
+    const defaults = defaultOptions();
+
+    const targetBytes = options['targetSizeBytes'];
+    const targetMb =
+      typeof targetBytes === 'number' &&
+      Number.isFinite(targetBytes) &&
+      targetBytes > 0 &&
+      targetBytes / BYTES_PER_MB <= MAX_TARGET_MB
+        ? targetBytes / BYTES_PER_MB
+        : defaults.targetMb;
+    this.targetMb.set(targetMb);
+
+    this.format.set(isFormats(options['format']) ? options['format'] : defaults.format);
+
+    this.allowDownscale.set(
+      typeof options['allowDownscale'] === 'boolean'
+        ? options['allowDownscale']
+        : defaults.allowDownscale,
+    );
+    this.stripMetadata.set(
+      typeof options['stripMetadata'] === 'boolean'
+        ? options['stripMetadata']
+        : defaults.stripMetadata,
+    );
+
+    const maxDimension = options['maxDimension'];
+    this.maxDimension.set(
+      typeof maxDimension === 'number' &&
+        Number.isFinite(maxDimension) &&
+        maxDimension > 0
+        ? Math.round(maxDimension)
+        : defaults.maxDimension,
+    );
+
+    const quality = options['quality'];
+    this.quality.set(
+      typeof quality === 'number' &&
+        Number.isInteger(quality) &&
+        quality >= MIN_QUALITY &&
+        quality <= MAX_QUALITY
+        ? quality
+        : defaults.quality,
+    );
+
+    const avifQuality = options['avifQuality'];
+    this.avifQuality.set(
+      typeof avifQuality === 'number' &&
+        Number.isInteger(avifQuality) &&
+        avifQuality >= 1 &&
+        avifQuality <= 100
+        ? avifQuality
+        : defaults.avifQuality,
+    );
+
+    const avifSpeed = options['avifSpeed'];
+    this.avifSpeed.set(
+      typeof avifSpeed === 'number' &&
+        Number.isInteger(avifSpeed) &&
+        avifSpeed >= 0 &&
+        avifSpeed <= 8
+        ? avifSpeed
+        : defaults.avifSpeed,
+    );
+
+    this.actionMessage.set('');
+    this.schedulePlan();
+  }
+
   private currentOptions(): ImageCompressOptions {
     return {
       targetMb: this.targetMb(),
@@ -770,35 +878,13 @@ export class ImageCompress implements OnDestroy, OnInit {
   }
 
   private buildRequest(): JobRequest {
-    const options: Record<string, unknown> = {
-      targetSizeBytes: this.targetSizeBytes(),
-      format: this.format(),
-      allowDownscale: this.allowDownscale(),
-      stripMetadata: this.stripMetadata(),
-    };
-
-    const maxDimension = this.maxDimension();
-    if (maxDimension && maxDimension > 0) {
-      options['maxDimension'] = maxDimension;
-    }
-
-    if (this.isAvif()) {
-      options['avifQuality'] = this.avifQuality();
-      options['avifSpeed'] = this.avifSpeed();
-    } else {
-      const quality = this.quality();
-      if (quality !== null) {
-        options['quality'] = quality;
-      }
-    }
-
     const paths = this.selectedPaths();
     return {
       toolId: IMAGE_TOOL_ID,
       mode: paths.length > 1 ? 'batch' : 'single',
       inputPaths: [...paths],
       outputDir: this.outputDir(),
-      options,
+      options: { ...this.presetOptions() },
     };
   }
 

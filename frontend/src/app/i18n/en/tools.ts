@@ -115,6 +115,11 @@ export const toolsEn = {
   'tools.tool.doc.docx_to_pdf.description':
     'Convert DOCX documents to PDF in single or batch mode.',
 
+  'tools.tool.doc.to_markdown.name': 'Document → Markdown',
+  'tools.tool.doc.to_markdown.navName': 'Markdown export',
+  'tools.tool.doc.to_markdown.description':
+    'Export DOCX, PDF, HTML, EPUB and TXT documents to Markdown with a fidelity report.',
+
   'tools.docs.editor.name': 'Document Editor',
   'tools.docs.editor.navName': 'Editor',
   'tools.docs.editor.description':
@@ -180,6 +185,16 @@ export const toolsEn = {
   'tools.tool.audio.normalize.description':
     'Two-pass EBU R128 loudness normalization to streaming, broadcast or podcast targets',
 
+  'tools.tool.audio.chapters.name': 'Audio Chapters',
+  'tools.tool.audio.chapters.navName': 'Chapters',
+  'tools.tool.audio.chapters.description':
+    'Split a long recording into chapter files by silence, a fixed interval, or embedded chapter marks',
+
+  'tools.tool.audio.tags.name': 'Audio Tags',
+  'tools.tool.audio.tags.navName': 'Tags',
+  'tools.tool.audio.tags.description':
+    'Read audio metadata into a JSON sidecar, or write a copy with edited text tags',
+
   'tools.tool.pdf.images.name': 'Images to PDF',
   'tools.tool.pdf.images.navName': 'Images to PDF',
   'tools.tool.pdf.images.description':
@@ -199,6 +214,31 @@ export const toolsEn = {
   'tools.tool.pdf.nup.navName': 'N-up',
   'tools.tool.pdf.nup.description':
     'Place several pages on one sheet or impose a folded booklet.',
+
+  'tools.tool.pdf.forms.name': 'PDF Forms',
+  'tools.tool.pdf.forms.navName': 'Forms',
+  'tools.tool.pdf.forms.description':
+    'Read, fill and lock AcroForm fields, with JSON import and CSV batch values.',
+
+  'tools.tool.pdf.protect.name': 'PDF Protect',
+  'tools.tool.pdf.protect.navName': 'Protect',
+  'tools.tool.pdf.protect.description':
+    'Encrypt with AES-128 or AES-256, remove encryption, or set print, copy, modify and annotate permissions.',
+
+  'tools.tool.pdf.flatten.name': 'PDF Flatten',
+  'tools.tool.pdf.flatten.navName': 'Flatten',
+  'tools.tool.pdf.flatten.description':
+    'Lock form fields read-only or visually flatten annotations into the page with Ghostscript.',
+
+  'tools.tool.pdf.conformance.name': 'PDF Conformance',
+  'tools.tool.pdf.conformance.navName': 'Conformance',
+  'tools.tool.pdf.conformance.description':
+    'Check PDF/A and PDF/UA readiness, and run veraPDF authoritative validation when it is installed.',
+
+  'tools.tool.pdf.einvoice.name': 'E-Invoice Inspector',
+  'tools.tool.pdf.einvoice.navName': 'E-Invoice',
+  'tools.tool.pdf.einvoice.description':
+    'Inspect the Factur-X or ZUGFeRD invoice XML inside a PDF: profile, parties, totals and arithmetic.',
 
   'tools.system.status.name': 'System Status',
   'tools.system.status.navName': 'Status',
@@ -279,4 +319,14 @@ export const toolsEn = {
   'tools.recipe.archive_document.navName': 'Archive document',
   'tools.recipe.archive_document.description':
     'Turn a DOCX into a PDF/A-2 file and report its SHA-256 for long-term storage.',
+
+  'tools.recipe.id_photo.name': 'ID photo',
+  'tools.recipe.id_photo.navName': 'ID photo',
+  'tools.recipe.id_photo.description':
+    'Turn one portrait into a 300 DPI ID photo for a chosen document preset plus a 10 × 15 cm print sheet. Guidance, not a guarantee of acceptance by the issuing authority.',
+
+  'tools.recipe.scan_to_pdf.name': 'Scan to PDF',
+  'tools.recipe.scan_to_pdf.navName': 'Scan to PDF',
+  'tools.recipe.scan_to_pdf.description':
+    'Turn a set of scanned images into one searchable PDF, with every image on its own page.',
 } as const;

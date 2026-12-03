@@ -12,6 +12,21 @@ export const automationsEn = {
   'automations.stats.lastRun': 'Last run',
   'automations.stats.noRuns': 'No runs yet',
   'automations.loading.rules': 'Loading automation rules…',
+  'automations.template.title': 'Start from a template',
+  'automations.template.subtitle':
+    'A template installs a ready set of disabled rules. Review them, then enable each one.',
+  'automations.template.chooseFolder': 'Choose folder',
+  'automations.template.installs': 'Installs',
+  'automations.template.loading': 'Checking the folder…',
+  'automations.template.reviewAria': 'Rules this template will install',
+  'automations.template.install': 'Install rules',
+  'automations.template.installing': 'Installing…',
+  'automations.template.folderRequired': 'Choose a folder first.',
+  'automations.template.scannedDocuments.imagesName': 'Scanned images',
+  'automations.template.scannedDocuments.pdfsName': 'Scanned PDFs',
+  'automations.template.scanned-documents.name': 'Scanned documents',
+  'automations.template.scanned-documents.description':
+    'Watch a folder for new scans and turn them into searchable PDFs under a scanned subfolder, without deleting the originals.',
   'automations.form.titleEdit': 'Edit rule',
   'automations.form.subtitle': 'A file in the watch folder runs the rule once.',
   'automations.form.badgeEditing': 'Editing',
@@ -44,6 +59,31 @@ export const automationsEn = {
   'automations.form.patternsPlaceholder': 'invoice-*.pdf, report-*.xlsx',
   'automations.form.patternsHelp':
     'Optional, comma-separated. Shell-style globs matched against the file name only, for example invoice-*.pdf. Subfolders come from the toggle above, never from the pattern. When extensions are also set, both must match.',
+  'automations.form.contentTitle': 'Content and size filters',
+  'automations.form.contentHelp':
+    'Optional. After the extensions and file name patterns match, a file must also satisfy every condition here.',
+  'automations.form.contentDeferred':
+    'Content and size conditions are evaluated when the rule runs. The preview only checks file names, extensions and folders.',
+  'automations.form.documentText': 'Document text contains',
+  'automations.form.documentTextPlaceholder': 'invoice, account number',
+  'automations.form.documentTextHelp':
+    'PDF only. Reads the text layer with pdftotext. Matching is case-insensitive and every entry must appear. Up to 3 entries of 2,000 characters.',
+  'automations.form.ocrText': 'OCR text contains',
+  'automations.form.ocrTextPlaceholder': 'receipt, paid',
+  'automations.form.ocrTextHelp':
+    'PDFs and images. Runs the managed tesseract on every arriving file, up to 20 pages, so it is the slowest condition. Matching is case-insensitive and every entry must appear. Up to 3 entries of 2,000 characters.',
+  'automations.form.ocrCostWarning':
+    'OCR costs time: it runs on every matching file and reads at most 20 pages per file.',
+  'automations.form.addCondition': 'Add',
+  'automations.form.removeCondition': 'Remove “{value}”',
+  'automations.form.sizeBounds': 'File size',
+  'automations.form.minSize': 'Minimum size',
+  'automations.form.maxSize': 'Maximum size',
+  'automations.form.sizeUnit': 'Size unit',
+  'automations.form.sizeUnitKib': 'KiB',
+  'automations.form.sizeUnitMib': 'MiB',
+  'automations.form.sizeHelp':
+    'Optional. Files below the minimum or above the maximum are ignored. Leave a field empty for no limit.',
   'automations.form.outputFolder': 'Output folder',
   'automations.form.nextToSource': 'Next to the source',
   'automations.form.useSourceFolder': 'Use the source folder',
@@ -80,6 +120,22 @@ export const automationsEn = {
     'Patterns match the file name only. Remove folder separators and use the subfolder toggle instead.',
   'automations.validation.patternInvalid':
     'The pattern “{pattern}” is not valid. Use shell-style globs such as invoice-*.pdf.',
+  'automations.validation.conditionEmpty':
+    'Type a value before adding a condition.',
+  'automations.validation.conditionDuplicate':
+    'That condition is already in the list.',
+  'automations.validation.conditionTooLong':
+    'Each content condition can have at most 2,000 characters.',
+  'automations.validation.conditionLimit':
+    'A rule can have at most 3 document text conditions and 3 OCR text conditions.',
+  'automations.validation.sizeInvalid':
+    'Enter a file size as a whole number, or leave it empty for no limit.',
+  'automations.validation.sizeOrder':
+    'The minimum size cannot be larger than the maximum size.',
+  'automations.validation.documentDependency':
+    'Document text conditions need pdftotext (poppler-utils). Install it from Settings → Tools & Models before enabling this rule.',
+  'automations.validation.ocrDependency':
+    'OCR conditions need tesseract and pdftoppm. Install them from Settings → Tools & Models before enabling this rule.',
   'automations.validation.targetFolder': 'Choose a target folder.',
   'automations.validation.templateUnknownToken':
     'The template uses the unknown token “{token}”. Available tokens: {tokens}.',
@@ -113,6 +169,7 @@ export const automationsEn = {
   'automations.rule.actionProcess': 'Process',
   'automations.rule.actionOrganize': 'Organize',
   'automations.rule.previewNeeded': 'Preview needed',
+  'automations.rule.dependencyNeeded': 'Dependency missing',
   'automations.rule.subfoldersIncluded': 'Included',
   'automations.rule.never': 'Never',
   'automations.rule.lastOutputs': 'Last outputs',
@@ -131,6 +188,7 @@ export const automationsEn = {
   'automations.runs.listAria': 'Recent automation runs',
   'automations.runs.unknownFile': 'Unknown file',
   'automations.runs.organizeRule': 'Organize files',
+  'automations.runs.dependencyMissing': 'Dependency missing',
   'automations.organize.previewTitle': 'Preview',
   'automations.organize.preview': 'Preview moves',
   'automations.organize.previewing': 'Previewing…',
@@ -179,6 +237,12 @@ export const automationsEn = {
   'automations.error.rules': 'The automation rules could not be loaded.',
   'automations.error.status': 'The automation status could not be read.',
   'automations.error.runs': 'The automation run history could not be loaded.',
+  'automations.error.templates':
+    'The automation templates could not be loaded.',
+  'automations.error.templatePreview':
+    'The template preview could not be completed.',
+  'automations.error.templateInstall':
+    'The template rules could not be installed.',
   'automations.error.rulesUnavailable':
     'The automation rules could not be loaded. Open the desktop app to manage folder rules.',
   'automations.error.runsUnavailable':
@@ -195,4 +259,6 @@ export const automationsEn = {
   'automations.success.runsCleared': 'Automation run history cleared.',
   'automations.success.previewStored':
     'Preview ready. The rule can be enabled now.',
+  'automations.success.templateInstalled':
+    'Installed {count} disabled rules. Review them and enable each one when you are ready.',
 } as const;

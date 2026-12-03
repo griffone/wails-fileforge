@@ -5,7 +5,9 @@ import {
   DocumentService,
   DuplicatesService,
   InsightsService,
+  MCPService,
   MediaService,
+  PresetService,
   PreviewService,
   PrivacyService,
   RecipeService,
@@ -16,6 +18,7 @@ import {
   WindowService,
 } from '../../../bindings/fileforge-desktop/internal/app';
 import type * as Models from '../../../bindings/fileforge-desktop/internal/models';
+import type * as AppModels from '../../../bindings/fileforge-desktop/internal/app/models';
 import type * as PreviewModels from '../../../bindings/fileforge-desktop/internal/preview/models';
 import type * as UpdateModels from '../../../bindings/fileforge-desktop/internal/update';
 
@@ -69,6 +72,30 @@ export class WailsIpc {
 
   clearEgressLog(): Promise<Models.PrivacyState> {
     return PrivacyService.ClearEgressLog();
+  }
+
+  getMCPConfig(): Promise<AppModels.MCPConfigResult> {
+    return MCPService.GetMCPConfig();
+  }
+
+  addMCPRoot(path: string): Promise<AppModels.MCPConfigResult> {
+    return MCPService.AddMCPRoot(path);
+  }
+
+  removeMCPRoot(path: string): Promise<AppModels.MCPConfigResult> {
+    return MCPService.RemoveMCPRoot(path);
+  }
+
+  allowMCPTool(entry: string): Promise<AppModels.MCPConfigResult> {
+    return MCPService.AllowMCPTool(entry);
+  }
+
+  denyMCPTool(entry: string): Promise<AppModels.MCPConfigResult> {
+    return MCPService.DenyMCPTool(entry);
+  }
+
+  resetMCPGrants(): Promise<AppModels.MCPConfigResult> {
+    return MCPService.ResetMCPGrants();
   }
 
   verifyJob(jobId: string): Promise<Models.VerificationReport> {
@@ -155,6 +182,46 @@ export class WailsIpc {
     return RecipeService.ImportUserRecipes(path, overwrite);
   }
 
+  // Tool presets.
+  listPresets(toolId: string): Promise<Models.ListPresetsResponse> {
+    return PresetService.ListPresets(toolId);
+  }
+
+  savePreset(
+    request: Models.SavePresetRequest,
+  ): Promise<Models.PresetResponse> {
+    return PresetService.SavePreset(request);
+  }
+
+  renamePreset(id: string, name: string): Promise<Models.PresetResponse> {
+    return PresetService.RenamePreset(id, name);
+  }
+
+  deletePreset(id: string): Promise<Models.PresetResponse> {
+    return PresetService.DeletePreset(id);
+  }
+
+  applyPreset(
+    toolId: string,
+    presetId: string,
+  ): Promise<Models.ApplyPresetResponse> {
+    return PresetService.ApplyPreset(toolId, presetId);
+  }
+
+  exportPresets(
+    path: string,
+    toolId: string,
+  ): Promise<Models.ExportPresetsResponse> {
+    return PresetService.ExportPresets(path, toolId);
+  }
+
+  importPresets(
+    path: string,
+    overwrite: boolean,
+  ): Promise<Models.ImportPresetsResponse> {
+    return PresetService.ImportPresets(path, overwrite);
+  }
+
   // Automation.
   listAutomationRules(): Promise<Models.ListAutomationRulesResponse> {
     return AutomationService.ListAutomationRules();
@@ -197,6 +264,22 @@ export class WailsIpc {
 
   clearAutomationRuns(): Promise<Models.AutomationRunsActionResponse> {
     return AutomationService.ClearAutomationRuns();
+  }
+
+  listAutomationTemplates(): Promise<Models.ListAutomationTemplatesResponse> {
+    return AutomationService.ListAutomationTemplates();
+  }
+
+  previewAutomationTemplate(
+    request: Models.AutomationTemplateInstallRequest,
+  ): Promise<Models.PreviewAutomationTemplateResponse> {
+    return AutomationService.PreviewAutomationTemplate(request);
+  }
+
+  installAutomationTemplate(
+    request: Models.AutomationTemplateInstallRequest,
+  ): Promise<Models.InstallAutomationTemplateResponse> {
+    return AutomationService.InstallAutomationTemplate(request);
   }
 
   // Duplicate scans (read-only).

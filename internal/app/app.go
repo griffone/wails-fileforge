@@ -20,6 +20,7 @@ import (
 	"fileforge-desktop/internal/models"
 	"fileforge-desktop/internal/netguard"
 	_ "fileforge-desktop/internal/pdf"
+	"fileforge-desktop/internal/presets"
 	"fileforge-desktop/internal/preview"
 	"fileforge-desktop/internal/recipes"
 	"fileforge-desktop/internal/registry"
@@ -49,6 +50,8 @@ type Services struct {
 	Insights   *InsightsService
 	Document   *DocumentService
 	Privacy    *PrivacyService
+	Presets    *PresetService
+	MCP        *MCPService
 }
 
 // App is the composition root. It owns the underlying domain services, the
@@ -110,6 +113,12 @@ func New(notifier *Notifier) *Services {
 	previewService := preview.NewPreviewService(preview.Config{AllowedRoots: allowed, MaxQueue: 1024})
 	toolchainService := newToolchainService()
 	duplicatesService := duplicates.NewService(duplicates.Config{Bus: WailsBus{}})
+	presetService := presets.NewService(func(toolID string) bool {
+		_, err := reg.GetTool(toolID)
+
+		return err == nil
+	})
+	presetService.SetPath(presets.DefaultPresetsPath())
 
 	lifecycle := &App{
 		runtime:           runtime,
@@ -138,6 +147,8 @@ func New(notifier *Notifier) *Services {
 		Insights:   NewInsightsService(metricsStore, reg),
 		Document:   NewDocumentService(),
 		Privacy:    NewPrivacyService(toolingService),
+		Presets:    &PresetService{service: presetService},
+		MCP:        newMCPService(),
 	}
 }
 

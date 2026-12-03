@@ -18,6 +18,7 @@ const recipePollInterval = 20 * time.Millisecond
 type runFlags struct {
 	inputs  []string
 	outDir  string
+	preset  string
 	options map[string]any
 	asJSON  bool
 }
@@ -34,6 +35,7 @@ func parseRunFlags(name string, args []string) (runFlags, error) {
 	flags.Var(&rawInputs, "input", "input path; repeat for every input")
 	flags.Var(&rawOptions, "option", "tool or recipe option as key=value; repeat for every option")
 	outDir := flags.String("out", "", "output directory")
+	preset := flags.String("preset", "", "stored tool preset to start from; --option values win")
 	asJSON := flags.Bool("json", false, "print one machine-readable JSON object on stdout")
 
 	if err := flags.Parse(args); err != nil {
@@ -51,7 +53,7 @@ func parseRunFlags(name string, args []string) (runFlags, error) {
 		return runFlags{}, err
 	}
 
-	return runFlags{inputs: rawInputs, outDir: strings.TrimSpace(*outDir), options: options, asJSON: *asJSON}, nil
+	return runFlags{inputs: rawInputs, outDir: strings.TrimSpace(*outDir), preset: strings.TrimSpace(*preset), options: options, asJSON: *asJSON}, nil
 }
 
 // runTool plans and runs one tool on the shared job engine, then waits for the

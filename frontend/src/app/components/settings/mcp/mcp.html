@@ -1,0 +1,329 @@
+<section class="panel settings-mcp" aria-labelledby="settings-mcp-title">
+  <div class="panel-head">
+    <div class="settings-mcp-head">
+      <h2 id="settings-mcp-title" class="panel-title">
+        {{ i18n.t('settings.mcp.title') }}
+      </h2>
+      <p class="panel-sub">{{ i18n.t('settings.mcp.sub') }}</p>
+    </div>
+    <span class="badge badge-neutral">{{ i18n.t('settings.mcp.badge') }}</span>
+  </div>
+
+  <div class="settings-mcp-body">
+    <p class="settings-mcp-explanation">
+      {{ i18n.t('settings.mcp.explanation') }}
+    </p>
+
+    @if (loading()) {
+      <p class="settings-mcp-help" role="status">
+        {{ i18n.t('settings.mcp.loading') }}
+      </p>
+    }
+
+    @if (errorMessage(); as message) {
+      <div class="banner banner-warning settings-mcp-banner" role="alert">
+        <lucide-icon
+          [img]="alertIcon"
+          [size]="16"
+          [strokeWidth]="1.75"
+          aria-hidden="true"
+        ></lucide-icon>
+        <span class="settings-mcp-error">
+          <strong>{{ message }}</strong>
+          @if (errorDetail(); as detail) {
+            <span class="mono">{{ detail }}</span>
+          }
+        </span>
+      </div>
+    }
+
+    @if (config(); as mcpConfig) {
+      <div class="settings-mcp-block">
+        <h3 class="settings-mcp-title">
+          {{ i18n.t('settings.mcp.configPath.title') }}
+        </h3>
+        <code class="settings-mcp-path mono">{{ mcpConfig.configPath || '—' }}</code>
+        <p class="settings-mcp-help">
+          {{ i18n.t('settings.mcp.configPath.help') }}
+        </p>
+      </div>
+
+      <div class="settings-mcp-block">
+        <div class="settings-mcp-block-head">
+          <div>
+            <h3 class="settings-mcp-title">
+              {{ i18n.t('settings.mcp.roots.title') }}
+            </h3>
+            <p class="settings-mcp-help">
+              {{ i18n.t('settings.mcp.roots.help') }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="busy()"
+            (click)="addRoot()"
+          >
+            <lucide-icon
+              [img]="folderIcon"
+              [size]="14"
+              [strokeWidth]="1.75"
+              aria-hidden="true"
+            ></lucide-icon>
+            {{ i18n.t('settings.mcp.roots.add') }}
+          </button>
+        </div>
+
+        @if (allowedRoots().length === 0) {
+          <p class="settings-mcp-help settings-mcp-empty">
+            {{ i18n.t('settings.mcp.roots.empty') }}
+          </p>
+        } @else {
+          <ul class="settings-mcp-list" [attr.aria-label]="i18n.t('settings.mcp.roots.title')">
+            @for (root of allowedRoots(); track root) {
+              <li class="settings-mcp-row">
+                <code class="settings-mcp-path mono">{{ root }}</code>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  [disabled]="busy()"
+                  [attr.aria-label]="i18n.t('settings.mcp.roots.removeAria', { path: root })"
+                  (click)="removeRoot(root)"
+                >
+                  {{ i18n.t('settings.mcp.roots.remove') }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="settings-mcp-block">
+        <h3 class="settings-mcp-title">
+          {{ i18n.t('settings.mcp.grants.title') }}
+        </h3>
+        <p class="settings-mcp-help">{{ i18n.t('settings.mcp.grants.help') }}</p>
+
+        <div class="settings-mcp-grants">
+          <div class="settings-mcp-grant">
+            <h4 class="settings-mcp-subtitle">
+              {{ i18n.t('settings.mcp.grants.allow') }}
+            </h4>
+            <div class="settings-mcp-add">
+              <label
+                class="settings-mcp-visually-hidden"
+                for="settings-mcp-allow-input"
+              >
+                {{ i18n.t('settings.mcp.grants.allowPlaceholder') }}
+              </label>
+              <input
+                id="settings-mcp-allow-input"
+                class="input mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="allowDraft()"
+                [placeholder]="i18n.t('settings.mcp.grants.allowPlaceholder')"
+                [disabled]="busy()"
+                (input)="onDraftInput('allow', $event)"
+                (keydown.enter)="addGrant('allow')"
+              />
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="busy()"
+                (click)="addGrant('allow')"
+              >
+                {{ i18n.t('settings.mcp.grants.add') }}
+              </button>
+            </div>
+
+            <ul class="settings-mcp-list" [attr.aria-label]="grantListLabel('allow')">
+              @if (allow().length === 0) {
+                <li class="settings-mcp-help settings-mcp-empty">
+                  {{ i18n.t('settings.mcp.grants.empty') }}
+                </li>
+              }
+              @for (entry of allow(); track entry) {
+                <li class="settings-mcp-row">
+                  <code class="mono">{{ entry }}</code>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    [disabled]="busy()"
+                    [attr.aria-label]="
+                      i18n.t('settings.mcp.grants.removeAria', {
+                        entry: entry,
+                        list: i18n.t('settings.mcp.grants.allow')
+                      })
+                    "
+                    (click)="removeGrant('allow', entry)"
+                  >
+                    {{ i18n.t('settings.mcp.grants.remove') }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div class="settings-mcp-grant">
+            <h4 class="settings-mcp-subtitle">
+              {{ i18n.t('settings.mcp.grants.deny') }}
+            </h4>
+            <div class="settings-mcp-add">
+              <label
+                class="settings-mcp-visually-hidden"
+                for="settings-mcp-deny-input"
+              >
+                {{ i18n.t('settings.mcp.grants.denyPlaceholder') }}
+              </label>
+              <input
+                id="settings-mcp-deny-input"
+                class="input mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="denyDraft()"
+                [placeholder]="i18n.t('settings.mcp.grants.denyPlaceholder')"
+                [disabled]="busy()"
+                (input)="onDraftInput('deny', $event)"
+                (keydown.enter)="addGrant('deny')"
+              />
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="busy()"
+                (click)="addGrant('deny')"
+              >
+                {{ i18n.t('settings.mcp.grants.add') }}
+              </button>
+            </div>
+
+            <ul class="settings-mcp-list" [attr.aria-label]="grantListLabel('deny')">
+              @if (deny().length === 0) {
+                <li class="settings-mcp-help settings-mcp-empty">
+                  {{ i18n.t('settings.mcp.grants.empty') }}
+                </li>
+              }
+              @for (entry of deny(); track entry) {
+                <li class="settings-mcp-row">
+                  <code class="mono">{{ entry }}</code>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    [disabled]="busy()"
+                    [attr.aria-label]="
+                      i18n.t('settings.mcp.grants.removeAria', {
+                        entry: entry,
+                        list: i18n.t('settings.mcp.grants.deny')
+                      })
+                    "
+                    (click)="removeGrant('deny', entry)"
+                  >
+                    {{ i18n.t('settings.mcp.grants.remove') }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-mcp-block">
+        <h3 class="settings-mcp-title">
+          {{ i18n.t('settings.mcp.defaults.title') }}
+        </h3>
+        <p class="settings-mcp-help">
+          {{ i18n.t('settings.mcp.defaults.help') }}
+        </p>
+
+        <div class="settings-mcp-defaults">
+          <div>
+            <span class="settings-mcp-subtitle">
+              {{ i18n.t('settings.mcp.defaults.allow') }}
+            </span>
+            <ul class="settings-mcp-chips">
+              @for (entry of defaultAllow(); track entry) {
+                <li><code class="mono">{{ entry }}</code></li>
+              }
+            </ul>
+          </div>
+          <div>
+            <span class="settings-mcp-subtitle">
+              {{ i18n.t('settings.mcp.defaults.deny') }}
+            </span>
+            <ul class="settings-mcp-chips">
+              @for (entry of defaultDeny(); track entry) {
+                <li><code class="mono">{{ entry }}</code></li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm settings-mcp-reset"
+          [disabled]="busy()"
+          (click)="openResetConfirm()"
+        >
+          <lucide-icon
+            [img]="resetIcon"
+            [size]="14"
+            [strokeWidth]="1.75"
+            aria-hidden="true"
+          ></lucide-icon>
+          {{ i18n.t('settings.mcp.reset') }}
+        </button>
+      </div>
+
+      <div class="banner banner-info settings-mcp-restart" role="note">
+        <div class="settings-mcp-restart-copy">
+          <strong>{{ i18n.t('settings.mcp.restart.title') }}</strong>
+          <p class="settings-mcp-help">{{ i18n.t('settings.mcp.restart.body') }}</p>
+          <code class="settings-mcp-path mono">{{ mcpConfig.serveCommand }}</code>
+        </div>
+      </div>
+    }
+  </div>
+</section>
+
+@if (confirmResetOpen()) {
+  <div
+    class="settings-mcp-dialog-backdrop"
+    aria-hidden="true"
+    (click)="cancelResetConfirm()"
+  ></div>
+  <div
+    class="settings-mcp-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-mcp-reset-title"
+    aria-describedby="settings-mcp-reset-body"
+    tabindex="-1"
+    (keydown.escape)="cancelResetConfirm()"
+  >
+    <h2 id="settings-mcp-reset-title" class="settings-mcp-dialog-title">
+      {{ i18n.t('settings.mcp.reset.confirmTitle') }}
+    </h2>
+    <p id="settings-mcp-reset-body" class="settings-mcp-dialog-body">
+      {{ i18n.t('settings.mcp.reset.confirmBody') }}
+    </p>
+    <div class="settings-mcp-dialog-actions">
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        (click)="cancelResetConfirm()"
+      >
+        {{ i18n.t('settings.mcp.reset.confirmCancel') }}
+      </button>
+      <button
+        #confirmResetButton
+        type="button"
+        class="btn btn-primary btn-sm"
+        (click)="confirmReset()"
+      >
+        {{ i18n.t('settings.mcp.reset.confirmAction') }}
+      </button>
+    </div>
+  </div>
+}

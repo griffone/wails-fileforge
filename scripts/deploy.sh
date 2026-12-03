@@ -116,7 +116,7 @@ if [[ "$DRY_RUN" == 1 ]]; then
 would run:
   task verify
   task verify:frontend
-  bump wails.json, build/config.yml, build/windows/info.json -> $VERSION
+  bump wails.json, build/config.yml, build/windows/info.json, build/linux/nfpm/nfpm.yaml -> $VERSION
   git commit -m "chore(release): $VERSION"
 EOF
 if [[ "$BASE_BRANCH" != "main" ]]; then
@@ -168,6 +168,7 @@ def sub_file(path, pattern, replacement):
 sub_file("wails.json", r'"version": "[^"]*"', f'"version": "{version}"')
 sub_file("build/config.yml", r'^(  version: )"[^"]*"', rf'\g<1>"{version}"')
 sub_file("build/windows/info.json", r'"(file_version|ProductVersion)": "[^"]*"', rf'"\1": "{version}"')
+sub_file("build/linux/nfpm/nfpm.yaml", r'^(version: )"[^"]*"', rf'\g<1>"{version}"')
 
 json.load(open("wails.json"))
 json.load(open("build/windows/info.json"))
@@ -175,7 +176,7 @@ PY
 go test ./internal/version/ -count=1
 
 step "Committing the release bump"
-git add wails.json build/config.yml build/windows/info.json
+git add wails.json build/config.yml build/windows/info.json build/linux/nfpm/nfpm.yaml
 git commit -m "chore(release): $VERSION"
 
 step "Merging into main"

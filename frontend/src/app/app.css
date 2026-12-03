@@ -19,3 +19,79 @@
   line-height: 1;
 }
 
+/* Pinned destinations sit above the collapsible groups with the same item
+   rhythm as before. The rail's own 16px gap separates the block from groups. */
+.rail-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A real button, so Enter/Space toggle and focus stays put. It borrows the
+   group label typography from the global shell styles. */
+.rail-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rail-group-toggle:hover {
+  background: var(--surface-2);
+}
+
+.rail-group-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.rail-group-toggle .rail-group-label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.rail-group-count {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.rail-group-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+  transition: transform 150ms ease;
+}
+
+.rail-group-toggle[aria-expanded='true'] .rail-group-chevron {
+  transform: rotate(180deg);
+}
+
+.rail-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail-group-items[hidden] {
+  display: none;
+}
+
+

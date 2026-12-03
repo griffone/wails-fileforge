@@ -36,6 +36,13 @@ export function GetAutomationStatus(): $CancellablePromise<models$0.AutomationSt
 }
 
 /**
+ * InstallAutomationTemplate creates the template rules as disabled rules.
+ */
+export function InstallAutomationTemplate(request: models$0.AutomationTemplateInstallRequest): $CancellablePromise<models$0.InstallAutomationTemplateResponse> {
+    return $Call.ByName("fileforge-desktop/internal/app.AutomationService.InstallAutomationTemplate", request);
+}
+
+/**
  * ListAutomationRules lists the saved watch-folder rules with their current
  * runtime state (watching, stopped or degraded).
  */
@@ -52,12 +59,27 @@ export function ListAutomationRuns(limit: number): $CancellablePromise<models$0.
 }
 
 /**
+ * ListAutomationTemplates lists the built-in automation templates.
+ */
+export function ListAutomationTemplates(): $CancellablePromise<models$0.ListAutomationTemplatesResponse> {
+    return $Call.ByName("fileforge-desktop/internal/app.AutomationService.ListAutomationTemplates");
+}
+
+/**
  * PreviewAutomationRule returns the planned organize moves for a rule without
  * moving, creating or recording anything. A successful preview of the saved
  * configuration is what allows an organize rule to be enabled.
  */
 export function PreviewAutomationRule(rule: models$0.AutomationRule): $CancellablePromise<models$0.AutomationOrganizePreviewResponse> {
     return $Call.ByName("fileforge-desktop/internal/app.AutomationService.PreviewAutomationRule", rule);
+}
+
+/**
+ * PreviewAutomationTemplate resolves the rules a template would install into a
+ * folder without writing anything.
+ */
+export function PreviewAutomationTemplate(request: models$0.AutomationTemplateInstallRequest): $CancellablePromise<models$0.PreviewAutomationTemplateResponse> {
+    return $Call.ByName("fileforge-desktop/internal/app.AutomationService.PreviewAutomationTemplate", request);
 }
 
 /**

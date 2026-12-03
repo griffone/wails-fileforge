@@ -87,6 +87,13 @@
         </div>
 
         <div class="panel-body">
+          <app-preset-bar
+            [toolId]="presetToolId"
+            [currentOptions]="presetOptions()"
+            [busy]="isSubmitting() || isPolling()"
+            (apply)="applyPresetOptions($event)"
+          ></app-preset-bar>
+
           <div class="field">
             <span class="label" id="image-resize-mode-label">{{ i18n.t('imageResize.mode.label') }}</span>
             <div class="preset-grid fit-grid" role="group" aria-labelledby="image-resize-mode-label">

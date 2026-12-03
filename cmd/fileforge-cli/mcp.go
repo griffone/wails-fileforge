@@ -79,6 +79,7 @@ func runMCPServe(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		Registry: stack.registry,
 		Tooling:  stack.tooling,
 		Recipes:  stack.recipes,
+		Presets:  stack.presets,
 		Policy:   policy,
 		Grants:   grants,
 		Audit:    mcp.NewAuditLog(mcp.AuditPath(dir)),

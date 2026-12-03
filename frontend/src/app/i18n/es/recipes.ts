@@ -61,4 +61,33 @@ export const recipesEs = {
   'recipes.archive_document.step.verify.name': 'Calcular y verificar',
   'recipes.archive_document.step.verify.detail':
     'Firma PDF, marcador PDF/A, número de páginas y SHA-256',
+  'recipes.id_photo.inputLabel': '1 retrato',
+  'recipes.id_photo.highlights': [
+    'Preajustes AR / UE / EE. UU.',
+    'Tamaño exacto a 300 DPI',
+    'Hoja de impresión + guías de corte',
+  ],
+  'recipes.id_photo.step.detect.name': 'Detectar el rostro',
+  'recipes.id_photo.step.detect.detail':
+    'Análisis YuNet local; el rostro más grande es el sujeto',
+  'recipes.id_photo.step.background.name': 'Reemplazar el fondo',
+  'recipes.id_photo.step.background.detail':
+    'Eliminación local del fondo y luego el color plano elegido',
+  'recipes.id_photo.step.compose.name': 'Componer los resultados',
+  'recipes.id_photo.step.compose.detail':
+    'Foto exacta a 300 DPI y hojas de impresión con guías de corte',
+  'recipes.scan_to_pdf.inputLabel': '1+ imágenes',
+  'recipes.scan_to_pdf.highlights': [
+    'Imágenes a un PDF',
+    'OCR local',
+    'Páginas verificadas',
+  ],
+  'recipes.scan_to_pdf.step.images.name': 'Combinar los escaneos',
+  'recipes.scan_to_pdf.step.images.detail':
+    'Una imagen por página con el tamaño elegido',
+  'recipes.scan_to_pdf.step.ocr.name': 'Hacerlo buscable',
+  'recipes.scan_to_pdf.step.ocr.detail':
+    'Rasteriza y reconoce texto localmente',
+  'recipes.scan_to_pdf.step.verify.name': 'Verificar el número de páginas',
+  'recipes.scan_to_pdf.step.verify.detail': 'Una página por imagen de origen',
 };

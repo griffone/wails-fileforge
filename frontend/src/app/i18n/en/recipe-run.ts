@@ -50,12 +50,27 @@ export const recipeRunEn = {
   'recipeRun.option.targetSizeBytes': 'Target size',
   'recipeRun.option.variantPreset': 'Variant preset',
   'recipeRun.option.writeSidecar': 'SHA-256 sidecar',
+  'recipeRun.option.preset': 'Document preset',
+  'recipeRun.option.background': 'Background',
+  'recipeRun.option.copies': 'Copies',
+  'recipeRun.option.sheet': 'Print sheet',
+  'recipeRun.option.expand': 'Face margin',
   'recipeRun.option.help.targetSizeBytes':
     'Best effort: the output may stay above the target.',
   'recipeRun.option.help.variantPreset':
     'Widths are capped at the source width; images are never upscaled.',
   'recipeRun.option.help.writeSidecar':
     'Write <pdf>.sha256 next to the PDF with a `hash  filename` line.',
+  'recipeRun.option.help.preset':
+    'The exact print size at 300 DPI follows the selected document.',
+  'recipeRun.option.help.background':
+    'The background is replaced with this plain color. AR and US expect white.',
+  'recipeRun.option.help.copies':
+    'Photos to place on the 10 × 15 cm sheets; extra copies add another sheet.',
+  'recipeRun.option.help.sheet':
+    'One 10 × 15 cm sheet holds as many photos as fit without scaling.',
+  'recipeRun.option.help.expand':
+    'Extra room around the detected face so the crown and chin are not clipped.',
   'recipeRun.option.error.required': 'Enter a value for {label}.',
   'recipeRun.option.error.integer': '{label} must be a whole number{unit}.',
   'recipeRun.option.error.enum': '{label} must be one of: {values}.',
@@ -64,6 +79,13 @@ export const recipeRunEn = {
   'recipeRun.choice.standard': '1600 / 800 px',
   'recipeRun.choice.compact': '1200 / 600 px',
   'recipeRun.choice.large': '2400 / 1200 px',
+  'recipeRun.choice.ar': 'Argentina DNI — 40 × 40 mm',
+  'recipeRun.choice.eu': 'EU / Schengen — 35 × 45 mm',
+  'recipeRun.choice.us': 'United States — 2 × 2 in (50.8 × 50.8 mm)',
+  'recipeRun.choice.white': 'White',
+  'recipeRun.choice.light-gray': 'Light gray',
+  'recipeRun.choice.light-blue': 'Light blue',
+  'recipeRun.choice.10x15': '10 × 15 cm at 300 DPI',
   'recipeRun.target.invalid': 'Enter a target size larger than 0 MB.',
   'recipeRun.target.help':
     'Best effort: the recipe gets as close as the source allows.',

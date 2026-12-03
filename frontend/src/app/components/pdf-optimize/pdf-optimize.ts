@@ -8,6 +8,7 @@ import {
 } from 'lucide-angular';
 
 import {
+  BYTES_PER_MB,
   DESTINATION_PRESETS,
   DestinationPreset,
   MAX_TARGET_MB,
@@ -21,6 +22,7 @@ import { FileDrop } from '../file-drop/file-drop';
 import { JobCard } from '../job-card/job-card';
 import { FileQueue } from '../tool-flow/file-queue';
 import { OutputPlanCard } from '../tool-flow/output-plan-card';
+import { PresetBarComponent } from '../tool-flow/preset-bar/preset-bar';
 import { ResultCard, RunAgainStartedEvent } from '../tool-flow/result-card';
 import { OpenWindowAction } from '../open-window-action/open-window-action';
 import { DropIntakeService } from '../../services/drop-intake.service';
@@ -159,6 +161,7 @@ function characterCount(value: string): number {
     OutputPlanCard,
     ResultCard,
     JobCard,
+    PresetBarComponent,
   ],
   templateUrl: './pdf-optimize.html',
   styleUrl: './pdf-optimize.css',
@@ -246,6 +249,7 @@ export class PdfOptimize implements OnDestroy, OnInit {
   readonly verificationUnavailable = this.job.verificationUnavailable;
 
   readonly destinationPresets = DESTINATION_PRESETS;
+  readonly presetToolId = PDF_OPTIMIZE_TOOL_ID;
 
   readonly compress = signal(true);
   readonly targetMb = signal<number | null>(null);
@@ -254,6 +258,30 @@ export class PdfOptimize implements OnDestroy, OnInit {
   readonly targetSizeBytes = computed(() =>
     mbToTargetBytes(this.targetMb()),
   );
+
+  /**
+   * Current option values in the tool's own keys, so a preset saved from this
+   * page is exactly what the planner would receive.
+   */
+  readonly presetOptions = computed<Record<string, unknown>>(() => {
+    const options: Record<string, unknown> = {};
+
+    // Compression defaults to on in the backend, so only the opt-out is sent.
+    if (!this.compress()) {
+      options['compress'] = false;
+    }
+
+    if (this.hasTarget()) {
+      options['targetSizeBytes'] = this.targetSizeBytes();
+    }
+
+    const metadata = this.metadataPayload();
+    if (Object.keys(metadata).length > 0) {
+      options['metadata'] = metadata;
+    }
+
+    return options;
+  });
 
   readonly hasTarget = computed(() => this.targetSizeBytes() > 0);
 
@@ -582,6 +610,47 @@ export class PdfOptimize implements OnDestroy, OnInit {
     this.job.schedulePlanRefresh(PLAN_DEBOUNCE_MS);
   }
 
+  /**
+   * Applies a validated preset to the form and re-plans. Unknown or malformed
+   * values fall back to the defaults so an old preset can never leave a stale
+   * value behind.
+   */
+  applyPresetOptions(options: Record<string, unknown>): void {
+    const defaults = defaultOptions();
+
+    this.compress.set(
+      typeof options['compress'] === 'boolean'
+        ? options['compress']
+        : defaults.compress,
+    );
+
+    const targetBytes = options['targetSizeBytes'];
+    this.targetMb.set(
+      typeof targetBytes === 'number' &&
+        Number.isFinite(targetBytes) &&
+        targetBytes > 0 &&
+        targetBytes / BYTES_PER_MB <= MAX_TARGET_MB
+        ? targetBytes / BYTES_PER_MB
+        : defaults.targetMb,
+    );
+
+    const metadata = emptyMetadata();
+    const rawMetadata = options['metadata'];
+    if (typeof rawMetadata === 'object' && rawMetadata !== null) {
+      const record = rawMetadata as Record<string, unknown>;
+      for (const field of METADATA_FIELDS) {
+        const value = record[field.key];
+        if (typeof value === 'string') {
+          metadata[field.key] = value.slice(0, METADATA_MAX_LENGTH);
+        }
+      }
+    }
+    this.metadata.set(metadata);
+
+    this.actionMessage.set('');
+    this.schedulePlan();
+  }
+
   private currentOptions(): PdfOptimizeOptions {
     return {
       compress: this.compress(),
@@ -599,28 +668,12 @@ export class PdfOptimize implements OnDestroy, OnInit {
 
   private buildRequest(): JobRequest {
     const paths = this.selectedPaths();
-    const options: Record<string, unknown> = {};
-
-    // Compression defaults to on in the backend, so only the opt-out is sent.
-    if (!this.compress()) {
-      options['compress'] = false;
-    }
-
-    if (this.hasTarget()) {
-      options['targetSizeBytes'] = this.targetSizeBytes();
-    }
-
-    const metadata = this.metadataPayload();
-    if (Object.keys(metadata).length > 0) {
-      options['metadata'] = metadata;
-    }
-
     return {
       toolId: PDF_OPTIMIZE_TOOL_ID,
       mode: paths.length > 1 ? 'batch' : 'single',
       inputPaths: [...paths],
       outputDir: this.outputDir(),
-      options,
+      options: { ...this.presetOptions() },
     };
   }
 

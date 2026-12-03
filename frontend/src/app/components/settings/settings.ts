@@ -43,6 +43,7 @@ import {
 import { formatBytes } from '../../utils/format';
 import { SettingsUpdates } from './settings-updates/settings-updates';
 import { SettingsPrivacy } from './privacy/privacy';
+import { SettingsMCP } from './mcp/mcp';
 import { TrashHistory } from './trash-history/trash-history';
 
 /** Shared with the Home onboarding strip. */
@@ -69,7 +70,14 @@ const INSIGHTS_RANGES: ReadonlyArray<{
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, TrashHistory, SettingsUpdates, SettingsPrivacy],
+  imports: [
+    RouterLink,
+    LucideAngularModule,
+    TrashHistory,
+    SettingsUpdates,
+    SettingsPrivacy,
+    SettingsMCP,
+  ],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
