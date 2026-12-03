@@ -674,3 +674,47 @@ body {
 .post-f { right: 12mm; bottom: 12mm; width: 34mm; height: 40mm; }
 
 .sheet-f svg, .post-f svg { display: block; width: 100%; height: 100%; }
+
+/* Page 9 breathing room */
+.rule-note { bottom: 15mm; }
+
+/* Page 13 material study */
+.graphic-sheet { width: 135mm; height: 160mm; right: -12mm; top: 18mm; }
+.graphic-fold { width: 135mm; height: 160mm; right: -12mm; top: 18mm; }
+.sheet-f { left: 18mm; bottom: 34mm; width: 55mm; height: 64mm; }
+.sheet-line { position: absolute; left: 18mm; right: 18mm; bottom: 20mm; border-top: 0.7mm solid var(--ember); }
+
+/* Page 19 campaign set */
+.campaign-grid { grid-template-columns: repeat(3, 1fr); gap: 7mm; align-items: stretch; }
+.post { height: 128mm; }
+.post .post-inner { inset: 7mm; }
+.post-shot-frame { border: 0.2mm solid rgba(244, 241, 234, 0.2); background: #0b0d10; }
+.post-shot-frame img { display: block; width: 100%; height: auto; }
+.post-stat { margin-top: 2mm; font-size: 46pt; font-weight: 700; line-height: 0.9; letter-spacing: -0.05em; }
+.post-stat span { margin-left: 2mm; font-family: var(--mono); font-size: 6pt; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.post-list { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 4mm; font-family: var(--mono); font-size: 5.4pt; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(28, 16, 5, 0.78); }
+.post-list span { display: flex; justify-content: space-between; border-top: 0.2mm solid rgba(28, 16, 5, 0.22); padding-top: 1mm; }
+.post-list b { font-weight: 500; }
+.post-bottom { margin: 0; font-size: 16pt; line-height: 1; }
+.post-f { position: static; width: 44mm; height: 50mm; align-self: flex-end; }
+
+.post-b .post-inner, .post-c .post-inner { justify-content: space-between; }
+
+/* Page 13: labelled gesture board */
+.gesture-board { position: absolute; right: 18mm; top: 32mm; width: 125mm; }
+.gesture-row { display: grid; grid-template-columns: 38mm 1fr; gap: 6mm; align-items: center; min-height: 45mm; padding: 3mm 0; border-top: 0.2mm solid var(--line-dark); }
+.gesture-label p { margin: 1.5mm 0 0; font-size: 8pt; line-height: 1.4; color: var(--smoke); }
+.gesture-art { height: 39mm; border: 0.2mm solid var(--line-dark); background: var(--obsidian-2); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.mini-sheet { position: relative; width: 34mm; height: 30mm; background: var(--paper); clip-path: polygon(0 0, 78% 0, 100% 22%, 100% 100%, 0 100%); }
+.mini-grid { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(23,21,18,.08) 0.15mm, transparent 0.15mm), linear-gradient(to bottom, rgba(23,21,18,.08) 0.15mm, transparent 0.15mm); background-size: 6mm 6mm; }
+.mini-f { position: absolute; left: 5mm; bottom: 4mm; width: 14mm; height: 16mm; }
+.ember-sample { position: relative; width: 82%; border-top: 1.4mm solid var(--ember); }
+.ember-sample::after { content: ""; position: absolute; right: 0; top: -2.4mm; width: 2.4mm; height: 2.4mm; background: var(--ember); }
+.grid-sample { position: relative; width: 32mm; height: 32mm; border: 0.2mm solid rgba(244,241,234,.3); background-image: linear-gradient(to right, rgba(244,241,234,.12) 0.15mm, transparent 0.15mm), linear-gradient(to bottom, rgba(244,241,234,.12) 0.15mm, transparent 0.15mm); background-size: 8mm 8mm; }
+.grid-f { position: absolute; left: 9mm; bottom: 7mm; width: 14mm; height: 16mm; }
+.mini-f svg, .grid-f svg { display: block; width: 100%; height: 100%; }
+.post-icon { align-self: flex-end; width: 32mm; height: 32mm; filter: drop-shadow(0 4mm 8mm rgba(56,45,28,.25)); }
+.post-icon img { width: 100%; height: 100%; display: block; }
+
+.post-group { display: flex; flex-direction: column; gap: 8mm; }
+.grid-sample { background-image: linear-gradient(to right, rgba(244,241,234,.22) 0.18mm, transparent 0.18mm), linear-gradient(to bottom, rgba(244,241,234,.22) 0.18mm, transparent 0.18mm); background-size: 7mm 7mm; }
