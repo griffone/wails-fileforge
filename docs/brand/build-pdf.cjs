@@ -50,30 +50,38 @@ function resolveChrome() {
     headless: "new",
     args: ["--no-sandbox", "--allow-file-access-from-files", "--disable-gpu"],
   });
-  const page = await browser.newPage();
-  await page.goto(pathToFileURL(path.join(__dirname, "manual.html")).href, {
-    waitUntil: "networkidle0",
-  });
-  await page.evaluate(() => document.fonts.ready);
-  const broken = await page.evaluate(() =>
-    Array.from(document.images)
-      .filter((image) => !image.complete || image.naturalWidth === 0)
-      .map((image) => image.currentSrc),
-  );
-  if (broken.length > 0) {
-    await browser.close();
-    console.error("Broken images:\n" + broken.join("\n"));
-    process.exit(1);
-  }
+  const books = [
+    { html: "manual.html", pdf: "brand-manual.pdf" },
+    { html: "manual-es.html", pdf: "brand-manual-es.pdf" },
+  ];
 
-  await page.pdf({
-    path: path.join(__dirname, "brand-manual.pdf"),
-    width: "297mm",
-    height: "210mm",
-    printBackground: true,
-    margin: { top: 0, right: 0, bottom: 0, left: 0 },
-    preferCSSPageSize: true,
-  });
+  for (const book of books) {
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(path.join(__dirname, book.html)).href, {
+      waitUntil: "networkidle0",
+    });
+    await page.evaluate(() => document.fonts.ready);
+    const broken = await page.evaluate(() =>
+      Array.from(document.images)
+        .filter((image) => !image.complete || image.naturalWidth === 0)
+        .map((image) => image.currentSrc),
+    );
+    if (broken.length > 0) {
+      await browser.close();
+      console.error(`Broken images in ${book.html}:\n` + broken.join("\n"));
+      process.exit(1);
+    }
+
+    await page.pdf({
+      path: path.join(__dirname, book.pdf),
+      width: "297mm",
+      height: "210mm",
+      printBackground: true,
+      margin: { top: 0, right: 0, bottom: 0, left: 0 },
+      preferCSSPageSize: true,
+    });
+    await page.close();
+    console.log(`Wrote docs/brand/${book.pdf}`);
+  }
   await browser.close();
-  console.log("Wrote docs/brand/brand-manual.pdf");
 })();

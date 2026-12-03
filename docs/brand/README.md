@@ -1,8 +1,9 @@
 # FileForge Brand Book
 
-The 20-page A4 landscape brand book for FileForge.
+The 20-page A4 landscape brand book for FileForge, in English and Spanish.
 
-Open [`brand-manual.pdf`](brand-manual.pdf).
+- English: [`brand-manual.pdf`](brand-manual.pdf)
+- Spanish: [`brand-manual-es.pdf`](brand-manual-es.pdf)
 
 ## What it covers
 
@@ -21,7 +22,9 @@ It is a brand document, not a release note.
 
 | Item | Path |
 | --- | --- |
-| Book source | `manual.html`, `manual.css` |
+| English source | `manual.html` |
+| Spanish source | `manual-es.html` |
+| Shared layout | `manual.css` |
 | Screenshots | `assets/img/` — captured from the shipping desktop app |
 | Icon and surfaces | `assets/img/appicon.png`, `favicon.svg`, `installer-header.png` |
 | Fonts | `assets/fonts/` — Archivo, Instrument Serif, IBM Plex Mono + OFL licences |
@@ -39,6 +42,8 @@ From the repository root:
 node docs/brand/build-pdf.cjs
 ```
 
+The script builds both editions: `brand-manual.pdf` and `brand-manual-es.pdf`.
+
 Requirements:
 
 - `frontend/node_modules` installed (`npm install` in `frontend/`).
@@ -48,6 +53,10 @@ Requirements:
 
 ## Output
 
+- Files: `brand-manual.pdf` (English), `brand-manual-es.pdf` (Spanish).
 - Format: A4 landscape, 297 × 210 mm.
-- Pages: 20.
+- Pages: 20 per edition.
 - PDF producer: Chromium print-to-PDF, backgrounds included.
+
+The Spanish edition keeps the same layout and assets. Product screenshots stay
+in the app's interface language; only the book copy is translated.
