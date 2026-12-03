@@ -651,3 +651,26 @@ body {
 .signature-mark { width: 148mm; height: 148mm; right: -10mm; top: 24mm; }
 .craft .lockup { width: 100%; padding: 5mm 6mm; }
 .craft .lockup-word { font-size: 14pt; }
+
+/* Fixes: pages 7, 9, 13, 19, 20 */
+.voice-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 16mm; border-top: 0.2mm solid var(--line-dark); padding-top: 4mm; }
+.voice-lists .voice-say, .voice-lists .voice-never { position: static; width: auto; }
+.voice-lists .q { font-size: 11.4pt; line-height: 1.55; }
+.signature-mark { width: 128mm; height: 128mm; right: 6mm; top: 30mm; }
+.graphic-sheet { width: 92mm; height: 120mm; right: 18mm; top: 28mm; background: var(--paper); box-shadow: 0 14mm 30mm -18mm rgba(0,0,0,.7); }
+.sheet-grid { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(23,21,18,.08) 0.18mm, transparent 0.18mm), linear-gradient(to bottom, rgba(23,21,18,.08) 0.18mm, transparent 0.18mm); background-size: 12.5mm 12.5mm; }
+.sheet-f { position: absolute; left: 12mm; bottom: 10mm; width: 38mm; height: 46mm; }
+.graphic-fold { width: 92mm; height: 120mm; right: 18mm; top: 28mm; background: #ddd3c4; clip-path: polygon(72% 0, 100% 22%, 72% 22%); }
+.graphic-line { right: 18mm; bottom: 40mm; width: 110mm; }
+.graphic-f { display: none; }
+.post { height: 123mm; }
+.post-shot { display: none; }
+.post-f { position: absolute; right: 8mm; bottom: 8mm; width: 38mm; height: 45mm; }
+.closing-mark { width: 95mm; height: 95mm; right: 22mm; left: auto; top: 55mm; }
+.closing-title { left: 18mm; bottom: 64mm; width: 158mm; font-size: 52pt; }
+.closing-rule { position: absolute; left: 18mm; bottom: 42mm; width: 36mm; border-top: 0.6mm solid var(--ember); }
+
+.sheet-f { left: 14mm; bottom: 16mm; width: 34mm; height: 42mm; }
+.post-f { right: 12mm; bottom: 12mm; width: 34mm; height: 40mm; }
+
+.sheet-f svg, .post-f svg { display: block; width: 100%; height: 100%; }
