@@ -15,8 +15,20 @@ generated or claimed here.
 | --- | --- | --- | --- |
 | Windows | NSIS writes `Software\Classes\.<ext>` and a `FileForge.<Type>` class per extension; uninstall restores the previous association and removes the class. `application.Options.FileAssociations` tells Wails which argv[1] values are files. | `common:ApplicationOpenedWithFile`; the filename is held until the frontend listener is ready. argv is parsed too, so a multi-file launch still queues in order. | Multiple paths queue in argv order; duplicate delivery from the event and argv collapses. |
 | Linux (deb/rpm/pacman) | The packaged `.desktop` file lists `MimeType` and uses `Exec=fileforge-desktop %u`; `application/x-fileforge-document` for `.ffdoc` ships in `/usr/share/mime/packages/`. | `os.Args` is parsed at startup. `file://` URLs and plain paths are accepted; flags, missing paths and directories are ignored. | Multiple paths queue in argv order. |
-| Linux (AppImage) | The AppImage embeds the same `.desktop` entry, so standard MIME types integrate after the user installs or integrates the image. | Same argv parser. | Same as above. The custom `.ffdoc` MIME XML is not installed system-wide by the AppImage, so `.ffdoc` association depends on the host or an AppImage integration tool. |
+| Linux (AppImage) | On first launch the AppImage installs a per-user `.desktop` entry and icon, so panels and docks can associate the window with its launcher without a separate integration step. | Same argv parser. | Same as above. The custom `.ffdoc` MIME XML is not installed system-wide by the AppImage, so `.ffdoc` association depends on the host or an AppImage integration tool. |
 | macOS | Not shipped. | The Go side listens for the Wails event, but there is no bundle document type yet. | Not applicable. |
+
+### AppImage desktop integration
+
+Running an AppImage directly does not install a system-wide launcher. On first
+launch FileForge writes
+`~/.local/share/applications/com.fileforge.desktop.desktop` and the 256 px icon
+under `~/.local/share/icons/hicolor/`, with `Exec` pointing at the AppImage
+path. KDE, GNOME and Sway can then associate the window with that entry on
+Wayland and X11 without any manual `desktop-file-install` step. The files are
+rewritten only when the AppImage moves or the entry content changes. Distro
+packages install the same entry system-wide, and packaged runs do not create
+the per-user copy.
 
 Linux intake is **cold start only**. Launching a second copy of the binary does
 not forward its argv to the already-running window; single-instance forwarding

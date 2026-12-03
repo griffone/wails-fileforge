@@ -19,8 +19,22 @@ import (
 //go:embed build/appicon.png
 var appIcon []byte
 
+// desktopIcon is the 256 px asset installed next to the user .desktop entry
+// when the app runs as an AppImage.
+//
+//go:embed build/appicon-256.png
+var desktopIcon []byte
+
+// desktopEntryTemplate is the packaged .desktop file. An AppImage run rewrites
+// its Exec line and installs the result per user, so the desktop can associate
+// the window with the launcher even when no distro package is installed.
+//
+//go:embed build/linux/com.fileforge.desktop.desktop
+var desktopEntryTemplate []byte
+
 func main() {
 	log.Printf("fileforge desktop %s", version.String())
+	myapp.EnsureAppImageDesktopIntegration(desktopIcon, desktopEntryTemplate)
 
 	notifier := myapp.NewNotifier()
 	bundle := myapp.New(notifier)
