@@ -36,7 +36,7 @@ SetCompressorDictSize 64
 ####
 !define INFO_COMPANYNAME    "FileForge"
 !define INFO_PRODUCTNAME    "FileForge Desktop"
-!define INFO_PRODUCTVERSION "1.1.0"
+!define INFO_PRODUCTVERSION "1.8.0"
 !define INFO_COPYRIGHT      "© 2026 FileForge"
 
 ####

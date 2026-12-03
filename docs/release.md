@@ -19,7 +19,9 @@ task deploy VERSION=1.5.0 -- --yes            # non-interactive
 
 `task deploy` runs the whole flow: preconditions (clean tree, `main` not
 behind, tag unused, keys present), `task verify` + `task verify:frontend`, the
-version bump in `wails.json`, `build/config.yml` and `build/windows/info.json`,
+version bump in `wails.json`, `build/config.yml`,
+`build/windows/info.json`, `build/linux/nfpm/nfpm.yaml` and
+`build/windows/nsis/project.nsi`,
 the release commit and merge, the artifacts built with the pinned key, signing
 and verification, `dist/<version>`, the tag, the push, and the GitHub release
 with its assets. It finishes by downloading the published `SHA256SUMS` and
@@ -135,11 +137,13 @@ key fails the build instead of producing a binary with an unusable trust anchor.
 ## Cutting a release
 
 1. **Bump the version.** `wails.json` is the source of truth for the release
-   version. Update `version` and `info.version`, then keep `build/config.yml`
-   and `build/windows/info.json` in sync (the version tests enforce this).
+   version. Update `version` and `info.version`, then keep `build/config.yml`,
+   `build/windows/info.json`, `build/linux/nfpm/nfpm.yaml` and
+   `build/windows/nsis/project.nsi` in sync (the version tests enforce this).
 
    ```sh
-   # edit wails.json, build/config.yml, build/windows/info.json
+   # edit wails.json, build/config.yml, build/windows/info.json,
+   #      build/linux/nfpm/nfpm.yaml, build/windows/nsis/project.nsi
    go test ./internal/version/ -count=1
    ```
 

@@ -245,9 +245,7 @@ per-desktop verification. Neither is in P4-6.
 - `.ffdoc` is plain JSON. The Linux MIME entry claims the `*.ffdoc` glob only;
   there is no magic-byte rule, so a file manager that ignores globs may not
   classify it.
-- The deb control version is `0.1.0-1` even for the 1.7.0 build:
-  `build/linux/nfpm/nfpm.yaml` hardcodes `version: "0.1.0"` and `task deploy`
-  bumps only `wails.json`, `build/config.yml` and `build/windows/info.json`. The
-  association assets inside the deb match the repo, so this does not affect the
-  verification above, but the metadata version is stale. It is a packaging
-  follow-up, not part of P4-6.
+- The deb/rpm control version comes from `build/linux/nfpm/nfpm.yaml`, which
+  `task deploy` bumps together with `wails.json`, `build/config.yml`,
+  `build/windows/info.json` and `build/windows/nsis/project.nsi`. The
+  association assets inside the deb match the repo.

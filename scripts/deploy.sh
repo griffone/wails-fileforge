@@ -116,7 +116,7 @@ if [[ "$DRY_RUN" == 1 ]]; then
 would run:
   task verify
   task verify:frontend
-  bump wails.json, build/config.yml, build/windows/info.json, build/linux/nfpm/nfpm.yaml -> $VERSION
+  bump wails.json, build/config.yml, build/windows/info.json, build/linux/nfpm/nfpm.yaml, build/windows/nsis/project.nsi -> $VERSION
   git commit -m "chore(release): $VERSION"
 EOF
 if [[ "$BASE_BRANCH" != "main" ]]; then
@@ -169,6 +169,7 @@ sub_file("wails.json", r'"version": "[^"]*"', f'"version": "{version}"')
 sub_file("build/config.yml", r'^(  version: )"[^"]*"', rf'\g<1>"{version}"')
 sub_file("build/windows/info.json", r'"(file_version|ProductVersion)": "[^"]*"', rf'"\1": "{version}"')
 sub_file("build/linux/nfpm/nfpm.yaml", r'^(version: )"[^"]*"', rf'\g<1>"{version}"')
+sub_file("build/windows/nsis/project.nsi", r'^(!define INFO_PRODUCTVERSION )"[^"]*"', rf'\g<1>"{version}"')
 
 json.load(open("wails.json"))
 json.load(open("build/windows/info.json"))

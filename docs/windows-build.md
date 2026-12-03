@@ -61,8 +61,9 @@ from `build/windows/info.json` and the `INFO_PRODUCTVERSION` define in
 `build/windows/nsis/project.nsi`; the running binary's identity is injected from
 `git describe` by `scripts/versionflags` (see the README's version identity
 section). That helper falls back to `wails.json` in a source tarball, so keep
-`wails.json`, `build/config.yml` and `build/windows/info.json` on the same
-version. The libvips
+`wails.json`, `build/config.yml`, `build/windows/info.json`,
+`build/linux/nfpm/nfpm.yaml` and `build/windows/nsis/project.nsi` on the same
+version; `task deploy` bumps all five and the version tests enforce it. The libvips
 cache lives in `~/.cache/fileforge-windows`; override it with
 `FILEFORGE_WINDOWS_CACHE`. The Wails CLI is resolved from `PATH`, then
 `$HOME/go/bin/wails3`; override it with `WAILS3_BIN`.

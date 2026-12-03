@@ -150,6 +150,14 @@ func TestReleaseMetadataStaysInSync(t *testing.T) {
 		}
 	}
 
+	if nfpmVersion := nfpmPackageVersion(t, filepath.Join(root, "build", "linux", "nfpm", "nfpm.yaml")); nfpmVersion != manifest.Version {
+		t.Fatalf("build/linux/nfpm/nfpm.yaml version = %q, want %q", nfpmVersion, manifest.Version)
+	}
+
+	if nsisVersion := nsisProductVersion(t, filepath.Join(root, "build", "windows", "nsis", "project.nsi")); nsisVersion != manifest.Version {
+		t.Fatalf("build/windows/nsis/project.nsi INFO_PRODUCTVERSION = %q, want %q", nsisVersion, manifest.Version)
+	}
+
 	if IsRelease() && Number() != manifest.Version {
 		t.Fatalf("injected release version %q does not match wails.json %q; bump the release metadata", Number(), manifest.Version)
 	}
@@ -194,6 +202,38 @@ func configInfoVersion(t *testing.T, path string) string {
 	match := configInfoVersionPattern.FindSubmatch(payload)
 	if len(match) != 2 {
 		t.Fatalf("no info.version found in %s", path)
+	}
+	return string(match[1])
+}
+
+var nfpmPackageVersionPattern = regexp.MustCompile(`(?m)^version:\s*"([^"]+)"`)
+
+func nfpmPackageVersion(t *testing.T, path string) string {
+	t.Helper()
+
+	payload, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	match := nfpmPackageVersionPattern.FindSubmatch(payload)
+	if len(match) != 2 {
+		t.Fatalf("no version found in %s", path)
+	}
+	return string(match[1])
+}
+
+var nsisProductVersionPattern = regexp.MustCompile(`(?m)^!define INFO_PRODUCTVERSION\s+"([^"]+)"`)
+
+func nsisProductVersion(t *testing.T, path string) string {
+	t.Helper()
+
+	payload, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	match := nsisProductVersionPattern.FindSubmatch(payload)
+	if len(match) != 2 {
+		t.Fatalf("no INFO_PRODUCTVERSION found in %s", path)
 	}
 	return string(match[1])
 }
