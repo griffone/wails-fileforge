@@ -1,33 +1,35 @@
-# FileForge Brand Manual
+# FileForge Brand Book
 
-The 17-page A4 landscape identity manual for **FileForge 1.8.1**.
+The 20-page A4 landscape brand book for FileForge.
 
 Open [`brand-manual.pdf`](brand-manual.pdf).
 
 ## What it covers
 
-- The identity: local-first workbench, four principles, product voice.
-- The mark: construction, clear space, minimum sizes, variants and misuse.
-- The system: colour tokens, typography, iconography and interface components.
-- The real product: screenshots of the shipping 1.8.1 build (home, Image
-  Convert, light theme, About) and the supplied application assets (tray,
-  favicon, sidebar, installer).
-- The operations: version metadata, signed release and asset pipeline.
+- **The idea** — the local-first workbench, the audience and the promise.
+- **The voice** — how FileForge speaks, with real product copy.
+- **The signature** — the forward-F mark and the surfaces it lives on.
+- **The atmosphere** — obsidian, ember and paper; the three typefaces; the graphic gestures.
+- **The work** — the product as brand imagery: the workbench, the tool flow,
+  daylight, and the craft details.
+- **The world** — applications and campaign expressions.
 
-## Source of truth
+There is no repository, version, build or implementation detail in the book.
+It is a brand document, not a release note.
 
-| Item | Source |
+## Source
+
+| Item | Path |
 | --- | --- |
-| Mark and icon | `build/brand/appicon.svg`, `build/brand/favicon.svg` |
-| Generated platform assets | `scripts/generate-brand-assets.sh` |
-| Screenshots | `bin/fileforge-desktop` 1.8.1, Linux X11/XWayland |
-| Colour and type tokens | `frontend/src/styles.css` |
-| Release metadata | `wails.json` and the four synced metadata files |
+| Book source | `manual.html`, `manual.css` |
+| Screenshots | `assets/img/` — captured from the shipping desktop app |
+| Icon and surfaces | `assets/img/appicon.png`, `favicon.svg`, `installer-header.png` |
+| Fonts | `assets/fonts/` — Archivo, Instrument Serif, IBM Plex Mono + OFL licences |
+| PDF build | `build-pdf.cjs` |
 
-Every screenshot in the PDF is the running application; there are no redrawn
-mockups. The screenshot set is stored in `assets/img/`:
-`home-dark.png` (1920 × 1048), `home-light.png`, `tool-convert-dark.png`,
-`tool-convert-light.png` and `settings-about.png` (936 × 1012).
+The screenshots are the running application, not redrawn mockups. The lockup
+and tab applications are composed from the supplied brand assets and the real
+type system.
 
 ## Regenerate the PDF
 
@@ -44,11 +46,8 @@ Requirements:
   `brave`, `brave-browser`, `chromium`, `chromium-browser`, `google-chrome`
   and `google-chrome-stable`.
 
-The HTML and CSS are the editable source. Fonts are bundled under
-`assets/fonts/` with their OFL licences; interface icons are Lucide 0.577.
-
 ## Output
 
 - Format: A4 landscape, 297 × 210 mm.
-- Pages: 17.
+- Pages: 20.
 - PDF producer: Chromium print-to-PDF, backgrounds included.
