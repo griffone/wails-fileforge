@@ -380,6 +380,83 @@ export const RECIPES: readonly RecipeDefinition[] = [
       ],
     },
   },
+  {
+    id: 'recipe.scan_to_pdf',
+    route: '/recipe/scan-to-pdf',
+    inputLabel: '1+ images',
+    formats: ['PDF'],
+    icon: ScanText,
+    fallback: {
+      id: 'recipe.scan_to_pdf',
+      name: 'Scan to PDF',
+      description:
+        'Turn a set of scanned images into one searchable PDF, with every image on its own page.',
+      category: 'documents',
+      inputKind: 'image',
+      acceptExtensions: ['png', 'jpg', 'jpeg', 'tif', 'tiff'],
+      maxInputs: 0,
+      highlights: [
+        'Images to one PDF',
+        'Local OCR',
+        'Page count verified',
+      ],
+      steps: [
+        {
+          id: 'images',
+          name: 'Combine the scans',
+          toolId: 'tool.pdf.images',
+          detail: 'One image per page at the chosen page size',
+        },
+        {
+          id: 'ocr',
+          name: 'Make it searchable',
+          toolId: 'tool.pdf.ocr',
+          detail: 'Rasterize and recognize text locally',
+        },
+        {
+          id: 'verify',
+          name: 'Verify page count',
+          toolId: '',
+          detail: 'One page per source image',
+        },
+      ],
+      defaultTargetSizeBytes: 0,
+      duplicable: true,
+      optionSchema: [
+        {
+          key: 'pageSize',
+          label: 'Page size',
+          kind: RecipeOptionKind.RecipeOptionEnum,
+          default: 'a4',
+          values: [
+            { value: 'a4', label: 'A4 (default)' },
+            { value: 'letter', label: 'US Letter' },
+            { value: 'a5', label: 'A5' },
+          ],
+          help: 'Every scan is fitted onto one page of this size; the image keeps its aspect ratio.',
+        },
+        {
+          key: 'orientation',
+          label: 'Orientation',
+          kind: RecipeOptionKind.RecipeOptionEnum,
+          default: 'auto',
+          values: [
+            { value: 'auto', label: 'Match the first scan' },
+            { value: 'portrait', label: 'Portrait' },
+            { value: 'landscape', label: 'Landscape' },
+          ],
+          help: 'Auto uses the wider side of the first image to pick portrait or landscape.',
+        },
+        {
+          key: 'language',
+          label: 'OCR language',
+          kind: RecipeOptionKind.RecipeOptionText,
+          default: '',
+          help: 'Leave empty to use the installed default (recommended language).',
+        },
+      ],
+    },
+  },
 ];
 
 /**

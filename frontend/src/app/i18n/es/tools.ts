@@ -322,4 +322,9 @@ export const toolsEs = {
   'tools.recipe.id_photo.navName': 'Foto ID',
   'tools.recipe.id_photo.description':
     'Convierte un retrato en una foto de documento a 300 DPI para el preajuste elegido y una hoja de impresión de 10 × 15 cm. Es una guía, no una garantía de aceptación por la autoridad emisora.',
+
+  'tools.recipe.scan_to_pdf.name': 'Escaneos a PDF',
+  'tools.recipe.scan_to_pdf.navName': 'Escaneos a PDF',
+  'tools.recipe.scan_to_pdf.description':
+    'Convierte un conjunto de imágenes escaneadas en un PDF buscable, con cada imagen en su propia página.',
 };

@@ -76,4 +76,18 @@ export const recipesEs = {
   'recipes.id_photo.step.compose.name': 'Componer los resultados',
   'recipes.id_photo.step.compose.detail':
     'Foto exacta a 300 DPI y hojas de impresión con guías de corte',
+  'recipes.scan_to_pdf.inputLabel': '1+ imágenes',
+  'recipes.scan_to_pdf.highlights': [
+    'Imágenes a un PDF',
+    'OCR local',
+    'Páginas verificadas',
+  ],
+  'recipes.scan_to_pdf.step.images.name': 'Combinar los escaneos',
+  'recipes.scan_to_pdf.step.images.detail':
+    'Una imagen por página con el tamaño elegido',
+  'recipes.scan_to_pdf.step.ocr.name': 'Hacerlo buscable',
+  'recipes.scan_to_pdf.step.ocr.detail':
+    'Rasteriza y reconoce texto localmente',
+  'recipes.scan_to_pdf.step.verify.name': 'Verificar el número de páginas',
+  'recipes.scan_to_pdf.step.verify.detail': 'Una página por imagen de origen',
 };

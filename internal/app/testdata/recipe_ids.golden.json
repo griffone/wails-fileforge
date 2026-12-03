@@ -5,5 +5,6 @@
   "recipe.clean_scan",
   "recipe.burned_subtitles",
   "recipe.archive_document",
-  "recipe.id_photo"
+  "recipe.id_photo",
+  "recipe.scan_to_pdf"
 ]

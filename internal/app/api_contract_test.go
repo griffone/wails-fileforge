@@ -65,8 +65,8 @@ func TestListRecipesContract(t *testing.T) {
 	if !response.Success {
 		t.Fatalf("ListRecipes failed: %s", response.Message)
 	}
-	if len(response.Recipes) != 7 {
-		t.Fatalf("listed recipes = %d, want 7", len(response.Recipes))
+	if len(response.Recipes) != 8 {
+		t.Fatalf("listed recipes = %d, want 8", len(response.Recipes))
 	}
 
 	// The built-in order is part of the contract (Email PDF first).

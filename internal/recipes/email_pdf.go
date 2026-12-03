@@ -74,6 +74,7 @@ type resolvedRecipe struct {
 	Burn            *burnedSubtitlesResolution
 	Archive         *archiveDocumentResolution
 	IDPhoto         *idPhotoResolution
+	ScanToPDF       *scanToPDFResolution
 	Warnings        []string
 }
 
@@ -131,7 +132,7 @@ func emailPDFOptionSchema() []models.RecipeOptionField {
 
 func recipeByID(recipeID string) *models.Recipe {
 	trimmed := strings.TrimSpace(recipeID)
-	for _, recipe := range []models.Recipe{emailPDFRecipe(), webImageSetRecipe(), socialClipRecipe(), cleanScanRecipe(), burnSubtitlesRecipe(), archiveDocumentRecipe(), idPhotoRecipe()} {
+	for _, recipe := range []models.Recipe{emailPDFRecipe(), webImageSetRecipe(), socialClipRecipe(), cleanScanRecipe(), burnSubtitlesRecipe(), archiveDocumentRecipe(), idPhotoRecipe(), scanToPDFRecipe()} {
 		if recipe.ID == trimmed {
 			candidate := recipe
 			return &candidate

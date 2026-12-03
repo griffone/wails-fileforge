@@ -324,4 +324,9 @@ export const toolsEn = {
   'tools.recipe.id_photo.navName': 'ID photo',
   'tools.recipe.id_photo.description':
     'Turn one portrait into a 300 DPI ID photo for a chosen document preset plus a 10 × 15 cm print sheet. Guidance, not a guarantee of acceptance by the issuing authority.',
+
+  'tools.recipe.scan_to_pdf.name': 'Scan to PDF',
+  'tools.recipe.scan_to_pdf.navName': 'Scan to PDF',
+  'tools.recipe.scan_to_pdf.description':
+    'Turn a set of scanned images into one searchable PDF, with every image on its own page.',
 } as const;

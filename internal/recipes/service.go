@@ -82,6 +82,7 @@ const (
 	burnedSubtitlesHistoryToolID = "recipe.burned_subtitles"
 	archiveDocumentHistoryToolID = "recipe.archive_document"
 	idPhotoHistoryToolID         = "recipe.id_photo"
+	scanToPDFHistoryToolID       = "recipe.scan_to_pdf"
 
 	// recipeStepSettleTimeout bounds how long a cancelled step job may take to
 	// reach its terminal state before the recipe cleans up partial outputs.
@@ -217,7 +218,7 @@ func (s *Service) ListRuns(limit int) []models.RecipeResult {
 // overrides and the duplicable marker; built-ins without a schema are not
 // duplicable.
 func (s *Service) List() []models.Recipe {
-	builtins := []models.Recipe{emailPDFRecipe(), webImageSetRecipe(), socialClipRecipe(), cleanScanRecipe(), burnSubtitlesRecipe(), archiveDocumentRecipe(), idPhotoRecipe()}
+	builtins := []models.Recipe{emailPDFRecipe(), webImageSetRecipe(), socialClipRecipe(), cleanScanRecipe(), burnSubtitlesRecipe(), archiveDocumentRecipe(), idPhotoRecipe(), scanToPDFRecipe()}
 	users := s.userRecipeModels()
 
 	recipes := make([]models.Recipe, 0, len(builtins)+len(users))
@@ -426,6 +427,8 @@ func (s *Service) resolve(req models.RecipeRequest) (*resolvedRecipe, *models.Jo
 		resolved, jobErr = s.resolveArchiveDocument(base, request)
 	case RecipeIDIDPhoto:
 		resolved, jobErr = s.resolveIDPhoto(base, request)
+	case RecipeIDScanToPDF:
+		resolved, jobErr = s.resolveScanToPDF(base, request)
 	default:
 		return nil, newRecipeError("RECIPE_NOT_FOUND", fmt.Sprintf("recipe '%s' is not supported yet", base.ID), nil)
 	}
@@ -680,6 +683,8 @@ func (s *Service) execute(ctx context.Context, tracked *recipeJob, resolved *res
 		s.executeArchiveDocument(ctx, tracked, resolved)
 	case RecipeIDIDPhoto:
 		s.executeIDPhoto(ctx, tracked, resolved)
+	case RecipeIDScanToPDF:
+		s.executeScanToPDF(ctx, tracked, resolved)
 	default:
 		s.failJob(tracked, newRecipeError("RECIPE_NOT_FOUND", fmt.Sprintf("recipe '%s' is not supported yet", base.ID), nil))
 	}

@@ -115,7 +115,7 @@ describe('ToolRegistryService', () => {
     ).toBe(1);
     expect(
       service.navGroups.find((group) => group.id === 'recipes')?.items.length,
-    ).toBe(7);
+    ).toBe(8);
     expect(
       service.navGroups.find((group) => group.id === 'files')?.items.length,
     ).toBe(4);
@@ -287,8 +287,8 @@ describe('ToolRegistryService', () => {
   });
 
   it('exposes the seven recipes as navigation entries outside the tool counts', () => {
-    expect(service.recipes.length).toBe(7);
-    expect(service.recipeNav.length).toBe(7);
+    expect(service.recipes.length).toBe(8);
+    expect(service.recipeNav.length).toBe(8);
     expect(service.navigation.length).toBe(57);
     expect(service.tools.length).toBe(50);
   });

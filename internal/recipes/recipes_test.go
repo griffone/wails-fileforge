@@ -648,8 +648,8 @@ func TestListRecipesReturnsCuratedRecipesInOrder(t *testing.T) {
 	service, _, _ := newTestService(t)
 
 	recipes := service.List()
-	if len(recipes) != 7 {
-		t.Fatalf("expected seven built-in recipes, got %+v", recipes)
+	if len(recipes) != 8 {
+		t.Fatalf("expected eight built-in recipes, got %+v", recipes)
 	}
 
 	email := recipes[0]
