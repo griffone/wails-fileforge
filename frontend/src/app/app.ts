@@ -34,7 +34,7 @@ import {
   formatShortcutLabel,
   shouldIgnoreShortcutEvent,
 } from './config/shortcuts';
-import { BRAND_ICON, ToolDefinition, type NavGroup } from './config/tools';
+import { ToolDefinition, type NavGroup } from './config/tools';
 import { ActivityPanel } from './components/activity-panel/activity-panel';
 import { CommandPalette } from './components/command-palette/command-palette';
 import { GlobalDrop } from './components/global-drop/global-drop';
@@ -137,7 +137,6 @@ export class App {
   private readonly windows = inject(WindowLauncher);
   private readonly openFiles = inject(OpenFilesService);
 
-  readonly brandIcon = BRAND_ICON;
   readonly searchIcon = Search;
   readonly activityIcon = Activity;
   readonly menuIcon = Menu;
