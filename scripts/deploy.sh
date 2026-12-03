@@ -177,7 +177,7 @@ PY
 go test ./internal/version/ -count=1
 
 step "Committing the release bump"
-git add wails.json build/config.yml build/windows/info.json build/linux/nfpm/nfpm.yaml
+git add wails.json build/config.yml build/windows/info.json build/linux/nfpm/nfpm.yaml build/windows/nsis/project.nsi
 git commit -m "chore(release): $VERSION"
 
 step "Merging into main"
