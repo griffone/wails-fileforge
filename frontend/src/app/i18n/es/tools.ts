@@ -317,4 +317,9 @@ export const toolsEs = {
   'tools.recipe.archive_document.navName': 'Archivo',
   'tools.recipe.archive_document.description':
     'Convierte un DOCX en un archivo PDF/A-2 e informa su SHA-256 para guardarlo a largo plazo.',
+
+  'tools.recipe.id_photo.name': 'Foto de documento',
+  'tools.recipe.id_photo.navName': 'Foto ID',
+  'tools.recipe.id_photo.description':
+    'Convierte un retrato en una foto de documento a 300 DPI para el preajuste elegido y una hoja de impresión de 10 × 15 cm. Es una guía, no una garantía de aceptación por la autoridad emisora.',
 };

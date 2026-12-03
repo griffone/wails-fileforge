@@ -392,6 +392,12 @@ export const routes: Routes = [
     data: { recipeId: 'recipe.archive_document' },
   },
   {
+    path: 'recipe/id-photo',
+    loadComponent: () =>
+      import('./components/recipe-run/recipe-run').then((m) => m.RecipeRun),
+    data: { recipeId: 'recipe.id_photo' },
+  },
+  {
     path: 'recipe/user/:recipeId',
     loadComponent: () =>
       import('./components/recipe-run/recipe-run').then((m) => m.RecipeRun),

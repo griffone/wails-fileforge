@@ -453,7 +453,7 @@ describe('Home', () => {
     const cards = fixture.nativeElement.querySelectorAll(
       '.home-recipe-card',
     ) as NodeListOf<HTMLElement>;
-    expect(cards.length).toBe(6);
+    expect(cards.length).toBe(7);
 
     expect(cards[0].textContent).toContain('Email PDF');
     expect(cards[0].textContent).toContain('Target size');
@@ -493,6 +493,13 @@ describe('Home', () => {
     expect(cards[5].textContent).toContain('Optional sidecar');
     expect(cards[5].textContent).toContain('Use recipe');
     expect(cards[5].querySelector('a')?.getAttribute('href')).toBe('/recipe/archive-document');
+
+    expect(cards[6].textContent).toContain('ID photo');
+    expect(cards[6].textContent).toContain('AR / EU / US presets');
+    expect(cards[6].textContent).toContain('300 DPI exact size');
+    expect(cards[6].textContent).toContain('Print sheet + cut guides');
+    expect(cards[6].textContent).toContain('Use recipe');
+    expect(cards[6].querySelector('a')?.getAttribute('href')).toBe('/recipe/id-photo');
 
     expect(query<HTMLElement>('.home-recipes')?.textContent).toContain(
       'Outcomes, not one tool at a time.',

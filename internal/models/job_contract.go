@@ -748,6 +748,10 @@ var canonicalRecipeCodes = canonicalCodeFamilies{
 		// checksum mismatch, so it must never be retried automatically.
 		"RECIPE_ARCHIVE_VERIFICATION_FAILED",
 		"RECIPE_BASE_NOT_FOUND",
+		"RECIPE_ID_PHOTO_FRAMING",
+		"RECIPE_ID_PHOTO_MULTIPLE_FACES",
+		"RECIPE_ID_PHOTO_NO_FACE",
+		"RECIPE_ID_PHOTO_RESOLUTION_TOO_LOW",
 		"RECIPE_NOT_DUPLICABLE",
 		"RECIPE_OPTION_INVALID_TYPE",
 		"RECIPE_OPTION_INVALID_VALUE",
@@ -757,7 +761,13 @@ var canonicalRecipeCodes = canonicalCodeFamilies{
 		"RECIPE_USER_NAME_TOO_LONG",
 		"RECIPE_USER_NOT_FOUND",
 	},
+	unsupported: []string{
+		"RECIPE_ID_PHOTO_UNSUPPORTED_FORMAT",
+	},
 	execution: []string{
+		"RECIPE_ID_PHOTO_BACKGROUND_FAILED",
+		"RECIPE_ID_PHOTO_ENCODE_FAILED",
+		"RECIPE_ID_PHOTO_WRITE_FAILED",
 		"RECIPE_USER_DELETE_FAILED",
 		"RECIPE_USER_SAVE_FAILED",
 	},

@@ -45,8 +45,8 @@ func TestRecipeOptionSchemaIsDeclaredOnlyForSupportedRecipes(t *testing.T) {
 	service := NewService(registry.NewRegistry(), nil, nil)
 
 	recipes := service.List()
-	if len(recipes) != 6 {
-		t.Fatalf("expected 6 built-in recipes, got %d", len(recipes))
+	if len(recipes) != 7 {
+		t.Fatalf("expected 7 built-in recipes, got %d", len(recipes))
 	}
 
 	email := findListedRecipe(recipes, RecipeIDEmailPDF)
@@ -272,8 +272,8 @@ func TestUserRecipeCorruptOrUnknownVersionStartsEmpty(t *testing.T) {
 			service.SetUserRecipesPath(path)
 
 			recipes := service.List()
-			if len(recipes) != 6 {
-				t.Fatalf("expected only the 6 built-ins, got %+v", recipes)
+			if len(recipes) != 7 {
+				t.Fatalf("expected only the 7 built-ins, got %+v", recipes)
 			}
 			for _, recipe := range recipes {
 				if recipe.UserDefined {

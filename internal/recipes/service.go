@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"fileforge-desktop/internal/anonymize"
 	"fileforge-desktop/internal/jobhistory"
 	"fileforge-desktop/internal/jobs"
 	"fileforge-desktop/internal/models"
@@ -80,6 +81,7 @@ const (
 	cleanScanHistoryToolID       = "recipe.clean_scan"
 	burnedSubtitlesHistoryToolID = "recipe.burned_subtitles"
 	archiveDocumentHistoryToolID = "recipe.archive_document"
+	idPhotoHistoryToolID         = "recipe.id_photo"
 
 	// recipeStepSettleTimeout bounds how long a cancelled step job may take to
 	// reach its terminal state before the recipe cleans up partial outputs.
@@ -100,6 +102,12 @@ type Service struct {
 	// tempDir creates the intermediate workspace for a run. It is a field so
 	// tests can point it at a directory they can inspect.
 	tempDir func() (string, error)
+
+	// idPhotoDetector and idPhotoBackground are the ID photo seams. They are
+	// function fields so tests can exercise the recipe without the managed
+	// ONNX packs; nil falls back to the production adapters.
+	idPhotoDetector   func(ctx context.Context, sourcePath string) (anonymize.FaceDetection, *models.JobError)
+	idPhotoBackground func(ctx context.Context, inputPath, outputPath, backgroundColor string) *models.JobError
 
 	// path and store are empty/nil when persistence is disabled.
 	path  string
@@ -145,6 +153,8 @@ func newService(reg *registry.Registry, history *jobhistory.Store, emit func(mod
 		jobs:     make(map[string]*recipeJob),
 	}
 	service.tempDir = newRecipeTempDir
+	service.idPhotoDetector = defaultIDPhotoDetector
+	service.idPhotoBackground = defaultIDPhotoBackground
 	service.restoreRuns(path)
 
 	return service
@@ -207,7 +217,7 @@ func (s *Service) ListRuns(limit int) []models.RecipeResult {
 // overrides and the duplicable marker; built-ins without a schema are not
 // duplicable.
 func (s *Service) List() []models.Recipe {
-	builtins := []models.Recipe{emailPDFRecipe(), webImageSetRecipe(), socialClipRecipe(), cleanScanRecipe(), burnSubtitlesRecipe(), archiveDocumentRecipe()}
+	builtins := []models.Recipe{emailPDFRecipe(), webImageSetRecipe(), socialClipRecipe(), cleanScanRecipe(), burnSubtitlesRecipe(), archiveDocumentRecipe(), idPhotoRecipe()}
 	users := s.userRecipeModels()
 
 	recipes := make([]models.Recipe, 0, len(builtins)+len(users))
@@ -414,6 +424,8 @@ func (s *Service) resolve(req models.RecipeRequest) (*resolvedRecipe, *models.Jo
 		resolved, jobErr = resolveBurnedSubtitles(base, request)
 	case RecipeIDArchiveDocument:
 		resolved, jobErr = s.resolveArchiveDocument(base, request)
+	case RecipeIDIDPhoto:
+		resolved, jobErr = s.resolveIDPhoto(base, request)
 	default:
 		return nil, newRecipeError("RECIPE_NOT_FOUND", fmt.Sprintf("recipe '%s' is not supported yet", base.ID), nil)
 	}
@@ -666,6 +678,8 @@ func (s *Service) execute(ctx context.Context, tracked *recipeJob, resolved *res
 		s.executeBurnedSubtitles(ctx, tracked, resolved)
 	case RecipeIDArchiveDocument:
 		s.executeArchiveDocument(ctx, tracked, resolved)
+	case RecipeIDIDPhoto:
+		s.executeIDPhoto(ctx, tracked, resolved)
 	default:
 		s.failJob(tracked, newRecipeError("RECIPE_NOT_FOUND", fmt.Sprintf("recipe '%s' is not supported yet", base.ID), nil))
 	}

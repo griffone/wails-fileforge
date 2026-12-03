@@ -66,4 +66,19 @@ export const recipesEn = {
   'recipes.archive_document.step.verify.name': 'Hash and verify',
   'recipes.archive_document.step.verify.detail':
     'PDF signature, PDF/A marker, page count and SHA-256',
+  'recipes.id_photo.inputLabel': '1 portrait',
+  'recipes.id_photo.highlights': [
+    'AR / EU / US presets',
+    '300 DPI exact size',
+    'Print sheet + cut guides',
+  ],
+  'recipes.id_photo.step.detect.name': 'Detect the face',
+  'recipes.id_photo.step.detect.detail':
+    'Local YuNet pass; the largest face is the subject',
+  'recipes.id_photo.step.background.name': 'Replace the background',
+  'recipes.id_photo.step.background.detail':
+    'Local background removal, then the chosen plain color',
+  'recipes.id_photo.step.compose.name': 'Compose the outputs',
+  'recipes.id_photo.step.compose.detail':
+    'Exact 300 DPI photo plus print sheets with cut guides',
 } as const;

@@ -54,6 +54,14 @@ type ImageOutcome struct {
 	Method     string
 }
 
+// FaceDetection is one image's detection result: the source dimensions the
+// bridge reported and every face box in source pixels.
+type FaceDetection struct {
+	Width  int
+	Height int
+	Faces  []Detection
+}
+
 // NormalizeImageOptions validates one image pass. Zero values select the
 // documented defaults so a request that omits an option is never ambiguous.
 func NormalizeImageOptions(opts ImageOptions) (ImageOptions, *Error) {
@@ -213,75 +221,10 @@ func AnonymizeImages(
 		return nil, preflightErr
 	}
 
-	workspace, err := os.MkdirTemp(strings.TrimSpace(workingDir), imageTempDirPattern)
-	if err != nil {
-		return nil, &Error{Code: CodeProcessFailed, Message: "could not create the anonymization workspace", Cause: err}
+	states, runErr, setupErr := detectImageItems(ctx, runner, resolvedPython, resolvedModel, workingDir, items, normalized.ScoreThreshold)
+	if setupErr != nil {
+		return nil, setupErr
 	}
-	defer func() {
-		_ = os.RemoveAll(workspace)
-	}()
-	if absolute, absErr := filepath.Abs(workspace); absErr == nil {
-		workspace = absolute
-	}
-
-	bridgePath := filepath.Join(workspace, bridgeFileName)
-	if writeErr := os.WriteFile(bridgePath, bridgeSource, 0o644); writeErr != nil {
-		return nil, &Error{Code: CodeProcessFailed, Message: "could not write the anonymization bridge", Cause: writeErr}
-	}
-	inputListPath := filepath.Join(workspace, imageInputListName)
-	inputList, marshalErr := json.Marshal(imageInputPaths(items))
-	if marshalErr != nil {
-		return nil, &Error{Code: CodeProcessFailed, Message: "could not prepare the image list", Cause: marshalErr}
-	}
-	if writeErr := os.WriteFile(inputListPath, inputList, 0o644); writeErr != nil {
-		return nil, &Error{Code: CodeProcessFailed, Message: "could not write the image list", Cause: writeErr}
-	}
-
-	states := make([]imageItemState, len(items))
-	onLine := func(rawLine string) {
-		event, ok := parseBridgeEvent(rawLine)
-		if !ok || event.Index < 0 || event.Index >= len(states) {
-			return
-		}
-
-		state := &states[event.Index]
-		item := items[event.Index]
-		switch event.Event {
-		case "detections":
-			if state.detected || state.failure != nil {
-				return
-			}
-			state.detected = true
-			state.scaleX = event.ScaleX
-			state.scaleY = event.ScaleY
-			state.width = event.SourceWidth
-			state.height = event.SourceHeight
-			state.cands = parseCandidates(event.Candidates)
-		case "error":
-			if state.detected || state.failure != nil {
-				return
-			}
-			state.failure = &ItemFailure{
-				Index:      event.Index,
-				InputPath:  item.InputPath,
-				OutputPath: item.OutputPath,
-				Code:       CodeProcessFailed,
-				Message:    fmt.Sprintf("Could not detect faces in %s.", filepath.Base(item.InputPath)),
-				Cause:      errors.New(boundMessage(event.Message)),
-			}
-		}
-	}
-
-	args := []string{
-		bridgePath,
-		"--model", resolvedModel,
-		"--mode", "images",
-		"--input-list", inputListPath,
-		"--score-floor", fmt.Sprintf("%.4f", scoreFloor(normalized.ScoreThreshold)),
-		"--detect-max", fmt.Sprintf("%d", imageDetectMaxSide),
-		"--threads", fmt.Sprintf("%d", threadCount()),
-	}
-	runErr := runner.RunPython(ctx, workspace, resolvedPython, args, childEnv(resolvedPython), nil, onLine)
 
 	if cancelledBy, cancelled := cancellationCause(ctx, runErr); cancelled {
 		return nil, newCancelled(cancelledBy)
@@ -353,6 +296,173 @@ func AnonymizeImages(
 	}
 
 	return outcomes, nil
+}
+
+// detectImageItems runs the face detection bridge once for the whole batch and
+// returns one state per input. The interpreter and model paths must already be
+// validated by the caller. A workspace or bridge setup failure is returned as a
+// typed error; a process failure is returned as runErr so the caller can tell a
+// cancellation from a per-item failure.
+func detectImageItems(
+	ctx context.Context,
+	runner PythonRunner,
+	pythonPath, modelPath, workingDir string,
+	items []ImageItem,
+	scoreThreshold float64,
+) ([]imageItemState, error, *Error) {
+	workspace, err := os.MkdirTemp(strings.TrimSpace(workingDir), imageTempDirPattern)
+	if err != nil {
+		return nil, nil, &Error{Code: CodeProcessFailed, Message: "could not create the anonymization workspace", Cause: err}
+	}
+	defer func() {
+		_ = os.RemoveAll(workspace)
+	}()
+	if absolute, absErr := filepath.Abs(workspace); absErr == nil {
+		workspace = absolute
+	}
+
+	bridgePath := filepath.Join(workspace, bridgeFileName)
+	if writeErr := os.WriteFile(bridgePath, bridgeSource, 0o644); writeErr != nil {
+		return nil, nil, &Error{Code: CodeProcessFailed, Message: "could not write the anonymization bridge", Cause: writeErr}
+	}
+	inputListPath := filepath.Join(workspace, imageInputListName)
+	inputList, marshalErr := json.Marshal(imageInputPaths(items))
+	if marshalErr != nil {
+		return nil, nil, &Error{Code: CodeProcessFailed, Message: "could not prepare the image list", Cause: marshalErr}
+	}
+	if writeErr := os.WriteFile(inputListPath, inputList, 0o644); writeErr != nil {
+		return nil, nil, &Error{Code: CodeProcessFailed, Message: "could not write the image list", Cause: writeErr}
+	}
+
+	states := make([]imageItemState, len(items))
+	onLine := func(rawLine string) {
+		event, ok := parseBridgeEvent(rawLine)
+		if !ok || event.Index < 0 || event.Index >= len(states) {
+			return
+		}
+
+		state := &states[event.Index]
+		item := items[event.Index]
+		switch event.Event {
+		case "detections":
+			if state.detected || state.failure != nil {
+				return
+			}
+			state.detected = true
+			state.scaleX = event.ScaleX
+			state.scaleY = event.ScaleY
+			state.width = event.SourceWidth
+			state.height = event.SourceHeight
+			state.cands = parseCandidates(event.Candidates)
+		case "error":
+			if state.detected || state.failure != nil {
+				return
+			}
+			state.failure = &ItemFailure{
+				Index:      event.Index,
+				InputPath:  item.InputPath,
+				OutputPath: item.OutputPath,
+				Code:       CodeProcessFailed,
+				Message:    fmt.Sprintf("Could not detect faces in %s.", filepath.Base(item.InputPath)),
+				Cause:      errors.New(boundMessage(event.Message)),
+			}
+		}
+	}
+
+	args := []string{
+		bridgePath,
+		"--model", modelPath,
+		"--mode", "images",
+		"--input-list", inputListPath,
+		"--score-floor", fmt.Sprintf("%.4f", scoreFloor(scoreThreshold)),
+		"--detect-max", fmt.Sprintf("%d", imageDetectMaxSide),
+		"--threads", fmt.Sprintf("%d", threadCount()),
+	}
+	runErr := runner.RunPython(ctx, workspace, pythonPath, args, childEnv(pythonPath), nil, onLine)
+
+	return states, runErr, nil
+}
+
+// DetectFaces runs the same YuNet bridge AnonymizeImages uses for one image and
+// returns every face box in source pixels. It is the detection-only entry point
+// for callers that need the geometry without altering pixels.
+func DetectFaces(
+	ctx context.Context,
+	runner PythonRunner,
+	pythonPath, modelPath, workingDir, inputPath string,
+	scoreThreshold float64,
+) (FaceDetection, *Error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if ctx.Err() != nil {
+		return FaceDetection{}, newCancelled(ctx.Err())
+	}
+	if runner == nil {
+		runner = &ExecPythonRunner{}
+	}
+
+	inputPath = strings.TrimSpace(inputPath)
+	if inputErr := ValidateImageInput(inputPath); inputErr != nil {
+		return FaceDetection{}, inputErr
+	}
+
+	threshold := scoreThreshold
+	if threshold == 0 {
+		threshold = 0.6
+	}
+	if threshold < 0.1 || threshold > 0.99 {
+		return FaceDetection{}, &Error{
+			Code:    CodeInvalidOption,
+			Message: "scoreThreshold must be between 0.1 and 0.99",
+			Details: map[string]any{"scoreThreshold": scoreThreshold},
+		}
+	}
+
+	resolvedPython, pythonErr := validatePythonPath(pythonPath)
+	if pythonErr != nil {
+		return FaceDetection{}, pythonErr
+	}
+	resolvedModel, modelErr := validateModelPath(modelPath)
+	if modelErr != nil {
+		return FaceDetection{}, modelErr
+	}
+
+	states, runErr, setupErr := detectImageItems(ctx, runner, resolvedPython, resolvedModel, workingDir, []ImageItem{{InputPath: inputPath}}, threshold)
+	if setupErr != nil {
+		return FaceDetection{}, setupErr
+	}
+	if cancelledBy, cancelled := cancellationCause(ctx, runErr); cancelled {
+		return FaceDetection{}, newCancelled(cancelledBy)
+	}
+
+	state := states[0]
+	if state.failure != nil {
+		return FaceDetection{}, &Error{
+			Code:    state.failure.Code,
+			Message: state.failure.Message,
+			Details: map[string]any{"inputPath": inputPath},
+			Cause:   state.failure.Cause,
+		}
+	}
+	if !state.detected {
+		return FaceDetection{}, &Error{
+			Code:    CodeProcessFailed,
+			Message: fmt.Sprintf("The face detection engine produced no result for %s.", filepath.Base(inputPath)),
+			Details: map[string]any{"inputPath": inputPath},
+			Cause:   runErr,
+		}
+	}
+
+	return FaceDetection{
+		Width:  state.width,
+		Height: state.height,
+		Faces: Decode(state.cands, DecodeOptions{
+			ScoreThreshold: threshold,
+			ScaleX:         state.scaleX,
+			ScaleY:         state.scaleY,
+		}),
+	}, nil
 }
 
 // anonymizeImageItem reads one source, applies the redaction and publishes it.

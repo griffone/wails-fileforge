@@ -4,5 +4,6 @@
   "recipe.social_clip",
   "recipe.clean_scan",
   "recipe.burned_subtitles",
-  "recipe.archive_document"
+  "recipe.archive_document",
+  "recipe.id_photo"
 ]

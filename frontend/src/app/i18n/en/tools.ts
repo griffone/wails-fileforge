@@ -319,4 +319,9 @@ export const toolsEn = {
   'tools.recipe.archive_document.navName': 'Archive document',
   'tools.recipe.archive_document.description':
     'Turn a DOCX into a PDF/A-2 file and report its SHA-256 for long-term storage.',
+
+  'tools.recipe.id_photo.name': 'ID photo',
+  'tools.recipe.id_photo.navName': 'ID photo',
+  'tools.recipe.id_photo.description':
+    'Turn one portrait into a 300 DPI ID photo for a chosen document preset plus a 10 × 15 cm print sheet. Guidance, not a guarantee of acceptance by the issuing authority.',
 } as const;

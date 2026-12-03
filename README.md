@@ -28,7 +28,7 @@ Every batch-capable tool plans one output per input and reports partial success 
 
 Audio in Video measures the offset between a video and a separately recorded track instead of trusting a number: it reports confidence, the residual at head/middle/tail, and clock drift in ppm, and it offers section-based placement when a single offset cannot hold. Video is always stream-copied. See [docs/media-pack.md](docs/media-pack.md) for the sign convention, the measurement method and the limits.
 
-Curated recipes compose the tools into outcomes: Email PDF, Web image set, Social clip, Clean scan and Burned-in subtitles. Folder automations run a recipe when a matching file arrives; a rule can watch subfolders and filter by extension and file-name patterns.
+Curated recipes compose the tools into outcomes: Email PDF, Web image set, Social clip, Clean scan, Burned-in subtitles, Archive document and ID photo. The ID photo recipe turns one portrait into a 300 DPI ID photo (AR, EU/Schengen or US) plus a 10 × 15 cm print sheet with cut guides; it is guidance, not a guarantee of acceptance by the issuing authority. See [docs/id-photo.md](docs/id-photo.md). Folder automations run a recipe when a matching file arrives; a rule can watch subfolders and filter by extension and file-name patterns.
 
 DOCX → PDF renders with the bundled pure-Go engine, so no office suite is
 installed or required. PDF/A export post-processes the rendered PDF with the

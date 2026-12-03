@@ -50,12 +50,27 @@ export const recipeRunEs = {
   'recipeRun.option.targetSizeBytes': 'Tamaño objetivo',
   'recipeRun.option.variantPreset': 'Preajuste de variantes',
   'recipeRun.option.writeSidecar': 'Archivo SHA-256',
+  'recipeRun.option.preset': 'Preajuste de documento',
+  'recipeRun.option.background': 'Fondo',
+  'recipeRun.option.copies': 'Copias',
+  'recipeRun.option.sheet': 'Hoja de impresión',
+  'recipeRun.option.expand': 'Margen del rostro',
   'recipeRun.option.help.targetSizeBytes':
     'Mejor esfuerzo: la salida puede superar el objetivo.',
   'recipeRun.option.help.variantPreset':
     'Los anchos se limitan al ancho de origen; las imágenes nunca se amplían.',
   'recipeRun.option.help.writeSidecar':
     'Escribe <pdf>.sha256 junto al PDF con una línea `hash  nombre`.',
+  'recipeRun.option.help.preset':
+    'El tamaño exacto a 300 DPI depende del documento elegido.',
+  'recipeRun.option.help.background':
+    'El fondo se reemplaza por este color plano. AR y EE. UU. esperan blanco.',
+  'recipeRun.option.help.copies':
+    'Fotos por hoja de 10 × 15 cm; las copias extra añaden otra hoja.',
+  'recipeRun.option.help.sheet':
+    'Una hoja de 10 × 15 cm admite tantas fotos como quepan sin escalar.',
+  'recipeRun.option.help.expand':
+    'Espacio extra alrededor del rostro detectado para no cortar la coronilla ni el mentón.',
   'recipeRun.option.error.required': 'Introduce un valor para {label}.',
   'recipeRun.option.error.integer': '{label} debe ser un número entero{unit}.',
   'recipeRun.option.error.enum': '{label} debe ser uno de: {values}.',
@@ -64,6 +79,13 @@ export const recipeRunEs = {
   'recipeRun.choice.standard': '1600 / 800 px',
   'recipeRun.choice.compact': '1200 / 600 px',
   'recipeRun.choice.large': '2400 / 1200 px',
+  'recipeRun.choice.ar': 'DNI Argentina — 40 × 40 mm',
+  'recipeRun.choice.eu': 'UE / Schengen — 35 × 45 mm',
+  'recipeRun.choice.us': 'Estados Unidos — 2 × 2 in (50,8 × 50,8 mm)',
+  'recipeRun.choice.white': 'Blanco',
+  'recipeRun.choice.light-gray': 'Gris claro',
+  'recipeRun.choice.light-blue': 'Azul claro',
+  'recipeRun.choice.10x15': '10 × 15 cm a 300 DPI',
   'recipeRun.target.invalid': 'Introduce un tamaño objetivo mayor que 0 MB.',
   'recipeRun.target.help':
     'Mejor esfuerzo: la receta se acerca tanto como lo permita el origen.',
