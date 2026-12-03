@@ -53,20 +53,20 @@ FONT_REGULAR="$(resolve_font 'sans-serif' 'DejaVu-Sans')"
 mkdir -p "$ASSET_DIR"
 
 echo "==> Rendering the installer bitmaps"
-# Welcome/finish page bitmap: 164x314, dark slate gradient, centered icon.
+# Welcome/finish page bitmap: 164x314, warm obsidian gradient, centered icon.
 "${IMAGE_MAGICK[@]}" \
-  -size 164x314 gradient:'#0f172a-#1e293b' \
+  -size 164x314 gradient:'#241c16-#0b0907' \
   \( "$SOURCE_ICON" -resize 96x96 \) -geometry +34+24 -composite \
   -font "$FONT_BOLD" -pointsize 18 -fill white \
   -gravity North -annotate +0+136 "FileForge" \
-  -font "$FONT_REGULAR" -pointsize 10 -fill '#94a3b8' \
+  -font "$FONT_REGULAR" -pointsize 10 -fill '#b9a99c' \
   -gravity North -annotate +0+164 "Local file toolkit" \
   -alpha off -type TrueColor \
   "BMP3:$ASSET_DIR/welcome.bmp"
 
 # Header bitmap: 150x57, same background, small icon on the left.
 "${IMAGE_MAGICK[@]}" \
-  -size 150x57 gradient:'#0f172a-#1e293b' \
+  -size 150x57 gradient:'#241c16-#0b0907' \
   \( "$SOURCE_ICON" -resize 32x32 \) -geometry +10+12 -composite \
   -font "$FONT_BOLD" -pointsize 13 -fill white \
   -gravity West -annotate +50+0 "FileForge" \

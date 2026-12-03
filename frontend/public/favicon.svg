@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>FileForge</title>
+  <defs>
+    <linearGradient id="ff-amber" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffb066"/>
+      <stop offset="0.55" stop-color="#ff8a3d"/>
+      <stop offset="1" stop-color="#f06d1f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Small-size variant: amber tile, obsidian forward F for tab contrast. -->
+  <rect width="1024" height="1024" rx="225" fill="url(#ff-amber)"/>
+
+  <g transform="translate(96 96) scale(13)">
+    <path
+      d="M17 14 H36 L46.5 18.8 L36 23 H26 V29 H40 L36 37 H26 V50 H17 Z"
+      fill="#1a120c"
+      stroke="#1a120c"
+      stroke-width="1.6"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>
