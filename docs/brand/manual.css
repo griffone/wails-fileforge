@@ -718,3 +718,5 @@ body {
 
 .post-group { display: flex; flex-direction: column; gap: 8mm; }
 .grid-sample { background-image: linear-gradient(to right, rgba(244,241,234,.22) 0.18mm, transparent 0.18mm), linear-gradient(to bottom, rgba(244,241,234,.22) 0.18mm, transparent 0.18mm); background-size: 7mm 7mm; }
+
+.gesture-label p b { color: var(--paper); font-weight: 600; }
