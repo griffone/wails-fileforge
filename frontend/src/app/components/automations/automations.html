@@ -125,6 +125,186 @@
       </section>
     }
 
+    @if (templates().length > 0) {
+      <section
+        class="panel automation-templates"
+        aria-labelledby="automation-templates-title"
+      >
+        <div class="panel-head">
+          <div class="automation-templates-head">
+            <span class="automation-templates-icon" aria-hidden="true">
+              <lucide-icon
+                [img]="templateIcon"
+                [size]="18"
+                [strokeWidth]="1.75"
+              ></lucide-icon>
+            </span>
+            <div>
+              <h2 id="automation-templates-title" class="panel-title">
+                {{ i18n.t('automations.template.title') }}
+              </h2>
+              <p class="panel-sub">
+                {{ i18n.t('automations.template.subtitle') }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-body automation-templates-body">
+          @for (template of templates(); track template.id) {
+            <article
+              class="automation-template-card"
+              [attr.aria-labelledby]="'automation-template-title-' + template.id"
+            >
+              <div class="automation-template-head">
+                <div>
+                  <h3
+                    [id]="'automation-template-title-' + template.id"
+                    class="automation-template-name"
+                  >
+                    {{ templateName(template) }}
+                  </h3>
+                  <p class="automation-template-description">
+                    {{ templateDescription(template) }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm automation-template-choose"
+                  [disabled]="templateInstalling() || templatePreviewLoading()"
+                  (click)="chooseTemplateFolder(template)"
+                >
+                  <lucide-icon
+                    [img]="folderIcon"
+                    [size]="14"
+                    [strokeWidth]="1.75"
+                    aria-hidden="true"
+                  ></lucide-icon>
+                  {{ i18n.t('automations.template.chooseFolder') }}
+                </button>
+              </div>
+
+              <div class="automation-template-descriptors">
+                <span class="automation-template-descriptors-label">
+                  {{ i18n.t('automations.template.installs') }}
+                </span>
+                <ul class="automation-template-descriptor-list">
+                  @for (
+                    descriptor of template.rules;
+                    track descriptor.recipeId
+                  ) {
+                    <li class="automation-template-descriptor">
+                      <span class="automation-template-descriptor-name">
+                        {{ templateRuleLabel(template, descriptor) }}
+                      </span>
+                      <span class="automation-template-descriptor-ext mono">
+                        {{ templateDescriptorExtensions(descriptor) }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+
+              @if (isActiveTemplate(template)) {
+                <div class="automation-template-review">
+                  <p
+                    class="automation-template-folder mono"
+                    [title]="templateFolder()"
+                  >
+                    {{ templateFolder() }}
+                  </p>
+
+                  @if (templatePreviewLoading()) {
+                    <p
+                      class="automation-template-loading"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {{ i18n.t('automations.template.loading') }}
+                    </p>
+                  } @else if (templateRules().length > 0) {
+                    <ul
+                      class="automation-template-preview-list"
+                      [attr.aria-label]="i18n.t('automations.template.reviewAria')"
+                    >
+                      @for (rule of templateRules(); track rule.name) {
+                        <li class="automation-template-rule">
+                          <span class="automation-template-rule-name">
+                            {{ rule.name }}
+                          </span>
+                          <span class="automation-template-rule-recipe">
+                            {{ templateRuleRecipeLabel(rule) }}
+                          </span>
+                          <span class="automation-template-rule-ext mono">
+                            {{ templateRuleExtensions(rule) }}
+                          </span>
+                          <span
+                            class="automation-template-rule-dest mono"
+                            [title]="rule.outputDir"
+                          >
+                            {{ rule.outputDir }}
+                          </span>
+                        </li>
+                      }
+                    </ul>
+
+                    @if (templateWarningList().length > 0) {
+                      <div
+                        class="banner banner-warning automation-template-warning"
+                        role="status"
+                      >
+                        <lucide-icon
+                          [img]="alertIcon"
+                          [size]="16"
+                          [strokeWidth]="1.75"
+                          aria-hidden="true"
+                        ></lucide-icon>
+                        <ul class="automation-template-warning-list">
+                          @for (warning of templateWarningList(); track warning) {
+                            <li>{{ warning }}</li>
+                          }
+                        </ul>
+                      </div>
+                    }
+
+                    <div class="automation-template-actions">
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm automation-template-install"
+                        [disabled]="templateInstalling()"
+                        (click)="installTemplate(template)"
+                      >
+                        {{
+                          templateInstalling()
+                            ? i18n.t('automations.template.installing')
+                            : i18n.t('automations.template.install')
+                        }}
+                      </button>
+                    </div>
+                  }
+
+                  @if (templateError(); as message) {
+                    <div
+                      class="banner banner-danger automation-template-error"
+                      role="alert"
+                    >
+                      <lucide-icon
+                        [img]="alertIcon"
+                        [size]="16"
+                        [strokeWidth]="1.75"
+                        aria-hidden="true"
+                      ></lucide-icon>
+                      <span>{{ message }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+
     @if (formOpen()) {
       <section
         class="panel automation-form"
@@ -1164,13 +1344,7 @@
               role="status"
             >
               {{
-                ruleNeedsPreview(rule)
-                  ? i18n.t('automations.organize.gateCard')
-                  : i18n.t(
-                      (rule.documentTextContains ?? []).length > 0
-                        ? 'automations.validation.documentDependency'
-                        : 'automations.validation.ocrDependency'
-                    )
+                ruleGateMessage(rule)
               }}
             </p>
           }

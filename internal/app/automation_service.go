@@ -53,3 +53,19 @@ func (s *AutomationService) ListAutomationRuns(limit int) models.ListAutomationR
 func (s *AutomationService) ClearAutomationRuns() models.AutomationRunsActionResponse {
 	return s.service.ClearRuns()
 }
+
+// ListAutomationTemplates lists the built-in automation templates.
+func (s *AutomationService) ListAutomationTemplates() models.ListAutomationTemplatesResponse {
+	return s.service.ListTemplates()
+}
+
+// PreviewAutomationTemplate resolves the rules a template would install into a
+// folder without writing anything.
+func (s *AutomationService) PreviewAutomationTemplate(request models.AutomationTemplateInstallRequest) models.PreviewAutomationTemplateResponse {
+	return s.service.PreviewTemplate(request)
+}
+
+// InstallAutomationTemplate creates the template rules as disabled rules.
+func (s *AutomationService) InstallAutomationTemplate(request models.AutomationTemplateInstallRequest) models.InstallAutomationTemplateResponse {
+	return s.service.InstallTemplate(request)
+}

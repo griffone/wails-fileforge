@@ -12,6 +12,21 @@ export const automationsEn = {
   'automations.stats.lastRun': 'Last run',
   'automations.stats.noRuns': 'No runs yet',
   'automations.loading.rules': 'Loading automation rules…',
+  'automations.template.title': 'Start from a template',
+  'automations.template.subtitle':
+    'A template installs a ready set of disabled rules. Review them, then enable each one.',
+  'automations.template.chooseFolder': 'Choose folder',
+  'automations.template.installs': 'Installs',
+  'automations.template.loading': 'Checking the folder…',
+  'automations.template.reviewAria': 'Rules this template will install',
+  'automations.template.install': 'Install rules',
+  'automations.template.installing': 'Installing…',
+  'automations.template.folderRequired': 'Choose a folder first.',
+  'automations.template.scannedDocuments.imagesName': 'Scanned images',
+  'automations.template.scannedDocuments.pdfsName': 'Scanned PDFs',
+  'automations.template.scanned-documents.name': 'Scanned documents',
+  'automations.template.scanned-documents.description':
+    'Watch a folder for new scans and turn them into searchable PDFs under a scanned subfolder, without deleting the originals.',
   'automations.form.titleEdit': 'Edit rule',
   'automations.form.subtitle': 'A file in the watch folder runs the rule once.',
   'automations.form.badgeEditing': 'Editing',
@@ -222,6 +237,12 @@ export const automationsEn = {
   'automations.error.rules': 'The automation rules could not be loaded.',
   'automations.error.status': 'The automation status could not be read.',
   'automations.error.runs': 'The automation run history could not be loaded.',
+  'automations.error.templates':
+    'The automation templates could not be loaded.',
+  'automations.error.templatePreview':
+    'The template preview could not be completed.',
+  'automations.error.templateInstall':
+    'The template rules could not be installed.',
   'automations.error.rulesUnavailable':
     'The automation rules could not be loaded. Open the desktop app to manage folder rules.',
   'automations.error.runsUnavailable':
@@ -238,4 +259,6 @@ export const automationsEn = {
   'automations.success.runsCleared': 'Automation run history cleared.',
   'automations.success.previewStored':
     'Preview ready. The rule can be enabled now.',
+  'automations.success.templateInstalled':
+    'Installed {count} disabled rules. Review them and enable each one when you are ready.',
 } as const;

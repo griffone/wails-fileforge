@@ -13,6 +13,21 @@ export const automationsEs = {
   'automations.stats.lastRun': 'Última ejecución',
   'automations.stats.noRuns': 'Aún no hay ejecuciones',
   'automations.loading.rules': 'Cargando reglas de automatización…',
+  'automations.template.title': 'Comenzar con una plantilla',
+  'automations.template.subtitle':
+    'Una plantilla instala un conjunto de reglas desactivadas. Revísalas y activa cada una cuando quieras.',
+  'automations.template.chooseFolder': 'Elegir carpeta',
+  'automations.template.installs': 'Instala',
+  'automations.template.loading': 'Comprobando la carpeta…',
+  'automations.template.reviewAria': 'Reglas que instalará esta plantilla',
+  'automations.template.install': 'Instalar reglas',
+  'automations.template.installing': 'Instalando…',
+  'automations.template.folderRequired': 'Elige una carpeta primero.',
+  'automations.template.scannedDocuments.imagesName': 'Imágenes escaneadas',
+  'automations.template.scannedDocuments.pdfsName': 'PDF escaneados',
+  'automations.template.scanned-documents.name': 'Documentos escaneados',
+  'automations.template.scanned-documents.description':
+    'Vigila una carpeta en busca de escaneos nuevos y los convierte en PDF buscables dentro de una subcarpeta scanned, sin borrar los originales.',
   'automations.form.titleEdit': 'Editar regla',
   'automations.form.subtitle':
     'Un archivo en la carpeta vigilada ejecuta la regla una vez.',
@@ -230,6 +245,12 @@ export const automationsEs = {
     'No se pudo leer el estado de las automatizaciones.',
   'automations.error.runs':
     'No se pudo cargar el historial de ejecuciones de automatización.',
+  'automations.error.templates':
+    'No se pudieron cargar las plantillas de automatización.',
+  'automations.error.templatePreview':
+    'No se pudo completar la vista previa de la plantilla.',
+  'automations.error.templateInstall':
+    'No se pudieron instalar las reglas de la plantilla.',
   'automations.error.rulesUnavailable':
     'No se pudieron cargar las reglas de automatización. Abre la aplicación de escritorio para gestionar las reglas de carpeta.',
   'automations.error.runsUnavailable':
@@ -248,4 +269,6 @@ export const automationsEs = {
     'Historial de ejecuciones de automatización borrado.',
   'automations.success.previewStored':
     'Vista previa lista. La regla ya se puede activar.',
+  'automations.success.templateInstalled':
+    'Se instalaron {count} reglas desactivadas. Revísalas y activa cada una cuando quieras.',
 };

@@ -385,8 +385,9 @@ func (s *Service) SetRuleEnabled(id string, enabled bool) models.AutomationRuleA
 		)
 	}
 	if enabled {
-		if missing := s.content.missingContentDependencies(rule); len(missing) > 0 {
-			jobErr := dependencyError(missing)
+		contentMissing, recipeMissing := s.missingRuleDependencies(rule)
+		if len(contentMissing) > 0 || len(recipeMissing) > 0 {
+			jobErr := dependencyErrorFor(contentMissing, recipeMissing)
 
 			return models.AutomationRuleActionResponse{
 				Success: false,

@@ -15,6 +15,7 @@ import {
   Pencil,
   Plus,
   ShieldCheck,
+  Sparkles,
   Trash2,
   TriangleAlert,
   Workflow,
@@ -29,9 +30,13 @@ import {
   AutomationRunEvent,
   AutomationRunRecord,
   AutomationStatusResponse,
+  AutomationTemplate,
+  InstallAutomationTemplateResponse,
   ListAutomationRunsResponse,
   ListAutomationRulesResponse,
+  ListAutomationTemplatesResponse,
   OrganizePlannedMove,
+  PreviewAutomationTemplateResponse,
   Recipe,
   Wails,
 } from '../../services/wails';
@@ -93,6 +98,13 @@ const COLLISION_SUFFIX: CollisionPolicy = 'suffix';
 const ORGANIZE_HISTORY_TOOL_ID = 'automation.organize';
 
 /**
+ * Built-in recipes that need the local tesseract pipeline. Mirrored here so a
+ * rule using one is visibly gated when OCR is not installed; the backend is the
+ * authority and returns the same typed dependency error.
+ */
+const OCR_RECIPE_IDS = new Set(['recipe.clean_scan', 'recipe.scan_to_pdf']);
+
+/**
  * Tokens the backend accepts, mirrored from internal/automation/template.go.
  * The list also feeds the inline error, so a user always sees what exists.
  */
@@ -149,11 +161,21 @@ export class Automations implements OnInit, OnDestroy {
   readonly previewIcon = ListChecks;
   readonly arrowIcon = ArrowRight;
   readonly closeIcon = X;
+  readonly templateIcon = Sparkles;
 
   readonly rules = signal<AutomationRule[]>([]);
   readonly recipes = signal<Recipe[]>([]);
   readonly status = signal<AutomationStatusResponse | null>(null);
   readonly runs = signal<AutomationRunRecord[]>([]);
+
+  readonly templates = signal<AutomationTemplate[]>([]);
+  readonly activeTemplateId = signal('');
+  readonly templateFolder = signal('');
+  readonly templateRules = signal<AutomationRule[]>([]);
+  readonly templateWarnings = signal<string[]>([]);
+  readonly templatePreviewLoading = signal(false);
+  readonly templateInstalling = signal(false);
+  readonly templateError = signal('');
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -537,6 +559,7 @@ export class Automations implements OnInit, OnDestroy {
         statusResponse,
         runsResponse,
         capabilitiesResponse,
+        templatesResponse,
       ] = await Promise.all([
           this.wailsService.listRecipes().catch(() => ({
             success: false,
@@ -562,6 +585,11 @@ export class Automations implements OnInit, OnDestroy {
             }),
           ),
           this.wailsService.getLocalCapabilities().catch(() => null),
+          this.wailsService.listAutomationTemplates().catch(() => ({
+            success: false,
+            message: this.i18n.t('automations.error.templates'),
+            templates: [] as AutomationTemplate[],
+          })),
         ]);
 
       if (recipesResponse.success) {
@@ -575,6 +603,7 @@ export class Automations implements OnInit, OnDestroy {
       this.applyStatusResponse(statusResponse);
       this.applyRunsResponse(runsResponse);
       this.applyCapabilities(capabilitiesResponse);
+      this.applyTemplatesResponse(templatesResponse);
     } finally {
       this.loading.set(false);
       this.runsLoading.set(false);
@@ -674,8 +703,24 @@ export class Automations implements OnInit, OnDestroy {
       !this.documentTextAvailable();
     const needsOCR =
       (rule.ocrTextContains ?? []).length > 0 && !this.ocrAvailable();
+    const needsOCRPipeline =
+      OCR_RECIPE_IDS.has(rule.recipeId) && !this.ocrAvailable();
 
-    return needsDocument || needsOCR;
+    return needsDocument || needsOCR || needsOCRPipeline;
+  }
+
+  /** Copy that explains why a rule cannot be enabled yet. */
+  ruleGateMessage(rule: AutomationRule): string {
+    if (this.ruleNeedsPreview(rule)) {
+      return this.i18n.t('automations.organize.gateCard');
+    }
+    if (
+      (rule.documentTextContains ?? []).length > 0 &&
+      !this.documentTextAvailable()
+    ) {
+      return this.i18n.t('automations.validation.documentDependency');
+    }
+    return this.i18n.t('automations.validation.ocrDependency');
   }
 
   /** An enabled rule is always stoppable; only enabling is gated. */
@@ -1072,6 +1117,167 @@ export class Automations implements OnInit, OnDestroy {
     this.formOutputDir.set('');
   }
 
+  templateName(template: AutomationTemplate): string {
+    return this.i18n.tOr(
+      `automations.template.${template.id}.name`,
+      template.name,
+    );
+  }
+
+  templateDescription(template: AutomationTemplate): string {
+    return this.i18n.tOr(
+      `automations.template.${template.id}.description`,
+      template.description,
+    );
+  }
+
+  templateRuleLabel(template: AutomationTemplate, rule: AutomationTemplate['rules'][number]): string {
+    const key = this.templateRuleNameKey(template.id, rule.recipeId);
+    return key ? this.i18n.t(key) : rule.name;
+  }
+
+  templateRuleRecipeLabel(rule: AutomationRule): string {
+    return this.recipeName(rule);
+  }
+
+  templateRuleExtensions(rule: AutomationRule): string {
+    return this.extensionsLabel(rule);
+  }
+
+  templateDescriptorExtensions(
+    descriptor: AutomationTemplate['rules'][number],
+  ): string {
+    return (descriptor.extensions ?? []).join(' · ');
+  }
+
+  templateWarningList(): string[] {
+    return this.templateWarnings();
+  }
+
+  isActiveTemplate(template: AutomationTemplate): boolean {
+    return this.activeTemplateId() === template.id;
+  }
+
+  async chooseTemplateFolder(template: AutomationTemplate): Promise<void> {
+    if (this.templateInstalling() || this.templatePreviewLoading()) {
+      return;
+    }
+
+    const directory = (await this.wailsService.openDirectoryDialog()).trim();
+    if (!directory) {
+      return;
+    }
+
+    this.activeTemplateId.set(template.id);
+    this.templateFolder.set(directory);
+    this.templateRules.set([]);
+    this.templateWarnings.set([]);
+    this.templateError.set('');
+    await this.previewTemplate(template, directory);
+  }
+
+  async installTemplate(template: AutomationTemplate): Promise<void> {
+    if (this.templateInstalling() || this.templatePreviewLoading()) {
+      return;
+    }
+    const folder = this.templateFolder();
+    if (!folder) {
+      this.templateError.set(
+        this.i18n.t('automations.template.folderRequired'),
+      );
+      return;
+    }
+
+    this.templateInstalling.set(true);
+    this.templateError.set('');
+    const response: InstallAutomationTemplateResponse =
+      await this.wailsService.installAutomationTemplate({
+        templateId: template.id,
+        folder,
+        ruleNames: this.templateRuleNames(template),
+      });
+    this.templateInstalling.set(false);
+
+    if (!response.success) {
+      this.templateError.set(
+        this.friendlyMessage(
+          response.message,
+          this.i18n.t('automations.error.templateInstall'),
+        ),
+      );
+      return;
+    }
+
+    this.activeTemplateId.set('');
+    this.templateFolder.set('');
+    this.templateRules.set([]);
+    this.templateWarnings.set([]);
+    await this.refreshRules();
+    this.setAction(
+      'success',
+      this.i18n.t('automations.success.templateInstalled', {
+        count: response.rules.length,
+      }),
+    );
+  }
+
+  private async previewTemplate(
+    template: AutomationTemplate,
+    folder: string,
+  ): Promise<void> {
+    this.templatePreviewLoading.set(true);
+    const response: PreviewAutomationTemplateResponse =
+      await this.wailsService.previewAutomationTemplate({
+        templateId: template.id,
+        folder,
+        ruleNames: this.templateRuleNames(template),
+      });
+    this.templatePreviewLoading.set(false);
+
+    if (this.activeTemplateId() !== template.id || this.templateFolder() !== folder) {
+      return;
+    }
+    if (!response.success) {
+      this.templateRules.set([]);
+      this.templateWarnings.set([]);
+      this.templateError.set(
+        this.friendlyMessage(
+          response.message,
+          this.i18n.t('automations.error.templatePreview'),
+        ),
+      );
+      return;
+    }
+
+    this.templateRules.set(response.rules ?? []);
+    this.templateWarnings.set(response.warnings ?? []);
+    this.templateError.set('');
+  }
+
+  private templateRuleNames(template: AutomationTemplate): string[] {
+    return template.rules.map((rule) => {
+      const key = this.templateRuleNameKey(template.id, rule.recipeId);
+      return key ? this.i18n.t(key) : rule.name;
+    });
+  }
+
+  private templateRuleNameKey(
+    templateId: string,
+    recipeId: string,
+  ): TranslationKey | null {
+    const byRecipe: Record<string, TranslationKey> = {
+      'recipe.scan_to_pdf':
+        'automations.template.scannedDocuments.imagesName',
+      'recipe.clean_scan':
+        'automations.template.scannedDocuments.pdfsName',
+    };
+    if (templateId !== 'scanned-documents') {
+      return null;
+    }
+
+    return byRecipe[recipeId] ?? null;
+  }
+
   async preview(): Promise<void> {
     if (this.previewLoading() || this.saving()) {
       return;
@@ -1190,7 +1396,7 @@ export class Automations implements OnInit, OnDestroy {
     // Mirrors the server gate: never ask to enable an organize rule whose
     // current settings have no stored preview.
     if (this.toggleBlocked(rule)) {
-      this.setAction('danger', this.i18n.t('automations.organize.gateCard'));
+      this.setAction('danger', this.ruleGateMessage(rule));
       return;
     }
 
@@ -1719,6 +1925,17 @@ export class Automations implements OnInit, OnDestroy {
         this.i18n.t('automations.error.runsUnavailable'),
       ),
     );
+  }
+
+  private applyTemplatesResponse(
+    response: ListAutomationTemplatesResponse,
+  ): void {
+    if (response.success) {
+      this.templates.set(response.templates ?? []);
+      return;
+    }
+
+    this.templates.set([]);
   }
 
   private setError(message: string): void {

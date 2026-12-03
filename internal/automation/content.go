@@ -105,6 +105,57 @@ func (e contentEvaluator) missingContentDependencies(rule models.AutomationRule)
 	return missing
 }
 
+// missingRuleDependencies lists the binaries a rule needs to be enabled. It
+// combines the content-condition dependencies with the recipe dependencies the
+// automation layer knows about: the Clean scan and Scan to PDF recipes both run
+// the local tesseract pipeline.
+func (s *Service) missingRuleDependencies(rule models.AutomationRule) (contentMissing, recipeMissing []string) {
+	contentMissing = s.content.missingContentDependencies(rule)
+	if rule.Action != models.AutomationActionRecipe {
+		return contentMissing, nil
+	}
+	if rule.RecipeID != recipeIDCleanScan && rule.RecipeID != recipeIDScanToPDF {
+		return contentMissing, nil
+	}
+
+	for _, binary := range []string{contentOCRBinary, contentPDFRasterBinary} {
+		if s.content.available(binary) {
+			continue
+		}
+		recipeMissing = append(recipeMissing, binary)
+	}
+
+	return contentMissing, recipeMissing
+}
+
+// dependencyErrorFor builds the typed error that blocks enabling a rule. A
+// missing recipe dependency names the recipe pipeline; a content dependency
+// keeps the condition wording.
+func dependencyErrorFor(contentMissing, recipeMissing []string) *models.JobError {
+	if len(recipeMissing) == 0 {
+		return dependencyError(contentMissing)
+	}
+
+	names := make([]string, 0, len(contentMissing)+len(recipeMissing))
+	seen := make(map[string]struct{}, len(contentMissing)+len(recipeMissing))
+	for _, binary := range append(append([]string{}, contentMissing...), recipeMissing...) {
+		if _, exists := seen[binary]; exists {
+			continue
+		}
+		seen[binary] = struct{}{}
+		names = append(names, binary)
+	}
+
+	return models.NewCanonicalJobError(
+		"AUTOMATION_DEPENDENCY_MISSING",
+		fmt.Sprintf(
+			"This rule needs %s to run its recipe, but it is not installed. Install it from Settings → Tools & Models before enabling the rule.",
+			strings.Join(names, " and "),
+		),
+		map[string]any{"binaries": names},
+	)
+}
+
 // ruleMayReceivePDF reports whether a rule can ever see a PDF. An organize rule
 // with no extensions accepts every file, so it is included.
 func ruleMayReceivePDF(rule models.AutomationRule) bool {

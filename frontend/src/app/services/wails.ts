@@ -369,6 +369,34 @@ export interface ListAutomationRulesResponse
   rules: AutomationRule[];
 }
 
+/** One rule descriptor inside the built-in automation template catalog. */
+export type AutomationTemplateRule = Models.AutomationTemplateRule;
+
+/** One built-in automation template, offered on the Automations page. */
+export interface AutomationTemplate extends Models.AutomationTemplate {
+  rules: AutomationTemplateRule[];
+}
+
+export interface ListAutomationTemplatesResponse
+  extends Models.ListAutomationTemplatesResponse {
+  templates: AutomationTemplate[];
+}
+
+export type AutomationTemplateInstallRequest =
+  Models.AutomationTemplateInstallRequest;
+
+export interface PreviewAutomationTemplateResponse
+  extends Models.PreviewAutomationTemplateResponse {
+  rules: AutomationRule[];
+  error?: JobError;
+}
+
+export interface InstallAutomationTemplateResponse
+  extends Models.InstallAutomationTemplateResponse {
+  rules: AutomationRule[];
+  error?: JobError;
+}
+
 export interface AutomationRuleActionResponse
   extends Models.AutomationRuleActionResponse {
   rule?: AutomationRule;
@@ -2478,6 +2506,84 @@ export class Wails {
       return {
         success: false,
         message: this.formatMessage('Clear automation runs failed', error),
+      };
+    }
+  }
+
+  async listAutomationTemplates(): Promise<ListAutomationTemplatesResponse> {
+    try {
+      const response = await this.ipc.listAutomationTemplates();
+      return {
+        ...response,
+        templates: (response.templates ?? []).map((template) => ({
+          ...template,
+          rules: (template.rules ?? []).map((rule) => ({
+            ...rule,
+            extensions: rule.extensions ?? [],
+          })),
+        })),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('List automation templates failed', error),
+        templates: [],
+      };
+    }
+  }
+
+  async previewAutomationTemplate(
+    request: AutomationTemplateInstallRequest,
+  ): Promise<PreviewAutomationTemplateResponse> {
+    try {
+      const response = await this.ipc.previewAutomationTemplate(request);
+      return {
+        ...response,
+        rules: (response.rules ?? []).map((rule) =>
+          this.normalizeAutomationRule(rule),
+        ),
+        warnings: response.warnings ?? [],
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Preview automation template failed', error),
+        rules: [],
+        warnings: [],
+        error: this.defaultError(
+          'EXEC_IO_TRANSIENT',
+          'AUTOMATION_TEMPLATE_PREVIEW_FAILED',
+          error,
+        ),
+      };
+    }
+  }
+
+  async installAutomationTemplate(
+    request: AutomationTemplateInstallRequest,
+  ): Promise<InstallAutomationTemplateResponse> {
+    try {
+      const response = await this.ipc.installAutomationTemplate(request);
+      return {
+        ...response,
+        rules: (response.rules ?? []).map((rule) =>
+          this.normalizeAutomationRule(rule),
+        ),
+        warnings: response.warnings ?? [],
+        error: this.optionalError(response.error),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: this.formatMessage('Install automation template failed', error),
+        rules: [],
+        warnings: [],
+        error: this.defaultError(
+          'EXEC_IO_TRANSIENT',
+          'AUTOMATION_TEMPLATE_INSTALL_FAILED',
+          error,
+        ),
       };
     }
   }

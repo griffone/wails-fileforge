@@ -205,6 +205,39 @@ export interface AutomationStatusResponse {
     "lastFile"?: string;
 }
 
+/**
+ * AutomationTemplate is one entry of the built-in automation catalog. Rules are
+ * installed disabled and stay editable and deletable like any other rule.
+ */
+export interface AutomationTemplate {
+    "id": string;
+    "name": string;
+    "description": string;
+    "rules": AutomationTemplateRule[] | null;
+}
+
+/**
+ * AutomationTemplateInstallRequest chooses a template and the watch folder to
+ * install it into. RuleNames optionally localizes the two rule names; an empty
+ * or short list falls back to the catalog names.
+ */
+export interface AutomationTemplateInstallRequest {
+    "templateId": string;
+    "folder": string;
+    "ruleNames"?: string[] | null;
+}
+
+/**
+ * AutomationTemplateRule describes one rule a template installs. It is catalog
+ * metadata: the resolved rule carries the concrete folders.
+ */
+export interface AutomationTemplateRule {
+    "name": string;
+    "recipeId": string;
+    "extensions": string[] | null;
+    "deleteSource": boolean;
+}
+
 export interface CancelJobResponse {
     "success": boolean;
     "message": string;
@@ -929,6 +962,19 @@ export interface InspectFilesResponse {
     "files": FileInfo[] | null;
 }
 
+/**
+ * InstallAutomationTemplateResponse reports the rules created by an install.
+ * Warnings explain missing runtime dependencies; the rules stay disabled.
+ */
+export interface InstallAutomationTemplateResponse {
+    "success": boolean;
+    "message": string;
+    "templateId"?: string;
+    "rules": AutomationRule[] | null;
+    "warnings"?: string[] | null;
+    "error"?: JobError | null;
+}
+
 export interface JobError {
     "code": string;
     "detail_code"?: string;
@@ -1083,6 +1129,15 @@ export interface ListAutomationRunsResponse {
     "success": boolean;
     "message": string;
     "runs": AutomationRunRecord[] | null;
+}
+
+/**
+ * ListAutomationTemplatesResponse lists the built-in automation templates.
+ */
+export interface ListAutomationTemplatesResponse {
+    "success": boolean;
+    "message": string;
+    "templates": AutomationTemplate[] | null;
 }
 
 /**
@@ -1378,6 +1433,20 @@ export interface PresetResponse {
     "success": boolean;
     "message": string;
     "preset"?: ToolPreset | null;
+    "error"?: JobError | null;
+}
+
+/**
+ * PreviewAutomationTemplateResponse shows the rules an install would create,
+ * with collision-safe names and the resolved folders. Nothing is written.
+ */
+export interface PreviewAutomationTemplateResponse {
+    "success": boolean;
+    "message": string;
+    "templateId"?: string;
+    "folder"?: string;
+    "rules": AutomationRule[] | null;
+    "warnings"?: string[] | null;
     "error"?: JobError | null;
 }
 

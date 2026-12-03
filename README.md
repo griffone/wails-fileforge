@@ -62,6 +62,7 @@ Closing the window while a job or recipe is running keeps the process alive in t
 - **Remembered options:** tool pages with durable options restore the last values used for that tool. The store is versioned per tool and validates the stored shape on read, so a corrupt or outdated payload falls back to defaults instead of breaking the form.
 - **Named presets:** Image Compress, Image Resize, Video Convert and PDF Optimize save the current options as a named preset, then apply, rename, delete, export and import them (`.ffpreset.json`). Applying re-plans and never runs; every option key is validated against the tool catalog, passwords and destinations are refused, and the headless CLI can run a tool from a preset with `--preset`. See [docs/presets.md](docs/presets.md).
 - **Automation content conditions:** a folder rule can also require size bounds, PDF text (`pdftotext`) or OCR text (`tesseract`, opt-in and capped at 20 pages per file). Matching is case-insensitive, every entry must match, caps are enforced in the editor and backend, and a missing binary is a typed dependency error in the rule and the run log instead of a silent no-match. The organize preview stays path-only and says so. See [docs/automation-conditions.md](docs/automation-conditions.md).
+- **Scanned-document template:** Automations → "Start from a template" installs two disabled rules into a chosen folder: images become a searchable PDF through `recipe.scan_to_pdf`, PDFs go through Clean scan, and both write to `<watchDir>/scanned` without touching the originals. The folder is validated, names are suffixed on a second install, and a missing tesseract is reported as a warning at install time and a typed dependency error when enabling. Scanner drivers (WIA/SANE/TWAIN) are an explicit non-goal, and renaming from OCR text is deferred because an automation rule has only one action. See [docs/scan-intake.md](docs/scan-intake.md).
 - **Run again:** Image Compress, PDF Optimize, DOCX → PDF and Video Transcribe store the last submitted request and offer "Run again with the same settings", which re-plans the same inputs and produces a collision-safe new output.
 - **Drag reorder:** PDF Merge, Video Merge and multi-input recipes accept drag reordering. The move-up/move-down buttons remain as the keyboard-accessible fallback.
 - **Document thumbnails:** DOCX and Markdown inputs render a first-page thumbnail through the same in-process document engines as the conversion tools, then the shared PDF preview pipeline (`pdftoppm`). Oversized or corrupt documents degrade to the typed "no preview" state instead of failing the card.
@@ -305,7 +306,7 @@ internal/
   app/                           Composition root + Wails services + desktop lifecycle
     tool_service.go              Catalog, plan, run, cancel, status, verify, history, undo/restore
     recipe_service.go            Recipe list, plan, run, status, cancel
-    automation_service.go        Rules CRUD, enable/disable, status, runs
+    automation_service.go        Rules CRUD, enable/disable, status, runs, template install
     toolchain_service.go         Toolchain status, install, cancel
     preview_service.go           Image/PDF/video/document preview jobs
     system_service.go            Dialogs, open/reveal, inspect, media, notifications
@@ -315,7 +316,7 @@ internal/
   jobs/                          Priority queue, class limits, job state machine, persistence
   services/                      Job execution facade: plan, run, verify, history, activity
   recipes/                       Curated recipes and step execution on the job engine
-  automation/                    Watchers, recursive/pattern matching and rule/run stores
+  automation/                    Watchers, recursive/pattern matching, templates and rule/run stores
   preview/                       Preview jobs, document thumbnails and cache
   toolchain/                     Installer, pinned downloads and layout
   capabilities/                  Runtime dependency detection for the Settings panel

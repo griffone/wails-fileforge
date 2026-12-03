@@ -15,7 +15,10 @@ import {
   AutomationRunRecord,
   AutomationStatusResponse,
   AutomationOrganizePreviewResponse,
+  AutomationTemplate,
+  InstallAutomationTemplateResponse,
   OrganizePlannedMove,
+  PreviewAutomationTemplateResponse,
   Recipe,
   Wails,
 } from '../../services/wails';
@@ -114,6 +117,85 @@ function sampleOrganizeRule(
   });
 }
 
+const SCANNED_TEMPLATE: AutomationTemplate = {
+  id: 'scanned-documents',
+  name: 'Scanned documents',
+  description:
+    'Watch a folder for new scans and turn them into searchable PDFs.',
+  rules: [
+    {
+      name: 'Scanned images',
+      recipeId: 'recipe.scan_to_pdf',
+      extensions: ['png', 'jpg', 'jpeg', 'tif', 'tiff'],
+      deleteSource: false,
+    },
+    {
+      name: 'Scanned PDFs',
+      recipeId: 'recipe.clean_scan',
+      extensions: ['pdf'],
+      deleteSource: false,
+    },
+  ],
+};
+
+function sampleTemplatePreview(
+  overrides: Partial<PreviewAutomationTemplateResponse> = {},
+): PreviewAutomationTemplateResponse {
+  return {
+    success: true,
+    message: 'Ready to install 2 rules.',
+    templateId: 'scanned-documents',
+    folder: '/tmp/intake',
+    rules: [
+      sampleRule({
+        id: '',
+        name: 'Scanned images',
+        enabled: false,
+        watchDir: '/tmp/intake',
+        outputDir: '/tmp/intake/scanned',
+        recipeId: 'recipe.scan_to_pdf',
+        extensions: ['png', 'jpg', 'jpeg', 'tif', 'tiff'],
+        runtimeStatus: 'stopped',
+        lastRunAt: 0,
+        lastStatus: '',
+        lastMessage: '',
+        lastFile: '',
+        lastOutputs: [],
+      }),
+      sampleRule({
+        id: '',
+        name: 'Scanned PDFs',
+        enabled: false,
+        watchDir: '/tmp/intake',
+        outputDir: '/tmp/intake/scanned',
+        recipeId: 'recipe.clean_scan',
+        extensions: ['pdf'],
+        runtimeStatus: 'stopped',
+        lastRunAt: 0,
+        lastStatus: '',
+        lastMessage: '',
+        lastFile: '',
+        lastOutputs: [],
+      }),
+    ],
+    warnings: [],
+    ...overrides,
+  };
+}
+
+function sampleInstall(
+  overrides: Partial<InstallAutomationTemplateResponse> = {},
+): InstallAutomationTemplateResponse {
+  return {
+    success: true,
+    message: 'Installed 2 disabled rules.',
+    templateId: 'scanned-documents',
+    rules: sampleTemplatePreview().rules,
+    warnings: [],
+    ...overrides,
+  };
+}
+
 function sampleMoves(): OrganizePlannedMove[] {
   return [
     {
@@ -205,6 +287,9 @@ describe('Automations', () => {
       'previewAutomationRule',
       'getLocalCapabilities',
       'openDirectoryDialog',
+      'listAutomationTemplates',
+      'previewAutomationTemplate',
+      'installAutomationTemplate',
     ]);
 
     wailsSpy.listRecipes.and.resolveTo({
@@ -274,6 +359,13 @@ describe('Automations', () => {
       ocrLanguages: [],
     } as never);
     wailsSpy.openDirectoryDialog.and.resolveTo('');
+    wailsSpy.listAutomationTemplates.and.resolveTo({
+      success: true,
+      message: 'ok',
+      templates: [SCANNED_TEMPLATE],
+    });
+    wailsSpy.previewAutomationTemplate.and.resolveTo(sampleTemplatePreview());
+    wailsSpy.installAutomationTemplate.and.resolveTo(sampleInstall());
 
     automationRunSubject = new Subject<AutomationRunEvent>();
     (
@@ -1336,5 +1428,70 @@ describe('Automations', () => {
     expect(query('.automation-preview-content-note')?.textContent).toContain(
       'evaluated when the rule runs',
     );
+  }));
+
+  it('renders the scanned documents template card', () => {
+    fixture.detectChanges();
+
+    const card = query<HTMLElement>('.automation-template-card');
+    expect(card).not.toBeNull();
+    expect(card?.textContent).toContain('Scanned documents');
+    expect(card?.textContent).toContain('Scanned images');
+    expect(card?.textContent).toContain('Scanned PDFs');
+  });
+
+  it('previews and installs the template into the chosen folder', fakeAsync(() => {
+    wailsSpy.openDirectoryDialog.and.resolveTo('/tmp/intake');
+
+    click('.automation-template-choose');
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(wailsSpy.previewAutomationTemplate).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        templateId: 'scanned-documents',
+        folder: '/tmp/intake',
+      }),
+    );
+    const review = query<HTMLElement>('.automation-template-review');
+    expect(review?.textContent).toContain('/tmp/intake');
+    expect(review?.textContent).toContain('Scanned images');
+    expect(review?.textContent).toContain('Scanned PDFs');
+    expect(review?.textContent).toContain('/tmp/intake/scanned');
+
+    click('.automation-template-install');
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(wailsSpy.installAutomationTemplate).toHaveBeenCalledWith(
+      jasmine.objectContaining({
+        templateId: 'scanned-documents',
+        folder: '/tmp/intake',
+      }),
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      'Installed 2 disabled rules',
+    );
+    expect(wailsSpy.listAutomationRules).toHaveBeenCalled();
+  }));
+
+  it('shows the template preview error and offers no install', fakeAsync(() => {
+    wailsSpy.openDirectoryDialog.and.resolveTo('/tmp/intake');
+    wailsSpy.previewAutomationTemplate.and.resolveTo(
+      sampleTemplatePreview({
+        success: false,
+        message: 'The watch folder does not exist: /tmp/intake',
+        rules: [],
+      }),
+    );
+
+    click('.automation-template-choose');
+    flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(query('.automation-template-error')?.textContent).toContain(
+      'does not exist',
+    );
+    expect(query('.automation-template-install')).toBeNull();
   }));
 });

@@ -155,6 +155,63 @@ type AutomationRunsActionResponse struct {
 	Message string `json:"message"`
 }
 
+// AutomationTemplateRule describes one rule a template installs. It is catalog
+// metadata: the resolved rule carries the concrete folders.
+type AutomationTemplateRule struct {
+	Name         string   `json:"name"`
+	RecipeID     string   `json:"recipeId"`
+	Extensions   []string `json:"extensions"`
+	DeleteSource bool     `json:"deleteSource"`
+}
+
+// AutomationTemplate is one entry of the built-in automation catalog. Rules are
+// installed disabled and stay editable and deletable like any other rule.
+type AutomationTemplate struct {
+	ID          string                   `json:"id"`
+	Name        string                   `json:"name"`
+	Description string                   `json:"description"`
+	Rules       []AutomationTemplateRule `json:"rules"`
+}
+
+// AutomationTemplateInstallRequest chooses a template and the watch folder to
+// install it into. RuleNames optionally localizes the two rule names; an empty
+// or short list falls back to the catalog names.
+type AutomationTemplateInstallRequest struct {
+	TemplateID string   `json:"templateId"`
+	Folder     string   `json:"folder"`
+	RuleNames  []string `json:"ruleNames,omitempty"`
+}
+
+// ListAutomationTemplatesResponse lists the built-in automation templates.
+type ListAutomationTemplatesResponse struct {
+	Success   bool                 `json:"success"`
+	Message   string               `json:"message"`
+	Templates []AutomationTemplate `json:"templates"`
+}
+
+// PreviewAutomationTemplateResponse shows the rules an install would create,
+// with collision-safe names and the resolved folders. Nothing is written.
+type PreviewAutomationTemplateResponse struct {
+	Success    bool             `json:"success"`
+	Message    string           `json:"message"`
+	TemplateID string           `json:"templateId,omitempty"`
+	Folder     string           `json:"folder,omitempty"`
+	Rules      []AutomationRule `json:"rules"`
+	Warnings   []string         `json:"warnings,omitempty"`
+	Error      *JobError        `json:"error,omitempty"`
+}
+
+// InstallAutomationTemplateResponse reports the rules created by an install.
+// Warnings explain missing runtime dependencies; the rules stay disabled.
+type InstallAutomationTemplateResponse struct {
+	Success  bool             `json:"success"`
+	Message  string           `json:"message"`
+	Template string           `json:"templateId,omitempty"`
+	Rules    []AutomationRule `json:"rules"`
+	Warnings []string         `json:"warnings,omitempty"`
+	Error    *JobError        `json:"error,omitempty"`
+}
+
 // Planned move actions reported by an organize preview.
 const (
 	OrganizeMoveAction = "move"

@@ -240,6 +240,22 @@ export class WailsIpc {
     return AutomationService.ClearAutomationRuns();
   }
 
+  listAutomationTemplates(): Promise<Models.ListAutomationTemplatesResponse> {
+    return AutomationService.ListAutomationTemplates();
+  }
+
+  previewAutomationTemplate(
+    request: Models.AutomationTemplateInstallRequest,
+  ): Promise<Models.PreviewAutomationTemplateResponse> {
+    return AutomationService.PreviewAutomationTemplate(request);
+  }
+
+  installAutomationTemplate(
+    request: Models.AutomationTemplateInstallRequest,
+  ): Promise<Models.InstallAutomationTemplateResponse> {
+    return AutomationService.InstallAutomationTemplate(request);
+  }
+
   // Duplicate scans (read-only).
   startDuplicateScan(
     request: Models.DuplicateScanRequest,
