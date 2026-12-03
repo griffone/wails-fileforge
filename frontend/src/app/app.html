@@ -21,28 +21,76 @@
     </a>
 
     <nav #railNav class="rail-nav" [attr.aria-label]="i18n.t('shell.nav.aria')">
-      @for (group of registry.navGroups; track group.id) {
+      <div class="rail-primary">
+        @for (item of registry.primaryNav; track item.id) {
+          <a
+            class="nav-item"
+            [routerLink]="item.route"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="item.route === '/' ? exactMatch : prefixMatch"
+            ariaCurrentWhenActive="page"
+            [attr.aria-label]="registry.navName(item)"
+            (click)="onRailNavigate()"
+          >
+            <lucide-icon
+              class="nav-item-icon"
+              [img]="item.icon"
+              [size]="17"
+              [strokeWidth]="1.75"
+            ></lucide-icon>
+            <span class="nav-item-label">{{ registry.navName(item) }}</span>
+          </a>
+        }
+      </div>
+
+      @for (group of registry.collapsibleNavGroups; track group.id) {
         <div class="rail-group">
-          <p class="rail-group-label">{{ registry.groupLabel(group) }}</p>
-          @for (item of group.items; track item.id) {
-            <a
-              class="nav-item"
-              [routerLink]="item.route"
-              routerLinkActive="is-active"
-              [routerLinkActiveOptions]="item.route === '/' ? exactMatch : prefixMatch"
-              ariaCurrentWhenActive="page"
-              [attr.aria-label]="registry.groupLabel(group) + ': ' + registry.navName(item)"
-              (click)="onRailNavigate()"
-            >
-              <lucide-icon
-                class="nav-item-icon"
-                [img]="item.icon"
-                [size]="17"
-                [strokeWidth]="1.75"
-              ></lucide-icon>
-              <span class="nav-item-label">{{ registry.navName(item) }}</span>
-            </a>
-          }
+          <button
+            class="rail-group-toggle"
+            type="button"
+            [attr.aria-expanded]="isRailGroupExpanded(group.id)"
+            [attr.aria-controls]="'rail-group-' + group.id"
+            [attr.aria-label]="railGroupLabel(group)"
+            (click)="toggleRailGroup(group.id)"
+          >
+            <span class="rail-group-label">{{ registry.groupLabel(group) }}</span>
+            <span class="rail-group-count" aria-hidden="true">{{ group.items.length }}</span>
+            <lucide-icon
+              class="rail-group-chevron"
+              [img]="chevronIcon"
+              [size]="14"
+              [strokeWidth]="2"
+              aria-hidden="true"
+            ></lucide-icon>
+          </button>
+
+          <div
+            class="rail-group-items"
+            role="group"
+            [id]="'rail-group-' + group.id"
+            [attr.aria-label]="registry.groupLabel(group)"
+            [hidden]="!isRailGroupExpanded(group.id)"
+          >
+            @for (item of group.items; track item.id) {
+              <a
+                class="nav-item"
+                [routerLink]="item.route"
+                routerLinkActive="is-active"
+                [routerLinkActiveOptions]="item.route === '/' ? exactMatch : prefixMatch"
+                ariaCurrentWhenActive="page"
+                [attr.aria-label]="registry.groupLabel(group) + ': ' + registry.navName(item)"
+                (click)="onRailNavigate()"
+              >
+                <lucide-icon
+                  class="nav-item-icon"
+                  [img]="item.icon"
+                  [size]="17"
+                  [strokeWidth]="1.75"
+                ></lucide-icon>
+                <span class="nav-item-label">{{ registry.navName(item) }}</span>
+              </a>
+            }
+          </div>
         </div>
       }
     </nav>

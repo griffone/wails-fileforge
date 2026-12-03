@@ -2,9 +2,11 @@ import { Injectable, inject } from '@angular/core';
 
 import { RECIPES, RECIPE_NAV, RECIPE_NAV_GROUP, type RecipeDefinition } from '../config/recipes';
 import {
+  COLLAPSIBLE_NAV_GROUP_IDS,
   HOME_TOOL,
   NAVIGATION,
   NAV_GROUPS,
+  PRIMARY_NAV_IDS,
   SYSTEM_TOOL,
   TOOLS,
   TOOL_CATEGORIES,
@@ -40,6 +42,31 @@ export class ToolRegistryService {
   readonly navGroups: readonly NavGroup[] = NAV_GROUPS.flatMap((group) =>
     group.id === 'workspace' ? [group, RECIPE_NAV_GROUP] : [group],
   );
+
+  /**
+   * Pinned rail destinations: Home, Settings, Status, Automations and
+   * Duplicates. Resolved from `NAVIGATION` so the definitions stay single
+   * source, and rendered above the collapsible groups.
+   */
+  readonly primaryNav: readonly ToolDefinition[] = PRIMARY_NAV_IDS.map(
+    (id) => this.navigation.find((item) => item.id === id),
+  ).filter((item): item is ToolDefinition => item !== undefined);
+
+  /**
+   * Groups rendered behind a header in the rail. Pinned destinations are
+   * removed so nothing renders twice, and an empty group is dropped instead of
+   * leaving a dead heading.
+   */
+  readonly collapsibleNavGroups: readonly NavGroup[] =
+    COLLAPSIBLE_NAV_GROUP_IDS.map((id) =>
+      [...NAV_GROUPS, RECIPE_NAV_GROUP].find((group) => group.id === id),
+    )
+      .filter((group): group is NavGroup => group !== undefined)
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => !PRIMARY_NAV_IDS.includes(item.id)),
+      }))
+      .filter((group) => group.items.length > 0);
 
   /** The five curated recipes shaped as navigation destinations. */
   readonly recipeNav: readonly ToolDefinition[] = RECIPE_NAV;

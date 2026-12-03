@@ -1103,6 +1103,33 @@ export const NAV_GROUPS: readonly NavGroup[] = TOOL_CATEGORIES.map((category) =>
 }));
 
 /**
+ * Destinations pinned above the rail groups, in display order. Every id is
+ * resolved against `NAVIGATION`, so renaming a tool updates the rail too.
+ */
+export const PRIMARY_NAV_IDS: readonly string[] = [
+  HOME_TOOL.id,
+  SETTINGS_TOOL.id,
+  SYSTEM_TOOL.id,
+  AUTOMATION_TOOL.id,
+  DUPLICATES_TOOL.id,
+];
+
+/**
+ * Collapsible rail groups in display order. Workspace and System are absent
+ * because pinning leaves them empty; Insights stays a group with one item.
+ */
+export const COLLAPSIBLE_NAV_GROUP_IDS: readonly NavGroupId[] = [
+  'image',
+  'pdf',
+  'docs',
+  'files',
+  'video',
+  'audio',
+  'insights',
+  'recipes',
+];
+
+/**
  * Normalises a router URL into the canonical route form used by the registry:
  * strips query/hash, guarantees a leading slash and removes a trailing slash.
  */

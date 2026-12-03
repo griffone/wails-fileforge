@@ -3,6 +3,7 @@ export const shellEs = {
   'shell.brand.aria': 'Inicio de FileForge',
   'shell.brand.subtitle': 'SUITE LOCAL DE HERRAMIENTAS',
   'shell.nav.aria': 'Navegación del área de trabajo',
+  'shell.nav.groupToggle': 'Mostrar u ocultar herramientas de {group} ({count})',
   'shell.runtime.online': 'Entorno activo',
   'shell.runtime.preview': 'Solo vista previa',
   'shell.nav.open': 'Abrir navegación',

@@ -1,12 +1,18 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { EMPTY } from 'rxjs';
 
-import { App } from './app';
+import { App, RAIL_GROUP_STORAGE_KEY } from './app';
 import { findShortcutById, formatShortcutLabel } from './config/shortcuts';
 import { GlobalDropService } from './services/global-drop.service';
 import { ShortcutService } from './services/shortcut.service';
 import { ToolchainStatus, Wails } from './services/wails';
+
+@Component({ selector: 'app-test-deep-link', standalone: true, template: '' })
+class TestDeepLinkPage {}
+
+const TEST_ROUTES = [{ path: 'image-crop', component: TestDeepLinkPage }];
 
 const TOOLCHAIN_FALLBACK: ToolchainStatus = {
   success: false,
@@ -42,11 +48,12 @@ describe('App', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('ff-recent-tools');
+    localStorage.removeItem(RAIL_GROUP_STORAGE_KEY);
 
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideRouter([]),
+        provideRouter(TEST_ROUTES),
         { provide: Wails, useValue: createWailsStub() },
       ],
     }).compileComponents();
@@ -69,6 +76,173 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.rail-brand-wordmark')?.textContent).toContain('FILEFORGE');
     expect(compiled.querySelector('.rail-brand-mark')).toBeTruthy();
+  });
+
+  it('pins Home, Settings, Status, Automations and Duplicates in order', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const labels = (
+      Array.from(
+        fixture.nativeElement.querySelectorAll('.rail-primary .nav-item-label'),
+      ) as HTMLElement[]
+    ).map((label) => label.textContent?.trim());
+
+    expect(labels).toEqual([
+      'Home',
+      'Settings',
+      'Status',
+      'Automations',
+      'Duplicates',
+    ]);
+  });
+
+  it('renders every collapsible group closed by default', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const headers = Array.from(
+      fixture.nativeElement.querySelectorAll('.rail-group-toggle'),
+    ) as HTMLButtonElement[];
+
+    expect(
+      headers.map((header) => header.querySelector('.rail-group-label')?.textContent?.trim()),
+    ).toEqual([
+      'Image',
+      'PDF',
+      'Documents',
+      'Files',
+      'Video',
+      'Audio',
+      'Insights',
+      'Recipes',
+    ]);
+    expect(headers.every((header) => header.getAttribute('aria-expanded') === 'false')).toBeTrue();
+    expect(headers.every((header) => header.getAttribute('aria-controls'))).toBeTrue();
+  });
+
+  it('toggles a rail group, persists the choice and restores it', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const header = (): HTMLButtonElement =>
+      fixture.nativeElement.querySelector('.rail-group-toggle') as HTMLButtonElement;
+    const region = (): HTMLElement =>
+      fixture.nativeElement.querySelector('#rail-group-image') as HTMLElement;
+
+    expect(region().hidden).toBeTrue();
+
+    header().click();
+    fixture.detectChanges();
+
+    expect(header().getAttribute('aria-expanded')).toBe('true');
+    expect(region().hidden).toBeFalse();
+    expect(JSON.parse(localStorage.getItem(RAIL_GROUP_STORAGE_KEY) ?? '{}')).toEqual({
+      image: true,
+    });
+
+    header().click();
+    fixture.detectChanges();
+
+    expect(header().getAttribute('aria-expanded')).toBe('false');
+    expect(region().hidden).toBeTrue();
+    expect(JSON.parse(localStorage.getItem(RAIL_GROUP_STORAGE_KEY) ?? '{}')).toEqual({
+      image: false,
+    });
+
+    header().click();
+    fixture.detectChanges();
+    fixture.destroy();
+
+    const reloaded = TestBed.createComponent(App);
+    reloaded.detectChanges();
+    const reloadedHeader = reloaded.nativeElement.querySelector(
+      '.rail-group-toggle',
+    ) as HTMLButtonElement;
+    expect(reloadedHeader.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('opens the group that owns a deep link on load', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/image-crop');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const header = fixture.nativeElement.querySelector(
+      '.rail-group-toggle',
+    ) as HTMLButtonElement;
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    expect((fixture.nativeElement.querySelector('#rail-group-image') as HTMLElement).hidden).toBeFalse();
+    // The reveal is a default, not a manual choice: it must not be persisted.
+    expect(localStorage.getItem(RAIL_GROUP_STORAGE_KEY)).toBeNull();
+  });
+
+  it('does not render an empty rail group', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const groups = Array.from(
+      fixture.nativeElement.querySelectorAll('.rail-group'),
+    ) as HTMLElement[];
+
+    expect(groups.length).toBeGreaterThan(0);
+    for (const group of groups) {
+      expect(group.querySelectorAll('.nav-item').length).toBeGreaterThan(0);
+    }
+    const labels = groups.map((group) =>
+      group.querySelector('.rail-group-label')?.textContent?.trim(),
+    );
+    expect(labels).not.toContain('Workspace');
+    expect(labels).not.toContain('System');
+  });
+
+  it('renders each pinned destination exactly once', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('.rail-nav .nav-item'),
+    ) as HTMLElement[];
+    const labels = links.map((link) =>
+      link.querySelector('.nav-item-label')?.textContent?.trim(),
+    );
+
+    for (const pinned of ['Home', 'Settings', 'Status', 'Automations', 'Duplicates']) {
+      expect(labels.filter((label) => label === pinned).length).toBe(1);
+    }
+  });
+
+  it('uses a native button for the group header so keyboard activation works', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const header = fixture.nativeElement.querySelector(
+      '.rail-group-toggle',
+    ) as HTMLButtonElement;
+
+    // A real button is focusable and leaves Enter/Space activation to the
+    // browser; the component installs no key handler that could swallow it.
+    expect(header.tagName).toBe('BUTTON');
+    expect(header.type).toBe('button');
+    expect(header.disabled).toBeFalse();
+    expect(header.tabIndex).toBe(0);
+
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    header.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBeFalse();
+
+    // The click the browser synthesises for Enter/Space toggles the group and
+    // the header node survives the re-render, so focus is not lost.
+    header.click();
+    fixture.detectChanges();
+
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.rail-group-toggle')).toBe(header);
   });
 
   it('renders the Audio group in the rail', () => {

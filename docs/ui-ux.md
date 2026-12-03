@@ -50,7 +50,13 @@ Existing Tailwind color utilities are remapped in the `@theme` block: `gray`/`sl
 app-command-palette     overlay, opened by Ctrl/Cmd+K
 ```
 
-- Navigation comes from `ToolRegistryService.navGroups`. Do not hardcode links in pages.
+- Navigation comes from `ToolRegistryService`: `primaryNav` pins Home, Settings,
+  Status, Automations and Duplicates, and `collapsibleNavGroups` renders Image,
+  PDF, Documents, Files, Video, Audio, Insights and Recipes behind header
+  buttons. Do not hardcode links in pages.
+- Rail groups start closed. The group that owns the current route opens on load
+  unless the user closed it explicitly, and the choice is stored per group in
+  `localStorage` under `ff-rail-groups.v1`.
 - The active item gets an accent dot/bar and `aria-current="page"`.
 - At `<= 900px` the rail becomes a drawer with a backdrop; the top bar exposes the menu button.
 - The top bar shows `CATEGORY / Short name` using the registry's `navName`, not the full name.

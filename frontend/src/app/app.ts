@@ -16,7 +16,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Events } from '@wailsio/runtime';
 import { filter } from 'rxjs';
-import { Activity, LucideAngularModule, Menu, Moon, Search, Sun, X } from 'lucide-angular';
+import {
+  Activity,
+  ChevronDown,
+  LucideAngularModule,
+  Menu,
+  Moon,
+  Search,
+  Sun,
+  X,
+} from 'lucide-angular';
 
 import { RecipeDefinition } from './config/recipes';
 import {
@@ -25,7 +34,7 @@ import {
   formatShortcutLabel,
   shouldIgnoreShortcutEvent,
 } from './config/shortcuts';
-import { BRAND_ICON, ToolDefinition } from './config/tools';
+import { BRAND_ICON, ToolDefinition, type NavGroup } from './config/tools';
 import { ActivityPanel } from './components/activity-panel/activity-panel';
 import { CommandPalette } from './components/command-palette/command-palette';
 import { GlobalDrop } from './components/global-drop/global-drop';
@@ -51,6 +60,49 @@ interface NativeDropPayload {
 }
 
 const LOCAL_DROP_TARGET_PREFIX = 'ff-drop-';
+
+/**
+ * Versioned storage key for the rail's per-group open/closed choice. A new
+ * default later gets a new key instead of inheriting stale booleans.
+ */
+export const RAIL_GROUP_STORAGE_KEY = 'ff-rail-groups.v1';
+
+type RailGroupPreference = Record<string, boolean>;
+
+function readRailGroupPreference(): RailGroupPreference {
+  try {
+    const raw = localStorage.getItem(RAIL_GROUP_STORAGE_KEY);
+    if (!raw) {
+      return {};
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {};
+    }
+
+    const preference: RailGroupPreference = {};
+    for (const [groupID, value] of Object.entries(parsed)) {
+      if (typeof value === 'boolean') {
+        preference[groupID] = value;
+      }
+    }
+
+    return preference;
+  } catch {
+    // A corrupt or unavailable store falls back to the built-in defaults.
+    return {};
+  }
+}
+
+function writeRailGroupPreference(preference: RailGroupPreference): void {
+  try {
+    localStorage.setItem(RAIL_GROUP_STORAGE_KEY, JSON.stringify(preference));
+  } catch {
+    // Private windows and quota limits can reject the write; the current
+    // session keeps its in-memory choice either way.
+  }
+}
 
 @Component({
   selector: 'app-root',
@@ -90,6 +142,7 @@ export class App {
   readonly activityIcon = Activity;
   readonly menuIcon = Menu;
   readonly closeIcon = X;
+  readonly chevronIcon = ChevronDown;
 
   readonly isDark = this.themeService.isDark;
   readonly themeIcon = computed(() => (this.isDark() ? Moon : Sun));
@@ -120,6 +173,15 @@ export class App {
   readonly mobileNavOpen = signal(false);
   readonly shortcutSheetOpen = signal(false);
 
+  /** Explicit per-group choices; a group absent here keeps its default. */
+  private readonly railGroupPreference = signal<RailGroupPreference>(
+    readRailGroupPreference(),
+  );
+  /** Groups currently expanded in this session. */
+  private readonly expandedRailGroups = signal<ReadonlySet<string>>(
+    new Set<string>(),
+  );
+
   @ViewChild('menuButton') private menuButton?: ElementRef<HTMLButtonElement>;
   @ViewChild('paletteTrigger') private paletteTrigger?: ElementRef<HTMLButtonElement>;
   @ViewChild('activityTrigger') private activityTrigger?: ElementRef<HTMLButtonElement>;
@@ -136,6 +198,9 @@ export class App {
     // Production builds check once per launch, at most once per 24 hours, and
     // stay silent when the check fails. Development builds never check here.
     void this.updates.ensureLaunchCheck();
+    this.expandedRailGroups.set(
+      this.initialExpandedRailGroups(this.railGroupPreference()),
+    );
     this.syncCurrentTool(this.router.url);
     this.router.events
       .pipe(
@@ -144,6 +209,7 @@ export class App {
       )
       .subscribe((event) => {
         this.syncCurrentTool(event.urlAfterRedirects);
+        this.revealActiveRailGroup(event.urlAfterRedirects);
         this.mobileNavOpen.set(false);
       });
 
@@ -172,6 +238,41 @@ export class App {
 
   toggleLocale(): void {
     this.i18n.toggle();
+  }
+
+  /** Whether a collapsible rail group renders its items right now. */
+  isRailGroupExpanded(groupID: string): boolean {
+    return this.expandedRailGroups().has(groupID);
+  }
+
+  /** Accessible name for a group header: label, count and the toggle action. */
+  railGroupLabel(group: NavGroup): string {
+    return this.i18n.t('shell.nav.groupToggle', {
+      group: this.registry.groupLabel(group),
+      count: group.items.length,
+    });
+  }
+
+  /**
+   * Toggles one group and records the explicit choice. The header is a native
+   * button, so Enter and Space activate it and focus stays on it across the
+   * re-render.
+   */
+  toggleRailGroup(groupID: string): void {
+    const expanded = new Set(this.expandedRailGroups());
+    const next = !expanded.has(groupID);
+    if (next) {
+      expanded.add(groupID);
+    } else {
+      expanded.delete(groupID);
+    }
+
+    this.expandedRailGroups.set(expanded);
+    this.railGroupPreference.update((preference) => ({
+      ...preference,
+      [groupID]: next,
+    }));
+    writeRailGroupPreference(this.railGroupPreference());
   }
 
   openPalette(): void {
@@ -341,6 +442,60 @@ export class App {
     this.currentRoute.set(route);
     this.currentRecipe.set(recipe);
     this.currentTool.set(recipe ? null : this.registry.findByRoute(route));
+  }
+
+  /**
+   * Initial expansion: an explicit stored choice wins, otherwise only the
+   * group that owns the current route opens. Everything else starts closed.
+   */
+  private initialExpandedRailGroups(
+    preference: RailGroupPreference,
+  ): Set<string> {
+    const activeGroup = this.activeRailGroupID(this.router.url);
+    const expanded = new Set<string>();
+
+    for (const group of this.registry.collapsibleNavGroups) {
+      const stored = preference[group.id];
+      if (stored === true || (stored === undefined && group.id === activeGroup)) {
+        expanded.add(group.id);
+      }
+    }
+
+    return expanded;
+  }
+
+  /**
+   * Keeps a deep link visible: the group that owns the new route opens unless
+   * the user explicitly closed it, in which case their choice is respected.
+   */
+  private revealActiveRailGroup(route: string): void {
+    const groupID = this.activeRailGroupID(route);
+    if (!groupID || this.railGroupPreference()[groupID] === false) {
+      return;
+    }
+
+    const expanded = new Set(this.expandedRailGroups());
+    if (expanded.has(groupID)) {
+      return;
+    }
+
+    expanded.add(groupID);
+    this.expandedRailGroups.set(expanded);
+  }
+
+  private activeRailGroupID(route: string): string | null {
+    const itemID =
+      this.registry.findRecipeByRoute(route)?.id ??
+      this.registry.findByRoute(route)?.id;
+    if (!itemID) {
+      return null;
+    }
+
+    const group = this.registry.collapsibleNavGroups.find((candidate) =>
+      candidate.items.some((item) => item.id === itemID),
+    );
+
+    return group?.id ?? null;
   }
 
   private listenForNativeDrops(): void {
